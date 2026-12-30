@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trùm Cuối: dịch nhanh</title>
+  <script>if (location.hash === "#night") document.documentElement.dataset.mood = "night";</script>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="css/step8.css" />
+  <style>
+    .mini {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 10px 14px 18px;
+    }
+    .mini-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .quick-bar {
+      display: flex;
+      gap: 6px;
+    }
+    #inpQuick {
+      flex: 1;
+      min-width: 0;
+    }
+  </style>
+</head>
+<body data-t="8">
+  <div class="mini">
+    <div class="mini-top">
+      <button class="toggle-pill" id="btnToggleClip" title="Copy chữ ở bất cứ đâu, bản dịch hiện ngay ở đây"><span class="toggle-dot"></span><span>Dịch khi copy</span></button>
+      <button class="toggle-pill active" id="btnTwoWay" title="Copy tiếng Việt thì dịch sang tiếng Anh"><span class="toggle-dot"></span><span>Việt sang Anh</span></button>
+    </div>
+
+    <div class="quick-bar">
+      <input id="inpQuick" type="text" placeholder="Gõ chữ rồi bấm Enter" aria-label="Chữ cần dịch" />
+      <select id="selDst" aria-label="Dịch sang">
+        <option value="vi" selected>Tiếng Việt</option>
+        <option value="en">Tiếng Anh</option>
+        <option value="zh-CN">Tiếng Trung</option>
+        <option value="ja">Tiếng Nhật</option>
+        <option value="ko">Tiếng Hàn</option>
+      </select>
+      <button class="btn btn-primary" id="btnRunQuick">Dịch</button>
+    </div>
+
+    <section class="editor-pane"><div class="live-feed-box" id="feed"></div></section>
+  </div>
+
+  <script>
+    const mState = { enabled: false, autoViToEn: true, items: [] };
+    const $ = (id) => document.getElementById(id);
+    const api = () => window.pywebview && window.pywebview.api;
+
+    function esc(s) {
+      return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    function renderTop() {
+      $("btnToggleClip").classList.toggle("active", mState.enabled);
+      $("btnTwoWay").classList.toggle("active", mState.autoViToEn);
+    }
+
+    function renderFeed() {
+      const box = $("feed");
+      box.innerHTML = !mState.items.length
+        ? `<div class="empty-state"><p>Bật “Dịch khi copy” rồi copy một câu bất kỳ, bản dịch sẽ hiện ở đây.</p></div>`
+        : mState.items.map((it, idx) => `
+        <div class="live-sub-row ${idx === 0 ? "latest" : ""}">
+          <div class="sub-head"><span>${esc(it.ts || "")} · ${esc((it.src_lang || "auto").toUpperCase())} → ${esc((it.dst_lang || "vi").toUpperCase())}</span><button class="btn-mini" data-copy="${idx}">Copy</button></div>
+          <div class="sub-text">${esc(it.translated)}</div>
+          <div class="sub-orig">${esc(it.original)}</div>
+        </div>
+      `).join("");
+    }
+
+    window.__onMiniEvent = function (ev) {
+      if (!ev) return;
+      if (ev.type === "clip_translate_state") {
+        mState.enabled = !!ev.enabled;
+        mState.autoViToEn = !!ev.auto_vi_to_en;
+        renderTop();
+      } else if (ev.type === "clip_translate_item" && ev.item) {
+        mState.items.unshift(ev.item);
+        if (mState.items.length > 30) mState.items.length = 30;
+        renderFeed();
+      } else if (ev.type === "clip_translate_cleared") {
+        mState.items = [];
+        renderFeed();
+      } else if (ev.type === "look") document.documentElement.dataset.mood = ev.mood;
+    };
+
+    async function runManualTranslate() {
+      const text = $("inpQuick").value.trim();
+      if (!text || !api()) return;
+      $("btnRunQuick").disabled = true;
+      try {
+        const dst = $("selDst").value;
+        const res = await api().step8_translate_text(text, "auto", dst);
+        if (res && res.ok) {
+          const now = new Date();
+          const ts = now.toTimeString().slice(0, 8);
+          mState.items.unshift({
+            ts,
+            src_lang: res.detected_lang || "auto",
+            dst_lang: dst,
+            original: text,
+            translated: res.translated || "",
+          });
+          if (mState.items.length > 30) mState.items.length = 30;
+          renderFeed();
+        } else { // the list comes back with the next translation
+          $("feed").innerHTML = `<div class="empty-state"><p>${esc((res && res.error) || "Chưa dịch được. Kiểm tra mạng rồi bấm lại.")}</p></div>`;
+        }
+      } finally {
+        $("btnRunQuick").disabled = false;
+      }
+    }
+
+    async function boot() {
+      if (!api()) {
+        setTimeout(boot, 100);
+        return;
+      }
+      const st = await api().step8_get_mini_state();
+      if (st) {
+        mState.enabled = !!st.enabled;
+        mState.autoViToEn = !!st.auto_vi_to_en;
+        mState.items = st.history || [];
+        renderTop();
+        renderFeed();
+      }
+    }
+
+    $("btnToggleClip").addEventListener("click", async () => {
+      if (!api()) return;
+      const res = await api().step8_toggle_clip_translate(!mState.enabled, mState.autoViToEn);
+      if (res && res.ok) {
+        mState.enabled = !!res.enabled;
+        renderTop();
+      }
+    });
+    $("btnTwoWay").addEventListener("click", async () => {
+      mState.autoViToEn = !mState.autoViToEn;
+      renderTop();
+      if (api()) await api().step8_toggle_clip_translate(mState.enabled, mState.autoViToEn);
+    });
+    $("btnRunQuick").addEventListener("click", runManualTranslate);
+    $("inpQuick").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); runManualTranslate(); }
+    });
+    $("feed").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-copy]");
+      if (!btn || !api()) return;
+      const it = mState.items[parseInt(btn.dataset.copy, 10)];
+      if (it) {
+        await api().write_clipboard(it.translated || "");
+        btn.textContent = "Đã copy";
+        setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+      }
+    });
+
+    window.addEventListener("pywebviewready", boot);
+    if (window.pywebview) boot();
+  </script>
+</body>
+</html>

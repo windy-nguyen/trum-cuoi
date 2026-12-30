@@ -1,0 +1,92 @@
+/* Step 4: drivers and programs */
+
+/* Buttons that show that they are at work */
+#page-step4_sys_driver .looking .i { animation: spin 0.9s linear infinite; }
+
+/* How many are waiting, next to the name of the tab */
+.tab-count { min-width: 20px; padding: 0 6px; border-radius: 8px; background: var(--btn); color: var(--on); font-weight: 700; font-size: 12px; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* The parts of the PC: the label above, the value below */
+.sys-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: start; gap: 12px 26px; font-weight: 600; font-size: 13.5px; }
+.sys-facts dt, .sys-facts dd span { font-weight: 400; font-size: 13px; color: var(--ink3); }
+.sys-facts dd { overflow-wrap: anywhere; user-select: text; }
+.sys-facts dd > div + div { margin-top: 6px; }
+.sys-facts dd span { display: block; color: var(--ink2); }
+
+/* Rows to tick: name, a line below it, size, state */
+#page-step4_sys_driver .list { display: flex; flex-direction: column; }
+#page-step4_sys_driver .list > * { flex-shrink: 0; }
+#page-step4_sys_driver .list > .empty-state { flex: 1 0 auto; }
+.tick-row { min-height: 62px; cursor: pointer; }
+.tick-row .row-text b { font-weight: 700; color: var(--ink); }
+.tick-row .row-text .failed { white-space: normal; color: var(--bad); }
+.row-text.wrap span { white-space: normal; }
+.row-side { flex-shrink: 0; font-weight: 600; font-size: 13.5px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.row-mark { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-shrink: 0; font-weight: 600; font-size: 13.5px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.row-mark:empty, .row-side:empty { display: none; }
+.row-mark.done, .row-mark .i { color: var(--ok); }
+.tick-row .icon-btn { opacity: 0; }
+.tick-row:hover .icon-btn, .tick-row .icon-btn:focus-visible { opacity: 1; }
+.empty-state > .i { width: 34px; height: 34px; margin-bottom: 4px; color: var(--ink3); }
+.empty-state.says-check > .i { color: #1fb457; }
+.empty-state.says-alert > .i { color: #f59a0b; }
+.empty-state > .spinner { width: 30px; height: 30px; margin-bottom: 4px; border-width: 5px; }
+.list-note { padding: 10px var(--pad); font-size: 13.5px; background: var(--warn-bg); color: var(--warn); }
+.sys-links { display: flex; flex-wrap: wrap; gap: 4px 22px; flex-shrink: 0; padding: 12px var(--pad); border-top: 1.5px solid var(--line); font-size: 13.5px; }
+.sys-links span { display: contents; }
+.sys-backup-dir { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; padding: 4px 2px 8px 13px; border-bottom: 1.5px solid var(--line); font-size: 13.5px; color: var(--ink2); white-space: nowrap; }
+.sys-backup-dir .folder-pill { flex: 1; }
+
+/* Programs: two columns of rows below a line that says what they are */
+#wingetGrid.two { display: grid !important; grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; align-content: start; }
+.list-group { display: flex; align-items: baseline; gap: 12px; grid-column: 1 / -1; padding: 14px var(--pad) 8px; border-bottom: 1.5px solid var(--line); font: 700 14px/1.4 var(--font-sans); color: var(--acc); }
+#wingetGrid.two .list-note { grid-column: 1 / -1; }
+#wingetGrid.two .row-text span { white-space: normal; }
+#wingetGrid.two .tick-row { min-width: 0; border-bottom: 1.5px solid var(--line); border-right: 1.5px solid var(--line); }
+
+/* The log is open in a low window: the rows need the room more than the facts above them */
+@media (max-height: 700px) {
+  body:has(.log-drawer.open) #sysDriverPanel > .card { display: none; }
+}
+@media (max-width: 1219px), (max-height: 754px) {
+  .tick-row { min-height: 54px; }
+  #page-step4_sys_driver:has(#sysTaskBanner:not(.hidden)) #sysFacts { display: none; }
+  .sys-facts { gap: 8px 18px; font-size: 13px; }
+}
+
+/* ===== Kiểm tra máy: the disks on the left, the rest of the PC on the right ===== */
+.pc-room { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); align-items: start; gap: var(--gap); }
+.pc-room > .card { display: block; max-height: 100%; overflow-y: auto; padding-block: 6px; }
+.pc-disk { padding: 12px 0 14px; }
+.pc-disk + .pc-disk { border-top: 1.5px solid var(--line); }
+.pc-disk header { display: flex; align-items: center; gap: 12px; }
+.pc-disk header strong { font-size: 15.5px; }
+.pc-disk .row-text .pc-slot { font-weight: 600; color: var(--acc); }
+.pc-note { margin: 10px 0 6px; padding: 8px 12px; border-radius: 11px; font-size: 13.5px; background: var(--wait-bg); color: var(--wait); }
+.pc-note.warn { background: var(--warn-bg); color: var(--warn); }
+.pc-note.bad { background: var(--bad-bg); color: var(--bad); }
+.pc-facts { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 6px 14px; margin: 11px 0 9px; }
+.pc-facts dt { font-size: 13px; color: var(--ink3); }
+.pc-facts dd { font: 700 17px/1.3 var(--font-head); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pc-drive { display: grid; grid-template-columns: 24px 84px minmax(0, 1fr) auto; align-items: center; gap: 0 10px; min-height: 30px; font-size: 13.5px; color: var(--ink2); }
+.pc-drive strong { color: var(--ink); }
+.pc-drive .dk-bar { width: 100%; }
+.pc-drive .dk-bar.full i { background: linear-gradient(#f7453f, #df2a2f); }
+.pc-free { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-speed { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.pc-speed i { font-style: normal; }
+.pc-speed b { color: var(--ink); }
+.pc-bad { color: var(--bad); }
+.pc-machine > div { padding: 10px 0; }
+.pc-machine > div + div { border-top: 1.5px solid var(--line); }
+.pc-machine dt { font: 700 13.5px/1.4 var(--font-sans); color: var(--acc); }
+.pc-machine dd { overflow-wrap: anywhere; user-select: text; }
+.pc-machine b { display: block; font-weight: 650; font-size: 14.5px; }
+.pc-machine span { display: block; font-size: 13.5px; color: var(--ink2); }
+@media (max-width: 1100px) {
+  .pc-room { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+  .pc-facts dd { font-size: 15px; }
+  .pc-drive { grid-template-columns: 24px 54px minmax(0, 1fr) auto; font-size: 13px; }
+  .pc-speed i { display: none; }
+  #sysCheckPanel .action-bar .note { visibility: hidden; flex: 1; width: 0; height: 0; }
+}

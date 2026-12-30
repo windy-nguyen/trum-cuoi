@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trùm Cuối: phụ đề</title>
+  <style>
+    :root {
+      --fs: 24px;
+      --font: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #16151d;
+      color: #ffffff;
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+    .ov-shell {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: #16151d;
+      border: 1px solid #403d4e;
+      border-radius: 12px;
+      overflow: hidden;
+      transition: opacity 280ms ease;
+    }
+    .ov-shell.idle-dim { opacity: 0.55; }
+    .ov-shell:hover { opacity: 1 !important; }
+
+    /* Micro hover toolbar */
+    .ov-bar {
+      position: relative;
+      z-index: 1; /* a long sentence in big letters never lies over the buttons */
+      background: #16151d;
+      height: 30px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 10px;
+      opacity: 0.25;
+      transition: opacity 160ms ease;
+    }
+    .ov-shell:hover .ov-bar,
+    .ov-bar.force-show { opacity: 1; }
+
+    .ov-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+      cursor: grab;
+    }
+    .ov-bar-left:active { cursor: grabbing; }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 99px; background: #a8a1bf; flex-shrink: 0;
+    }
+    .live-dot.on {
+      background: #f7453f;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    .live-dot.paused { background: #f59a0b; animation: none; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .status-txt {
+      font-size: 12px;
+      color: #c8c2db;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .vu-wrap {
+      width: 42px; height: 4px; border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1); overflow: hidden; flex-shrink: 0;
+    }
+    .vu-fill {
+      width: 0%; height: 100%; border-radius: 99px;
+      background: #1fb457;
+      transition: width 100ms linear;
+    }
+
+    .ov-controls { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .ov-btn {
+      display: grid;
+      place-items: center;
+      height: 22px;
+      min-width: 24px;
+      padding: 0 7px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: #c8c2db;
+      font: 500 12px var(--font);
+      cursor: pointer;
+    }
+    .ov-btn:hover, .ov-btn.active { background: #3a3749; color: #f7f5ff; }
+    .ov-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* 2-Line Smooth Streaming Cinema Subtitle Stage */
+    .ov-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4px 18px 8px;
+      gap: 3px;
+      cursor: grab;
+    }
+    .ov-stage:active { cursor: grabbing; }
+
+    .sub-prev,
+    .sub-orig { flex-shrink: 0; }
+    .sub-prev {
+      font-size: max(13px, calc(var(--fs) * 0.72));
+      font-weight: 550;
+      line-height: 1.35; /* less would cut the feet of g, p, y */
+      color: #a8a1bf;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .sub-vi {
+      font-size: var(--fs);
+      font-weight: 650;
+      line-height: 1.25;
+      color: #ffffff;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.96), 0 0 2px rgba(0, 0, 0, 0.95);
+      word-break: break-word;
+      max-width: 100%;
+      user-select: text;
+    }
+    .sub-vi.placeholder {
+      font-size: 14.5px;
+      font-weight: 500;
+      color: #a8a1bf;
+      text-shadow: none;
+    }
+    .sub-orig {
+      font-size: max(11.5px, calc(var(--fs) * 0.54));
+      font-weight: 500;
+      line-height: 1.35;
+      color: #a8a1bf;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+      user-select: text;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="ov-shell" id="ovShell">
+    <div class="ov-bar force-show" id="ovBar">
+      <div class="ov-bar-left pywebview-drag-region" title="Giữ chuột kéo di chuyển thanh phụ đề">
+        <span class="live-dot" id="ovDot"></span>
+        <span class="status-txt" id="ovStatus">Đang khởi động…</span>
+        <div class="vu-wrap" title="Mức âm thanh đang thu"><div class="vu-fill" id="ovVu"></div></div>
+      </div>
+      <div class="ov-controls">
+        <button class="ov-btn active" id="btnOvBi" title="Hiện thêm dòng tiếng gốc">Tiếng gốc</button>
+        <button class="ov-btn" id="btnOvFontDown" title="Chữ nhỏ lại">A−</button>
+        <button class="ov-btn" id="btnOvFontUp" title="Chữ to lên">A+</button>
+        <button class="ov-btn" id="btnOvOpacity" title="Đổi độ đậm của nền">88%</button>
+        <button class="ov-btn" id="btnOvPause" title="Tạm dừng hoặc chạy tiếp" aria-label="Tạm dừng hoặc chạy tiếp"></button>
+        <button class="ov-btn" id="btnOvClose" title="Tắt phụ đề và đóng thanh này" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      </div>
+    </div>
+
+    <div class="ov-stage pywebview-drag-region" id="ovStage">
+      <div class="sub-prev hidden" id="subPrev"></div>
+      <div class="sub-vi placeholder" id="subVi">Mở video trên trình duyệt, phụ đề sẽ hiện ở đây.</div>
+      <div class="sub-orig hidden" id="subOrig"></div>
+    </div>
+  </div>
+
+  <script>
+    const ov = {
+      running: false,
+      paused: false,
+      bilingual: true,
+      fontSize: 24,
+      opacity: 0.88,
+      prevFinalVi: "",
+      curId: -1,
+      curSub: null,
+      idleTimer: null,
+    };
+    const $ = (id) => document.getElementById(id);
+    const api = () => window.pywebview && window.pywebview.api;
+
+    function resetIdleFade() {
+      $("ovShell").classList.remove("idle-dim");
+      clearTimeout(ov.idleTimer);
+      if (ov.running && ov.curSub) {
+        ov.idleTimer = setTimeout(() => {
+          $("ovShell").classList.add("idle-dim");
+        }, 7000);
+      }
+    }
+
+    function applyStyle() {
+      document.documentElement.style.setProperty("--fs", `${ov.fontSize}px`);
+      $("btnOvBi").classList.toggle("active", !!ov.bilingual);
+      $("btnOvOpacity").textContent = `${Math.round(ov.opacity * 100)}%`;
+      renderSub();
+    }
+
+    function renderState(statusText) {
+      const dot = $("ovDot");
+      dot.className = "live-dot" + (ov.running ? (ov.paused ? " paused" : " on") : "");
+      $("btnOvPause").innerHTML = `<svg viewBox="0 0 24 24"><path d="${ov.paused ? "M7.5 5v14l11-7-11-7Z" : "M9 5.5v13M15 5.5v13"}"/></svg>`;
+      if (statusText) $("ovStatus").textContent = statusText;
+      $("ovBar").classList.toggle("force-show", !ov.running || !ov.curSub);
+    }
+
+    function renderSub() {
+      const prevEl = $("subPrev");
+      const viEl = $("subVi");
+      const origEl = $("subOrig");
+
+      if (!ov.curSub) {
+        prevEl.classList.add("hidden");
+        viEl.className = "sub-vi placeholder";
+        viEl.textContent = !ov.running ? "Phụ đề đang tắt."
+          : $("ovStatus").textContent.startsWith("Đang khởi động") ? "Đang khởi động, chờ vài giây."
+          : "Đang nghe. Bấm phát video đi nhé.";
+        origEl.classList.add("hidden");
+        return;
+      }
+
+      // Show previous committed line smoothly above current live line
+      const showPrev = !!ov.prevFinalVi && ov.prevFinalVi !== (ov.curSub.vi || "");
+      prevEl.classList.toggle("hidden", !showPrev);
+      if (showPrev) prevEl.textContent = ov.prevFinalVi;
+
+      viEl.className = ov.curSub.partial ? "sub-vi streaming" : "sub-vi";
+      viEl.textContent = ov.curSub.vi || ov.curSub.orig || "";
+
+      const showOrig = ov.bilingual && ov.curSub.orig && ov.curSub.orig !== ov.curSub.vi;
+      origEl.classList.toggle("hidden", !showOrig);
+      if (showOrig) origEl.textContent = ov.curSub.orig;
+      $("ovBar").classList.remove("force-show");
+
+      // A long sentence in big letters: the sentence before it gives way, then the letters get smaller
+      const stageEl = $("ovStage"), stage = stageEl.getBoundingClientRect();
+      const tooTall = () => {
+        const rows = [prevEl, viEl, origEl].filter((el) => el.offsetHeight).map((el) => el.getBoundingClientRect());
+        return rows.length > 0 && (rows[0].top < stage.top - 3 || rows[rows.length - 1].bottom > stage.bottom);
+      };
+      stageEl.style.removeProperty("--fs");
+      if (tooTall()) prevEl.classList.add("hidden");
+      for (let size = ov.fontSize; size > 16 && tooTall();) stageEl.style.setProperty("--fs", `${size -= 2}px`);
+    }
+
+    window.__onLiveEvent = function (ev) {
+      if (!ev) return;
+      switch (ev.type) {
+        case "live_vietsub_state":
+          ov.running = !!ev.running;
+          ov.paused = !!ev.paused;
+          renderState(ev.text || (ov.running ? "Đang khởi động…" : "Đã tắt"));
+          if (!ov.running) $("ovVu").style.width = "0%";
+          renderSub();
+          break;
+        case "live_vietsub_status":
+          if (ev.text) $("ovStatus").textContent = ev.text;
+          break;
+        case "live_vietsub_ready":
+          ov.running = true;
+          renderState("Đang nghe");
+          renderSub();
+          break;
+        case "live_vietsub_level":
+          $("ovVu").style.width = `${Math.max(4, Math.min(100, Math.round((ev.rms || 0) * 100)))}%`;
+          break;
+        case "live_vietsub_paused":
+          ov.paused = !!ev.paused;
+          renderState(ov.paused ? "Đang tạm dừng" : "Đang nghe");
+          break;
+        case "live_vietsub_sub":
+          if (ev.sub) {
+            const s = ev.sub;
+            // When moving to a NEW utterance id, promote the previous utterance cleanly to Line 1!
+            if (ov.curSub && s.id !== ov.curId) {
+              const prevTxt = (ov.curSub.vi || ov.curSub.orig || "").trim();
+              if (prevTxt) ov.prevFinalVi = prevTxt;
+            }
+            ov.curId = s.id;
+            ov.curSub = s;
+            const langTag = `${String(s.src_lang || "AUTO").toUpperCase()} → ${String(s.dst_lang || "VI").toUpperCase()}`;
+            $("ovStatus").textContent = `${langTag} · chậm ${((s.latency_ms || 0) / 1000).toFixed(1)} giây`;
+            renderSub();
+            resetIdleFade();
+          }
+          break;
+        case "live_vietsub_style":
+          ov.bilingual = !!ev.bilingual;
+          ov.fontSize = ev.font_size || ov.fontSize;
+          ov.opacity = ev.opacity || ov.opacity;
+          applyStyle();
+          break;
+        case "live_vietsub_cleared":
+          ov.prevFinalVi = "";
+          ov.curId = -1;
+          ov.curSub = null;
+          renderSub();
+          break;
+      }
+    };
+
+    function pushStyle() {
+      applyStyle();
+      if (api()) {
+        api().step8_update_live_style({
+          bilingual: ov.bilingual,
+          font_size: ov.fontSize,
+          opacity: ov.opacity,
+        });
+      }
+    }
+
+    $("btnOvBi").addEventListener("click", () => { ov.bilingual = !ov.bilingual; pushStyle(); });
+    $("btnOvFontDown").addEventListener("click", () => { ov.fontSize = Math.max(14, ov.fontSize - 2); pushStyle(); });
+    $("btnOvFontUp").addEventListener("click", () => { ov.fontSize = Math.min(38, ov.fontSize + 2); pushStyle(); });
+    $("btnOvOpacity").addEventListener("click", () => {
+      const steps = [0.94, 0.82, 0.68];
+      ov.opacity = steps.find((v) => v < ov.opacity - 0.03) || steps[0];
+      pushStyle();
+    });
+    $("btnOvPause").addEventListener("click", () => {
+      if (!api() || !ov.running) return;
+      api().step8_pause_live_vietsub(!ov.paused);
+    });
+    $("btnOvClose").addEventListener("click", () => {
+      if (api()) api().step8_stop_live_vietsub(true);
+    });
+
+    async function boot() {
+      if (!api()) { setTimeout(boot, 100); return; }
+      const st = await api().step8_get_live_overlay_state();
+      if (st) {
+        ov.running = !!st.running;
+        ov.paused = !!st.paused;
+        ov.bilingual = st.bilingual !== false;
+        ov.fontSize = st.font_size || 24;
+        ov.opacity = st.opacity || 0.88;
+        if (st.prev_sub) ov.prevFinalVi = st.prev_sub.vi || st.prev_sub.orig || "";
+        if (st.last_sub) {
+          ov.curId = st.last_sub.id;
+          ov.curSub = st.last_sub;
+        }
+        renderState(st.status || "Sẵn sàng");
+        applyStyle();
+      }
+    }
+
+    window.addEventListener("resize", renderSub);
+    window.addEventListener("pywebviewready", boot);
+    if (window.pywebview) boot();
+  </script>
+</body>
+</html>

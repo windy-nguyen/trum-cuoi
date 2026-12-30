@@ -1,0 +1,30 @@
+/* Step 3: file converter */
+
+#convPanel[data-state="empty"] > :not(.start),
+#convPanel:not([data-state="empty"]) > .start { display: none; }
+
+/* One file per row, in columns: type, name, new format, state, what can be done with it */
+.conv-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 184px 72px 156px; }
+.conv-row select { width: 100%; text-overflow: ellipsis; }
+.conv-row .row-actions { justify-content: flex-end; }
+.conv-type { justify-content: center; height: 38px; padding: 0; border-radius: 12px; background: var(--sel); color: var(--acc); font-weight: 750; }
+.conv-row > .pill:not(.conv-type) { justify-self: start; }
+.conv-wait { font-size: 13.5px; color: var(--ink3); }
+.conv-row .row-text .conv-error { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; color: var(--bad); }
+.conv-run { grid-column: 4 / -1; display: flex; align-items: center; gap: 12px; }
+.conv-pct { min-width: 86px; font-size: 13.5px; font-weight: 600; color: var(--ink2); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* The choice for all files stands above theirs and stays there while the list scrolls */
+.conv-all, .conv-all:hover { position: sticky; z-index: 1; top: 0; background: var(--card); }
+.conv-all label { grid-column: 1 / 3; text-align: right; font-weight: 600; font-size: 13.5px; color: var(--ink2); }
+
+/* The folder gives way first, so that the buttons stay in one line */
+#convPanel .save-to { flex: 1 1 0; }
+#togConvMergeMulti { margin-right: 6px; }
+#popConvOpts { min-width: 400px; }
+#popConvOpts input { width: 200px; }
+
+@media (max-width: 1219px), (max-height: 754px) {
+  .conv-row { grid-template-columns: 50px minmax(0, 1fr) 160px 64px 142px; gap: 10px; }
+  .conv-type { height: 34px; }
+}

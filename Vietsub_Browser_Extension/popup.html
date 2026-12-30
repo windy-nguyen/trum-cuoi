@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    :root { --bg: #0b0e15; --card: #131824; --border: rgba(255,255,255,0.1); --text: #f3f6fc; --muted: #94a3b8; --green: #10b981; --accent: #4f7cff; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { width: 310px; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; padding: 13px; }
+    .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .title { font-weight: 750; font-size: 14px; }
+    .badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+    .status-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 9px; margin-bottom: 9px; background: rgba(79,124,255,0.12); border: 1px solid rgba(79,124,255,0.35); font-size: 11.5px; color: #cbd5e1; }
+    .status-box.ok { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.4); color: #a7f3d0; }
+    .btn-cc { background: var(--accent); border: none; color: #fff; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+    .hidden { display: none !important; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; background: var(--card); border: 1px solid var(--border); border-radius: 9px; margin-bottom: 7px; }
+    label { font-weight: 600; color: var(--text); cursor: pointer; }
+    select { background: #090b10; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 7px; font-size: 12px; }
+    input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--green); cursor: pointer; }
+    input[type="range"] { width: 102px; accent-color: var(--accent); }
+    .tip { margin-top: 7px; font-size: 11.5px; color: var(--muted); line-height: 1.42; }
+    .tip b { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <div class="title">Vietsub Studio v3.0</div>
+    <span class="badge">CC Gốc 0ms</span>
+  </div>
+
+  <div class="status-box" id="statusBox">
+    <span id="lblStatus">Đang kiểm tra video...</span>
+    <button class="btn-cc hidden" id="btnForceCc">Bật CC</button>
+  </div>
+
+  <div class="row">
+    <label for="chkEnabled">Tự động Vietsub YouTube</label>
+    <input type="checkbox" id="chkEnabled" checked />
+  </div>
+
+  <div class="row">
+    <label for="selDst">Dịch sang</label>
+    <select id="selDst">
+      <option value="vi">Tiếng Việt</option>
+      <option value="en">Tiếng Anh</option>
+      <option value="zh-CN">Tiếng Trung</option>
+      <option value="ja">Tiếng Nhật</option>
+      <option value="ko">Tiếng Hàn</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <label for="chkBi" title="Tắt = dùng thẳng CC gốc YouTube 0ms không che hình; Bật = hiện thêm dòng gốc phía dưới">Chế độ Song ngữ (Việt + Gốc)</label>
+    <input type="checkbox" id="chkBi" />
+  </div>
+
+  <div class="row">
+    <label>Cỡ chữ Song ngữ (<span id="lblFs">19px</span>)</label>
+    <input type="range" id="rngFs" min="14" max="32" value="19" />
+  </div>
+
+  <div class="row">
+    <label>Độ cao (<span id="lblBot">58px</span>)</label>
+    <input type="range" id="rngBot" min="16" max="140" value="58" />
+  </div>
+
+  <div class="tip">
+    <b>Mặc định (tắt Song ngữ):</b> Tự đổi thẳng <b>CC chính chủ YouTube</b> sang Tiếng Việt — <b>0ms độ trễ, nhỏ gọn 100% y hệt YouTube!</b><br/>
+    <b>Bật Song ngữ:</b> Hiện gọn 2 dòng kiểu CC YouTube và tự ẩn hoàn toàn CC gốc khỏi chồng chữ.
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

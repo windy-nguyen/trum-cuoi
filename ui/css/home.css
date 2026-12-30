@@ -1,0 +1,81 @@
+/* The home page: the toy box that takes files and links, a tile for every step, how the PC is doing */
+
+.hero { position: relative; flex-shrink: 0; display: flex; align-items: center; height: 206px; padding: 0 28px; border-radius: 30px; background: var(--band); box-shadow: 0 6px 0 var(--band-lo); }
+.hero-bg { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; --rx: calc(100% - 190px); --ry: 62%; }
+.hero-text { position: relative; width: min(700px, 100% - 330px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.hero h1 { font-size: 35px; line-height: 1.35; letter-spacing: -0.022em; }
+.hero .toy { position: absolute; right: 20px; bottom: -4px; cursor: pointer; }
+
+/* The box for a link or a file */
+.drop { display: flex; align-items: center; gap: 8px; height: 68px; padding: 0 17px 0 20px; border-radius: 21px; background: var(--card); box-shadow: inset 0 0 0 2px var(--card), 0 5px 0 rgba(42, 31, 77, 0.22); outline: 2.5px dashed color-mix(in srgb, var(--ink) 34%, var(--card)); outline-offset: -8px; }
+.drop:focus-within { outline: 3px solid var(--focus); outline-offset: 0; }
+.dragging .drop { outline: 3.5px dashed var(--box); }
+.drop > .i { width: 25px; height: 25px; margin: 0 2px 0 3px; color: var(--box); }
+.drop input[type="text"] { flex: 1; min-width: 0; height: 44px; padding: 0; background: none; box-shadow: none; font-size: 16px; text-overflow: ellipsis; }
+.drop input::placeholder { color: var(--ink2); }
+.drop .btn-secondary { background: var(--field); }
+.drop .btn-primary { --edge: 4px; height: 44px; margin-bottom: 4px; padding: 0 18px; border-radius: 14px; font-size: 15.5px; }
+.drop .btn-primary .i { width: 21px; height: 21px; }
+.hint { display: flex; align-items: center; gap: 8px; min-height: 21px; font-weight: 500; font-size: 14px; color: var(--band-ink2); white-space: nowrap; }
+.hint .btn { padding: 0 13px 0 6px; margin-bottom: 3px; }
+.hint .block { --s: 24px; --g: 0.7; }
+
+/* The tiles are as large as the window allows */
+.tiles { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 32px 15px; padding-top: 15px; }
+.tile { position: relative; display: flex; align-items: flex-end; padding: 0 6px 13px 15px; border-radius: 24px; background: var(--tint); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.75), 0 5px 0 var(--tint-lo); font-weight: 700; font-size: var(--tile-fs); letter-spacing: -0.005em; line-height: 1.35; text-wrap: balance; transition: transform 160ms, box-shadow 160ms, opacity 200ms; }
+[data-mood="night"] .tile { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.1), 0 5px 0 var(--tint-lo); }
+.tile .block { --s: var(--tile-ic); position: absolute; left: 14px; top: -17px; transition: transform 240ms var(--hop); }
+.tile i { position: absolute; right: 11px; top: 11px; min-width: 26px; padding: 0 6px; border-radius: 9px; background: rgba(255, 255, 255, 0.75); color: var(--deep); font-style: normal; font-size: 13px; line-height: 24px; letter-spacing: 0; text-align: center; }
+[data-mood="night"] .tile i { background: rgba(0, 0, 0, 0.34); color: var(--acc); }
+.tile:hover { transform: translateY(-3px); }
+.tile:hover .block, .tile:focus-visible .block { transform: translateY(-6px) rotate(-7deg) scale(1.05); }
+.tile:active { transform: translateY(4px); }
+/* A file is waiting: the steps that cannot take it step back */
+.tiles.fits .tile:not(.fit) { opacity: 0.42; }
+.tiles.fits .tile:not(.fit) .block { filter: saturate(0.35); }
+
+/* How the PC is doing: its face, the RAM, the drive of Windows */
+.pc { grid-column: span 2; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; padding: 8px 20px 8px 16px; border-radius: var(--r); background: var(--card); box-shadow: 0 5px 0 var(--card-lo), var(--cast); transition: transform 160ms; }
+.pc:hover { transform: translateY(-3px); }
+.pc:active { transform: translateY(2px); }
+.pc > svg { width: 98px; height: 98px; }
+.pc-text { display: grid; gap: 8px; }
+.pc strong { display: flex; align-items: center; gap: 5px; font: 700 17px/1.35 var(--font-head); }
+.pc strong .i { width: 15px; height: 15px; color: var(--ink3); }
+.pc .well, .pc.fine .tired { display: none; }
+.pc.fine .well { display: inline; }
+.gauge { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.gauge em { font-style: normal; font-weight: 600; color: var(--ink2); }
+.gauge > :last-child { grid-column: 1 / 3; height: 13px; }
+.cells { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; }
+.cells i { border-radius: 4px; background: var(--track); }
+.cells i.on { background: linear-gradient(var(--c), var(--c2)); }
+.meter { overflow: hidden; border-radius: 7px; background: var(--track); }
+.meter i { display: block; width: 0; height: 100%; border-radius: 7px; background: linear-gradient(var(--c), var(--c2)); }
+
+@media (max-width: 1219px), (max-height: 754px) {
+  .hero { height: 152px; padding: 0 18px; border-radius: 25px; }
+  .hero-bg { --rx: calc(100% - 128px); }
+  .hero-text { width: min(640px, 100% - 232px); gap: 7px; }
+  .hero h1 { font-size: 27px; }
+  .hero .toy { right: 10px; transform: scale(0.7); transform-origin: 100% 100%; }
+  .drop { gap: 6px; height: 56px; padding: 0 14px 0 15px; border-radius: 18px; outline-offset: -7px; }
+  .drop > .i { width: 21px; height: 21px; }
+  .drop input[type="text"] { font-size: 14.5px; }
+  .drop .btn-secondary { height: 34px; padding: 0 11px; }
+  .drop .btn-primary { gap: 6px; height: 38px; padding: 0 13px; border-radius: 12px; font-size: 14.5px; }
+  .hint { gap: 6px; min-height: 19px; font-size: 13px; }
+  .hint .btn { gap: 6px; height: 32px; margin-bottom: 0; padding: 0 9px 0 5px; border-radius: 10px; font-size: 13px; }
+  .hint .block { --s: 20px; }
+  .hint .btn:nth-of-type(3) { display: none; }
+  .tiles { gap: 24px 11px; padding-top: 12px; }
+  .tile { padding: 0 9px 9px 12px; border-radius: 19px; }
+  .tile .block { left: 11px; top: -12px; }
+  .tile i { right: 8px; top: 8px; }
+  .pc { gap: 12px; padding: 5px 14px 5px 11px; }
+  .pc > svg { width: 72px; height: 72px; }
+  .pc-text { gap: 5px; }
+  .pc strong { font-size: 15px; }
+  .gauge { gap: 2px 8px; font-size: 13px; }
+  .gauge > :last-child { height: 10px; }
+}

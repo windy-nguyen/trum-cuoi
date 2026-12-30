@@ -1,0 +1,2018 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trùm Cuối</title>
+  <script>if (location.hash === "#night") document.documentElement.dataset.mood = "night";</script>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="css/home.css" />
+  <link rel="stylesheet" href="css/step1.css" />
+  <link rel="stylesheet" href="css/step2.css" />
+  <link rel="stylesheet" href="css/step3.css" />
+  <link rel="stylesheet" href="css/step4.css" />
+  <link rel="stylesheet" href="css/step5.css" />
+  <link rel="stylesheet" href="css/step6.css" />
+  <link rel="stylesheet" href="css/step7.css" />
+  <link rel="stylesheet" href="css/step8.css" />
+  <link rel="stylesheet" href="css/steps9-13.css" />
+</head>
+<body data-t="0">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <!-- The pictures of the steps, on keys: <span class="block" data-t="3"><svg><use href="#t3"></use></svg></span>. What the variables mean stands at the top of styles.css -->
+    <defs>
+      <mask id="cut1" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><path fill="#fff" d="M0 0h64v64H0z"/><path d="M42.5 34a3.4 3.4 0 0 1 3.4-3.4h3.2a3.4 3.4 0 0 1 3.4 3.4v9.4h4.6a3.2 3.2 0 0 1 2.4 5.3L49.9 60a3.2 3.2 0 0 1-4.8 0l-9.6-11.3a3.2 3.2 0 0 1 2.4-5.3h4.6z" stroke="#000" stroke-width="8" stroke-linejoin="round"/></mask>
+      <mask id="cut7" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><path fill="#fff" d="M0 0h64v64H0z"/><circle cx="24" cy="25.5" r="9.5" stroke="#000" stroke-width="7"/><path d="M5.5 57c0-10.5 8-16.5 18.5-16.5S42.5 46.5 42.5 57a5 5 0 0 1-5 5h-27a5 5 0 0 1-5-5z" stroke="#000" stroke-width="7"/><path d="M45 19L57.5 6.5M46.5 5H59v12.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#000" stroke-width="14"/></mask>
+      <mask id="cut8" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><path fill="#fff" d="M0 0h64v64H0z"/><path d="M14 19h21a12 12 0 0 1 12 12v11a12 12 0 0 1-12 12H14A12 12 0 0 1 2 42V31a12 12 0 0 1 12-12z" stroke="#000" stroke-width="7"/></mask>
+      <mask id="cut12" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><path fill="#fff" d="M0 0h64v64H0z"/><g transform="translate(23.5 49.5) rotate(45)"><path d="M-7-11V-49h14v38L1.5-1.8a1.8 1.8 0 0 1-3 0z" stroke="#000" stroke-width="10" stroke-linejoin="round"/></g></mask>
+      <mask id="cut11" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><path fill="#fff" d="M0 0h64v64H0z"/><rect x="1.5" y="34" width="21" height="16" rx="7.5" stroke="#000" stroke-width="6"/><rect x="21.5" y="11" width="21" height="16" rx="7.5" stroke="#000" stroke-width="6"/><rect x="41.5" y="27" width="21" height="16" rx="7.5" stroke="#000" stroke-width="6"/></mask>
+      <clipPath id="frame7"><rect x="3" y="6" width="56" height="56" rx="14"/></clipPath>
+    </defs>
+    <symbol id="t0" viewBox="0 0 64 64"><path d="M28 5.9a6.2 6.2 0 0 1 8 0l22 18.5a5.7 5.7 0 0 1-3.7 10.1H54V50a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V34.5h-.3A5.7 5.7 0 0 1 6 24.4z" fill="var(--d)"/><path d="M25 60V46.5a7 7 0 0 1 14 0V60z" fill="var(--y)"/></symbol>
+    <symbol id="t1" viewBox="0 0 64 64"><g mask="url(#cut1)"><rect x="2" y="5" width="56" height="41" rx="13" fill="var(--a)"/><path d="M18.5 16.6v15.8a2.7 2.7 0 0 0 4.2 2.3l12.2-7.9a2.7 2.7 0 0 0 0-4.6l-12.2-7.9a2.7 2.7 0 0 0-4.2 2.3z" fill="var(--d)"/></g><path d="M42.5 34a3.4 3.4 0 0 1 3.4-3.4h3.2a3.4 3.4 0 0 1 3.4 3.4v9.4h4.6a3.2 3.2 0 0 1 2.4 5.3L49.9 60a3.2 3.2 0 0 1-4.8 0l-9.6-11.3a3.2 3.2 0 0 1 2.4-5.3h4.6z" fill="var(--y)"/></symbol>
+    <symbol id="t2" viewBox="0 0 64 64"><g transform="rotate(-45 30 33)"><path d="M12 19.5h9v27h-9a9 9 0 0 1-9-9v-9a9 9 0 0 1 9-9z" fill="var(--b)"/><path d="M25 19.5h22a9 9 0 0 1 9 9v9a9 9 0 0 1-9 9H25z" fill="var(--a)"/></g><rect x="30" y="55" width="32" height="7" rx="3.5" fill="var(--b)"/><path d="M13 1.5c1.3 7.4 3.6 9.7 11 11-7.4 1.3-9.7 3.6-11 11-1.3-7.4-3.6-9.7-11-11 7.4-1.3 9.7-3.6 11-11z" fill="var(--y)" stroke="var(--y)" stroke-width="2" stroke-linejoin="round"/><path d="M54.5 34c.9 4.8 2.4 6.3 7.2 7.2-4.8.9-6.3 2.4-7.2 7.2-.9-4.8-2.4-6.3-7.2-7.2 4.8-.9 6.3-2.4 7.2-7.2z" fill="var(--y)" stroke="var(--y)" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="t3" viewBox="0 0 64 64"><path d="M10.5 2h11.8L32 11.7v17.8a7.5 7.5 0 0 1-7.5 7.5h-14A7.5 7.5 0 0 1 3 29.5v-20A7.5 7.5 0 0 1 10.5 2z" fill="var(--a)"/><path d="M10.5 18.5h13M10.5 27h8" stroke="var(--d)" stroke-width="4.8" stroke-linecap="round" fill="none"/><path d="M39.5 27h11.8L61 36.7v17.8a7.5 7.5 0 0 1-7.5 7.5h-14a7.5 7.5 0 0 1-7.5-7.5v-20a7.5 7.5 0 0 1 7.5-7.5z" fill="var(--y)"/><path d="M42.3 39.3v11.4a1.9 1.9 0 0 0 2.9 1.6l9-5.7a1.9 1.9 0 0 0 0-3.2l-9-5.7a1.9 1.9 0 0 0-2.9 1.6z" fill="var(--d)"/><path d="M38.5 8h5a7.5 7.5 0 0 1 7.5 7.5v1M25.5 56h-5a7.5 7.5 0 0 1-7.5-7.5v-1" stroke="var(--b)" stroke-width="6.8" stroke-linecap="round" fill="none"/><path d="M44 15.5h14L51 22.7zM6 48.5h14L13 41.3z" fill="var(--b)" stroke="var(--b)" stroke-width="3.6" stroke-linejoin="round"/></symbol>
+    <symbol id="t4" viewBox="0 0 64 64"><path d="M20.5 5.5v53M32 5.5v53M43.5 5.5v53M5.5 20.5h53M5.5 32h53M5.5 43.5h53" stroke="var(--b)" stroke-width="6.6" stroke-linecap="round" fill="none"/><rect x="9.5" y="9.5" width="45" height="45" rx="12" fill="var(--a)"/><rect x="17.5" y="17.5" width="29" height="29" rx="8" fill="var(--d)"/><path d="M32 23.7l8 8.7h-4.7v8.1h-6.6v-8.1H24z" fill="var(--y)" stroke="var(--y)" stroke-width="3" stroke-linejoin="round"/></symbol>
+    <symbol id="t5" viewBox="0 0 64 64"><rect x="9" y="2" width="20" height="36" rx="10" fill="var(--a)"/><path d="M3.8 28a15.2 15.2 0 0 0 30.4 0M19 44v13M10 59.5h18" stroke="var(--b)" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M44 9.5h15M44 23h9M44 36.5h15" stroke="var(--y)" stroke-width="8" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="t6" viewBox="0 0 64 64"><path d="M47.5 21.5H57a6 6 0 0 1 6 6v9a6 6 0 0 1-6 6h-9.5a3.5 3.5 0 0 1-3.5-3.5V25a3.5 3.5 0 0 1 3.5-3.5z" fill="var(--y)"/><path d="M51 28.3v7.4l6-3.7z" fill="var(--d)" stroke="var(--d)" stroke-width="2.4" stroke-linejoin="round"/><path d="M17.5 41.5L51.5 6.5M17.5 22.5L51.5 57.5" stroke="var(--a)" stroke-width="8.6" stroke-linecap="round" fill="none"/><circle cx="11.5" cy="15.5" r="8" fill="none" stroke="var(--b)" stroke-width="7"/><circle cx="11.5" cy="48.5" r="8" fill="none" stroke="var(--b)" stroke-width="7"/><circle cx="26.8" cy="32" r="3.4" fill="var(--d)"/></symbol>
+    <symbol id="t7" viewBox="0 0 64 64"><g mask="url(#cut7)"><g clip-path="url(#frame7)" fill="var(--b)"><path d="M3 6h14v14H3zM31 6h14v14H31zM17 20h14v14H17zM45 20h14v14H45zM3 34h14v14H3zM31 34h14v14H31zM17 48h14v14H17zM45 48h14v14H45z"/><path d="M3 6h56v56H3z" opacity=".34"/></g></g><circle cx="24" cy="25.5" r="9.5" fill="var(--a)"/><path d="M5.5 57c0-10.5 8-16.5 18.5-16.5S42.5 46.5 42.5 57a5 5 0 0 1-5 5h-27a5 5 0 0 1-5-5z" fill="var(--a)"/><path d="M45 19L57.5 6.5M46.5 5H59v12.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="var(--y)" stroke-width="7"/></symbol>
+    <symbol id="t8" viewBox="0 0 64 64"><path mask="url(#cut8)" d="M33 2h18a11 11 0 0 1 11 11v9a11 11 0 0 1-5 9.2V38a2 2 0 0 1-3.3 1.5L46 33H33a11 11 0 0 1-11-11v-9A11 11 0 0 1 33 2z" fill="var(--b)"/><path d="M14 19h21a12 12 0 0 1 12 12v11a12 12 0 0 1-12 12H22.5l-8.7 7.6A2.3 2.3 0 0 1 10 59.9v-6.6A12 12 0 0 1 2 42V31a12 12 0 0 1 12-12z" fill="var(--a)"/><rect x="6.5" y="23.5" width="36" height="26" rx="8" fill="var(--flag,#E5252A)"/><path d="M24.5 27.3l2.5 6.7 7.1.3-5.6 4.4 1.9 6.9-5.9-4-5.9 4 1.9-6.9-5.6-4.4 7.1-.3z" fill="var(--star,#FFE14A)" stroke="var(--star,#FFE14A)" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="t9" viewBox="0 0 64 64"><rect x="9.5" y="0" width="38" height="60" rx="11" fill="var(--left,#25E8E2)"/><rect x="17.5" y="4" width="38" height="60" rx="11" fill="var(--right,#FF2F62)"/><rect x="13.5" y="2" width="38" height="60" rx="11" fill="var(--a)"/><path d="M27 12.5v14.8a2.6 2.6 0 0 0 4 2.2l11.2-7.4a2.6 2.6 0 0 0 0-4.4L31 10.3a2.6 2.6 0 0 0-4 2.2z" fill="var(--d)"/><rect x="18.5" y="38" width="28" height="9" rx="4.5" fill="var(--word,#FFC400)"/><path d="M27.5 54h10" stroke="var(--d)" stroke-width="4" stroke-linecap="round"/></symbol>
+    <symbol id="t10" viewBox="0 0 64 64"><g transform="translate(-1 1) rotate(-12 30 34) translate(1.5 1.7) scale(.95)"><path d="M12 46h10.5l3.2 11.5a3.6 3.6 0 0 1-3.5 4.5H18a3.6 3.6 0 0 1-3.5-2.8z" fill="var(--b)"/><path d="M8 23.5h10v21H8a8 8 0 0 1-8-8v-5a8 8 0 0 1 8-8z" fill="var(--b)"/><path d="M18 23.5c8.5-.6 14.6-6.5 18.4-13.4a3 3 0 0 1 5.6 1.5v44.8a3 3 0 0 1-5.6 1.5C32.6 51 26.5 45.1 18 44.5z" fill="var(--a)"/><path d="M49.5 27a10 10 0 0 1 0 14M57 19.5a21 21 0 0 1 0 29" stroke="var(--y)" stroke-width="6.2" stroke-linecap="round" fill="none"/></g></symbol>
+    <symbol id="t11" viewBox="0 0 64 64"><path mask="url(#cut11)" d="M12 6v52M32 6v52M52 6v52" stroke="var(--a)" stroke-width="8.4" stroke-linecap="round"/><rect x="1.5" y="34" width="21" height="16" rx="7.5" fill="var(--d)"/><rect x="21.5" y="11" width="21" height="16" rx="7.5" fill="var(--d)"/><rect x="41.5" y="27" width="21" height="16" rx="7.5" fill="var(--d)"/><path d="M8.5 42h7M28.5 19h7M48.5 35h7" stroke="var(--y)" stroke-width="5.4" stroke-linecap="round"/></symbol>
+    <symbol id="t12" viewBox="0 0 64 64"><g mask="url(#cut12)"><path d="M21 12h31a9.5 9.5 0 0 1 9.5 9.5V48a9.5 9.5 0 0 1-9.5 9.5H21a9.5 9.5 0 0 1-7-3.1L3.9 39.5a7 7 0 0 1 0-9.5L14 15.1A9.5 9.5 0 0 1 21 12zm-3 17.8a4.9 4.9 0 1 0 0 9.8 4.9 4.9 0 0 0 0-9.8z" fill="var(--a)"/></g><g transform="translate(23.5 49.5) rotate(45)" fill="var(--d)" stroke="var(--d)" stroke-width="2" stroke-linejoin="round"><path d="M-7-11V-34h14v23L1.5-1.8a1.8 1.8 0 0 1-3 0z"/><path d="M-7-39.5v-4.5a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v4.5z"/></g></symbol>
+    <symbol id="t13" viewBox="0 0 64 64"><rect x="2" y="43" width="60" height="19.5" rx="8.5" fill="var(--a)"/><path d="M12 52.8h18" stroke="var(--b)" stroke-width="5.4" stroke-linecap="round"/><circle cx="50.5" cy="52.8" r="4" fill="var(--d)"/><path d="M40.5 15L48.5 3.8" stroke="var(--a)" stroke-width="7.4" stroke-linecap="round"/><path d="M29.5 14.2a3 3 0 0 1 4.2-.8l11.3 7.6a3 3 0 0 1 .8 4.2l-1 1.5-16.3-11z" fill="var(--b)"/><path d="M27.5 18.3L43 28.7c-.6 3.9-1.6 7.3-3.2 10.3H7.6c-1.9 0-2.7-2.3-1.3-3.5C14.3 29.8 21 24.3 27.5 18.3z" fill="var(--y)"/><path d="M22 30.5l-6.5 8.5M31.5 31.5L27.5 39" stroke="var(--k)" stroke-width="3" stroke-linecap="butt"/></symbol>
+    <!-- Small signs: <svg class="i"><use href="#i-name"></use></svg> -->
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M4 16.5v1.8A3.2 3.2 0 0 0 7.2 21.5h9.6a3.2 3.2 0 0 0 3.2-3.2v-1.8" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" opacity=".5"/><path d="M9.8 3.6a1.6 1.6 0 0 1 1.6-1.6h1.2a1.6 1.6 0 0 1 1.6 1.6V8.5h2.3a1.5 1.5 0 0 1 1.1 2.5l-4.5 4.9a1.5 1.5 0 0 1-2.2 0L6.4 11a1.5 1.5 0 0 1 1.1-2.5h2.3z"/></symbol>
+    <symbol id="i-film" viewBox="0 0 48 48"><path fill-rule="evenodd" d="M12 8h24a7 7 0 0 1 7 7v18a7 7 0 0 1-7 7H12a7 7 0 0 1-7-7V15a7 7 0 0 1 7-7Zm8.5 9.4v13.2a1.8 1.8 0 0 0 2.7 1.5l10.8-6.6a1.8 1.8 0 0 0 0-3.1l-10.8-6.6a1.8 1.8 0 0 0-2.7 1.6Z"/></symbol>
+    <symbol id="i-music" viewBox="0 0 48 48"><path d="M18.5 11.5a3.5 3.5 0 0 1 2.8-3.4l16-3.3a3.5 3.5 0 0 1 4.2 3.4v22.3a6.8 6.8 0 1 1-5-6.55V15.7l-13 2.7v17.9a6.8 6.8 0 1 1-5-6.55Z"/></symbol>
+    <symbol id="i-image" viewBox="0 0 48 48"><path fill-rule="evenodd" d="M12 7h24a7 7 0 0 1 7 7v20a7 7 0 0 1-7 7H12a7 7 0 0 1-7-7V14a7 7 0 0 1 7-7Zm5 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm-7 20.5a2 2 0 0 0 2 2h24a2 2 0 0 0 2-2v-4.3l-6.6-7.7a2 2 0 0 0-3.1 0l-6.5 7.9-4-4a2 2 0 0 0-2.9.1L10 32Z"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 48 48"><path opacity=".6" d="M28.5 3.5 41 16h-8.5a4 4 0 0 1-4-4Z"/><path fill-rule="evenodd" d="M14 3.5h11V12a7.5 7.5 0 0 0 7.5 7.5H41v18a7 7 0 0 1-7 7H14a7 7 0 0 1-7-7v-27a7 7 0 0 1 7-7Zm2 21.5a2 2 0 0 0 0 4h16a2 2 0 0 0 0-4Zm0 8a2 2 0 0 0 0 4h10a2 2 0 0 0 0-4Z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2.5 6.5A2.5 2.5 0 0 1 5 4h4.2a2 2 0 0 1 1.5.7L12.5 6.5H19A2.5 2.5 0 0 1 21.5 9v4h-19z" opacity=".5"/><path d="M3 9.5h18a1.7 1.7 0 0 1 1.7 2L21.5 18a2.7 2.7 0 0 1-2.7 2.2H5.2A2.7 2.7 0 0 1 2.5 18l-1.2-6.5a1.7 1.7 0 0 1 1.7-2z"/></symbol>
+    <symbol id="i-paste" viewBox="0 0 24 24"><path d="M7 3.5h10a3 3 0 0 1 3 3V19a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6.5a3 3 0 0 1 3-3z" opacity=".42"/><rect x="7.5" y="1.5" width="9" height="6" rx="2.2"/><path d="M8.5 12.5h7M8.5 17h4.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect opacity=".62" x="2" y="2" width="14" height="15" rx="3.6"/><rect x="8.5" y="7.5" width="13.5" height="14.5" rx="3.6"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3.5 7.5h17M3.5 16.5h17" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" opacity=".42"/><circle cx="8.5" cy="7.5" r="4"/><circle cx="15.5" cy="16.5" r="4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.6 13.5A7.8 7.8 0 1 1 17.3 6.3" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M20.5 2.8v6.4a.8.8 0 0 1-.8.8h-6.3z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M7 12.5l3.5 3.5L17.2 9" fill="none" stroke="var(--cut,#fff)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M12 6.3v6.4M12 17.3v.2" fill="none" stroke="var(--cut,#fff)" stroke-width="3.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M12 6.5V12l3.6 2.3" fill="none" stroke="var(--cut,#fff)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M9.5 2.5h5A1.5 1.5 0 0 1 16 4v.5h3.5a1.7 1.7 0 0 1 0 3.4h-15a1.7 1.7 0 0 1 0-3.4H8V4a1.5 1.5 0 0 1 1.5-1.5z"/><path opacity=".62" d="M5.5 9.8h13l-.9 9.4a2.8 2.8 0 0 1-2.8 2.6H9.2a2.8 2.8 0 0 1-2.8-2.6z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><g transform="rotate(-45 12 12)" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M9.5 7.5H7a4.5 4.5 0 0 0 0 9h2.5M14.5 7.5H17a4.5 4.5 0 0 1 0 9h-2.5"/><path d="M9 12h6"/></g></symbol>
+    <symbol id="i-disk" viewBox="0 0 24 24"><path opacity=".62" d="M6.5 3h11a3 3 0 0 1 2.9 2.2L22 12H2l1.6-6.8A3 3 0 0 1 6.5 3z"/><path fill-rule="evenodd" d="M2 13.2h20V17a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4zm16 2.3a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5.2v13.6a2 2 0 0 0 3.1 1.7l10-6.8a2 2 0 0 0 0-3.4l-10-6.8A2 2 0 0 0 7 5.2z"/></symbol>
+    <symbol id="i-light" viewBox="0 0 24 24"><path d="M13.6 1.9a1.3 1.3 0 0 1 2.3 1.2l-1.7 5.9h5.3a1.7 1.7 0 0 1 1.3 2.8l-9.6 10.8a1.3 1.3 0 0 1-2.2-1.2l1.9-6.9H4.8a1.7 1.7 0 0 1-1.3-2.8z"/></symbol>
+    <symbol id="i-sleep" viewBox="0 0 24 24"><path d="M20.9 14.7A9.3 9.3 0 1 1 9.8 2.7c.9-.2 1.5.7 1 1.5a7.3 7.3 0 0 0 9 10.6c.8-.3 1.5-.6 1.1-.1z"/></symbol>
+    <symbol id="i-press" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12h17" stroke-width="3" opacity=".62"/><path d="M12 2v6M8.7 5.4L12 8.7l3.3-3.3M12 22v-6M8.7 18.6L12 15.3l3.3 3.3" stroke-width="2.8"/></g></symbol>
+    <symbol id="i-tree" viewBox="0 0 24 24"><path d="M6 8v11h8M6 13h8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".62"/><rect x="2" y="2" width="9" height="7" rx="2.4"/><rect x="13" y="9.5" width="9" height="6" rx="2.2"/><rect x="13" y="17" width="9" height="5.5" rx="2.2"/></symbol>
+    <symbol id="i-weight" viewBox="0 0 24 24"><path d="M9 8.2a3.6 3.6 0 1 1 6 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path fill-rule="evenodd" d="M7.8 7.5h8.4a2.5 2.5 0 0 1 2.4 1.8l2.8 9.4a2.5 2.5 0 0 1-2.4 3.3H5a2.5 2.5 0 0 1-2.4-3.3l2.8-9.4a2.5 2.5 0 0 1 2.4-1.8zm.9 6.7a1.3 1.3 0 0 0 0 2.6h6.6a1.3 1.3 0 0 0 0-2.6z"/></symbol>
+    <symbol id="i-ram" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4.5 5.5h15A2.5 2.5 0 0 1 22 8v6.5H2V8a2.5 2.5 0 0 1 2.5-2.5zM6 8.3v3.6h2.6V8.3zm4.7 0v3.6h2.6V8.3zm4.7 0v3.6H18V8.3z"/><path opacity=".62" d="M2.5 16h3v3h-3zM7.2 16h3v3h-3zM13.8 16h3v3h-3zM18.5 16h3v3h-3z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"><path opacity=".5" d="M10 4.5H7.5A4 4 0 0 0 3.5 8.5v8a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4V14"/><path d="M14.5 3.5h6v6M20 4L11.5 12.5"/></g></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M5.5 9l6.5 6.5L18.5 9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15.5M13.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"><path d="M8 3.5l-4 4 4 4M4.5 7.5H20"/><path opacity=".55" d="M16 12.5l4 4-4 4M19.5 16.5H4"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 13l5 5L19.5 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.8"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4.5v15M4.5 12h15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.8"/></symbol>
+    <symbol id="i-window" viewBox="0 0 24 24"><rect opacity=".5" x="1.5" y="3" width="19" height="15" rx="3.8"/><rect x="10.5" y="10.5" width="12" height="10.5" rx="3"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.5 4L4 8.5 8.5 13M5 8.5h8.5a5.7 5.7 0 0 1 0 11.4H10" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"/></symbol>
+    <symbol id="i-brush" viewBox="0 0 24 24"><path opacity=".55" d="M20.9 3.1a2.1 2.1 0 0 1 .2 2.8l-7.2 8.9-4.7-4.7 8.9-7.2a2.1 2.1 0 0 1 2.8.2z"/><path d="M8.3 11.3l4.4 4.4c.3 3.3-2.2 5.8-5.9 5.8-1.9 0-3.7-.5-4.8-1.3-.6-.4-.3-1.3.4-1.4 1.3-.3 1.6-1.2 1.7-2.7.2-2.7 1.9-4.5 4.2-4.8z"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" d="M3.5 8.5v-1a4 4 0 0 1 4-4h1M15.5 3.5h1a4 4 0 0 1 4 4v1M20.5 15.5v1a4 4 0 0 1-4 4h-1M8.5 20.5h-1a4 4 0 0 1-4-4v-1M10.5 3.5h3M10.5 20.5h3M3.5 10.5v3M20.5 10.5v3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path opacity=".6" d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="3.5" y="10" width="17" height="11.5" rx="4"/></symbol>
+    <symbol id="i-pc" viewBox="0 0 24 24"><rect x="1.5" y="2.5" width="21" height="14.5" rx="4"/><path opacity=".55" d="M9.5 18h5l1 1.2a1.4 1.4 0 0 1-1 2.3h-5a1.4 1.4 0 0 1-1-2.3z"/></symbol>
+    <!-- The app itself, its two moods, the voices -->
+    <symbol id="logo" viewBox="0 0 48 48"><g transform="rotate(-17 12 14)"><rect x="4.5" y="7.5" width="14" height="15" rx="4.5" fill="#A8125A"/><rect x="4.5" y="6" width="14" height="14" rx="4.5" fill="#FB4A9A"/></g><g transform="rotate(16 36 14)"><rect x="29.5" y="7.5" width="14" height="15" rx="4.5" fill="#04594F"/><rect x="29.5" y="6" width="14" height="14" rx="4.5" fill="#16B8A4"/></g><rect x="16.5" y="2.5" width="15" height="16" rx="4.8" fill="#1450BE"/><rect x="16.5" y="1" width="15" height="15" rx="4.8" fill="#2F8DFF"/><rect x="3" y="19" width="42" height="28" rx="9" fill="var(--box-lo)"/><rect x="3" y="17" width="42" height="27" rx="9" fill="var(--box)"/><path d="M11 17h26a8 8 0 0 1 8 6H3a8 8 0 0 1 8-6z" fill="var(--box-hi)"/><g opacity="var(--cute)"><circle cx="17" cy="30" r="5" fill="#fff"/><circle cx="31" cy="30" r="5" fill="#fff"/><circle cx="18" cy="30.5" r="2.6" fill="#1B1333"/><circle cx="30" cy="30.5" r="2.6" fill="#1B1333"/><path d="M19.5 37.5q4.5 3.6 9 0" fill="none" stroke="#1B1333" stroke-width="2.8" stroke-linecap="round"/></g><g opacity="var(--cool)"><path d="M6 26.5h36v2.6l-2 .8c-.6 4.3-3.3 6.3-7.3 6.3-3.8 0-7-2-8.7-5.7-1.7 3.7-4.9 5.7-8.7 5.7-4 0-6.7-2-7.3-6.3l-2-.8z" fill="#120D22"/><path d="M12.5 29l3.5 4.5M28.5 29l3.5 4.5" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/><path d="M19.5 39.7q5 1.5 9-1.5" fill="none" stroke="#120D22" stroke-width="2.6" stroke-linecap="round"/></g></symbol>
+    <symbol id="face-day" viewBox="0 0 32 32"><rect x="1" y="3" width="30" height="28" rx="9" fill="#4C32C4"/><rect x="1" y="1" width="30" height="27" rx="9" fill="#7A5CFF"/><circle cx="10.5" cy="12.5" r="4.6" fill="#fff"/><circle cx="21.5" cy="12.5" r="4.6" fill="#fff"/><circle cx="11.3" cy="13" r="2.4" fill="#1B1333"/><circle cx="20.7" cy="13" r="2.4" fill="#1B1333"/><path d="M11.5 20.5q4.5 4 9 0" fill="none" stroke="#1B1333" stroke-width="2.6" stroke-linecap="round"/><circle cx="6" cy="19" r="2.2" fill="#FF9CC8"/><circle cx="26" cy="19" r="2.2" fill="#FF9CC8"/></symbol>
+    <symbol id="face-night" viewBox="0 0 32 32"><rect x="1" y="3" width="30" height="28" rx="9" fill="#C48A00"/><rect x="1" y="1" width="30" height="27" rx="9" fill="#FFD630"/><path d="M3 8.5h26v2.5l-1.5.7c-.4 4.3-2.8 6.3-6.2 6.3-3.2 0-4.8-2-5.3-5-.5 3-2.1 5-5.3 5-3.4 0-5.8-2-6.2-6.3L3 11z" fill="#120D22"/><path d="M7.5 11l3 4M20 11l3 4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" opacity=".8"/><path d="M12.5 22.8q4.5 1.8 8-1.5" fill="none" stroke="#120D22" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="voice-female" viewBox="0 0 48 48"><path fill="#FF9CC8" d="M0 0h48v48H0z"/><path d="M8 25C8 13 14.5 6.5 24 6.5S40 13 40 25v17H8z" fill="#4A2038"/><path d="M7 49c.8-8.5 7.5-12 17-12s16.2 3.5 17 12z" fill="#fff"/><path d="M20 30h8v7.5a4 4 0 0 1-8 0z" fill="#F2B895"/><path d="M14 22.5c0-8 4.3-11.5 10-11.5s10 3.5 10 11.5S29.5 35.5 24 35.5 14 30.5 14 22.5z" fill="#FFDABF"/><path d="M13.5 24C13 14 18 9.5 25 10c6 .5 9.8 5.5 9.5 13.5-4.5-.8-8-3-10-6.5-2 4-6 6.5-11 7z" fill="#4A2038"/><circle cx="19.5" cy="25.8" r="1.7" fill="#35182A"/><circle cx="28.5" cy="25.8" r="1.7" fill="#35182A"/><ellipse cx="17.3" cy="29.3" rx="2.2" ry="1.4" fill="#FF9AA8"/><ellipse cx="30.7" cy="29.3" rx="2.2" ry="1.4" fill="#FF9AA8"/><path d="M21 30.3q3 2.9 6 0" fill="none" stroke="#C4364F" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="voice-male" viewBox="0 0 48 48"><path fill="#86C5FF" d="M0 0h48v48H0z"/><path d="M6 49c.8-8.5 8-12 18-12s17.2 3.5 18 12z" fill="#2A63D9"/><path d="M19.5 37L24 41.5 28.5 37l-1-4h-7z" fill="#fff"/><path d="M20 29h8v7.5a4 4 0 0 1-8 0z" fill="#E9AC83"/><path d="M14 21c0-7 4.3-10 10-10s10 3 10 10c0 8.5-4.5 14-10 14s-10-5.5-10-14z" fill="#FFD3AF"/><path d="M12.8 22.5C11.5 12 16.5 7 25 7c7.5 0 11.3 5.3 10.2 15.5l-2.2.5c-.3-4-1.5-6-3.5-7.5-4.5 1.8-9.5 1.7-13 .5-1 1.5-1.4 3.5-1.5 7z" fill="#2B2140"/><circle cx="19.5" cy="24.3" r="1.7" fill="#241B3F"/><circle cx="28.5" cy="24.3" r="1.7" fill="#241B3F"/><path d="M20.5 29q3.5 3.2 7 0" fill="none" stroke="#A8412F" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="voice-google" viewBox="0 0 48 48"><path fill="#FFD84A" d="M0 0h48v48H0z"/><path d="M8 49c1-6.5 7-9 16-9s15 2.5 16 9z" fill="#5A48C9"/><path d="M24 7v6" stroke="#5A48C9" stroke-width="3"/><path d="M23.5 6.5L16 2.8a1.2 1.2 0 0 0-1.7 1.2v6a1.2 1.2 0 0 0 1.7 1.1zM24.5 6.5L32 2.8A1.2 1.2 0 0 1 33.7 4v6a1.2 1.2 0 0 1-1.7 1.1z" fill="#FB4A9A"/><circle cx="24" cy="7" r="2.6" fill="#D91E73"/><rect x="5.5" y="21" width="6" height="11" rx="3" fill="#5A48C9"/><rect x="36.5" y="21" width="6" height="11" rx="3" fill="#5A48C9"/><rect x="9" y="12.5" width="30" height="26" rx="9" fill="#fff"/><rect x="13" y="16.5" width="22" height="18" rx="6" fill="#33265F"/><circle cx="19" cy="23.5" r="2.3" fill="#7CF0DA"/><circle cx="29" cy="23.5" r="2.3" fill="#7CF0DA"/><path d="M18.5 30h1.5M23.3 30h1.5M28 30h1.5" stroke="#7CF0DA" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  </svg>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><svg aria-hidden="true"><use href="#logo"></use></svg><span>Trùm Cuối</span></div>
+
+      <nav class="sidebar-nav" id="sidebarNav" aria-label="Các công cụ">
+        <button class="nav-item active" data-page="home" data-t="0">
+          <span class="block"><svg aria-hidden="true"><use href="#t0"></use></svg></span>
+          <span class="nav-title">Trang chủ</span>
+        </button>
+        <button class="nav-item" data-page="step1_youtube" data-t="1">
+          <span class="block"><svg aria-hidden="true"><use href="#t1"></use></svg></span>
+          <span class="nav-title">Tải video, ảnh</span>
+          <span class="nav-badge hidden" id="navStep1Badge">0</span>
+          <span class="nav-num">1</span>
+        </button>
+        <button class="nav-item" data-page="step2_ai_cleaner" data-t="2">
+          <span class="block"><svg aria-hidden="true"><use href="#t2"></use></svg></span>
+          <span class="nav-title">Xóa watermark</span>
+          <span class="nav-num">2</span>
+        </button>
+        <button class="nav-item" data-page="step3_converter" data-t="3">
+          <span class="block"><svg aria-hidden="true"><use href="#t3"></use></svg></span>
+          <span class="nav-title">Chuyển đổi file</span>
+          <span class="nav-badge hidden" id="navStep3Badge">0</span>
+          <span class="nav-num">3</span>
+        </button>
+        <button class="nav-item" data-page="step4_sys_driver" data-t="4">
+          <span class="block"><svg aria-hidden="true"><use href="#t4"></use></svg></span>
+          <span class="nav-title">Driver &amp; phần mềm</span>
+          <span class="nav-badge hidden" id="navStep4Badge" title="Driver và bộ tải video có bản mới">0</span>
+          <span class="nav-num">4</span>
+        </button>
+        <button class="nav-item" data-page="step5_whisper" data-t="5">
+          <span class="block"><svg aria-hidden="true"><use href="#t5"></use></svg></span>
+          <span class="nav-title">Bóc băng phụ đề</span>
+          <span class="nav-num">5</span>
+        </button>
+        <button class="nav-item" data-page="step6_media_studio" data-t="6">
+          <span class="block"><svg aria-hidden="true"><use href="#t6"></use></svg></span>
+          <span class="nav-title">Cắt &amp; ghép clip</span>
+          <span class="nav-num">6</span>
+        </button>
+        <button class="nav-item" data-page="step7_image_studio" data-t="7">
+          <span class="block"><svg aria-hidden="true"><use href="#t7"></use></svg></span>
+          <span class="nav-title">Tách nền &amp; đổi cỡ</span>
+          <span class="nav-num">7</span>
+        </button>
+        <button class="nav-item" data-page="step8_vietsub" data-t="8">
+          <span class="block"><svg aria-hidden="true"><use href="#t8"></use></svg><span class="nav-tag hidden" id="navStep8Tag"></span></span>
+          <span class="nav-title">Vietsub &amp; lồng tiếng</span>
+          <span class="nav-num">8</span>
+        </button>
+        <button class="nav-item" data-page="step9_short" data-t="9">
+          <span class="block"><svg aria-hidden="true"><use href="#t9"></use></svg></span>
+          <span class="nav-title">Video ngắn TikTok</span>
+          <span class="nav-num">9</span>
+        </button>
+        <button class="nav-item" data-page="step10_voice" data-t="10">
+          <span class="block"><svg aria-hidden="true"><use href="#t10"></use></svg></span>
+          <span class="nav-title">Chữ thành giọng nói</span>
+          <span class="nav-num">10</span>
+        </button>
+        <button class="nav-item" data-page="step11_sound" data-t="11">
+          <span class="block"><svg aria-hidden="true"><use href="#t11"></use></svg></span>
+          <span class="nav-title">Chỉnh âm thanh</span>
+          <span class="nav-num">11</span>
+        </button>
+        <button class="nav-item" data-page="step12_tidy" data-t="12">
+          <span class="block"><svg aria-hidden="true"><use href="#t12"></use></svg></span>
+          <span class="nav-title">Đổi tên file</span>
+          <span class="nav-num">12</span>
+        </button>
+        <button class="nav-item" data-page="step13_disk" data-t="13">
+          <span class="block"><svg aria-hidden="true"><use href="#t13"></use></svg></span>
+          <span class="nav-title">Dọn ổ đĩa &amp; RAM</span>
+          <span class="nav-num">13</span>
+        </button>
+      </nav>
+
+      <button class="btn btn-primary hidden" id="btnUpdate"><svg class="i" aria-hidden="true"><use href="#i-refresh"></use></svg><span></span></button>
+      <button class="mood" id="btnMood" role="switch" aria-checked="false" aria-label="Giao diện Ngầu">
+        <span><svg aria-hidden="true"><use href="#face-day"></use></svg>Dễ thương</span>
+        <span><svg aria-hidden="true"><use href="#face-night"></use></svg>Ngầu</span>
+      </button>
+
+      <div class="sidebar-foot">
+        <button class="env-btn" id="btnEnv" data-pop="popEnv" aria-expanded="false"><span class="dot" id="envDot"></span><span id="lblEnv">Đang kiểm tra máy…</span></button>
+        <button class="log-toggle-btn" id="btnToggleLog" title="Những gì app đã làm">Nhật ký</button>
+        <div class="pop up left hidden" id="popEnv">
+          <div class="env-row" id="envYtDlp"><span class="dot"></span><span>Bộ tải (yt-dlp)</span><span class="env-val">…</span></div>
+          <div class="env-row" id="envFfmpeg"><span class="dot"></span><span>Xử lý video (ffmpeg)</span><span class="env-val">…</span></div>
+          <div class="env-row" id="envJs"><span class="dot"></span><span>Đọc trang YouTube</span><span class="env-val">…</span></div>
+          <div class="env-row" id="envWhisper"><span class="dot"></span><span>Nghe lời nói (Whisper)</span><span class="env-val">…</span></div>
+          <div class="env-row" id="envOnnx"><span class="dot"></span><span>Tách nền ảnh</span><span class="env-val">…</span></div>
+          <div class="env-row" id="envLiveAudio"><span class="dot"></span><span>Nghe âm thanh trên web</span><span class="env-val">…</span></div>
+          <p class="pop-note hidden" id="lblEnvWay">Cài Trùm Cuối bằng file TrumCuoi-Setup.exe là có đủ.</p>
+          <div class="env-foot">
+            <span id="lblVersion"></span>
+            <button class="btn btn-sm btn-ghost" id="btnRecheckEnv"><svg class="i" aria-hidden="true"><use href="#i-refresh"></use></svg><span>Kiểm tra bản mới</span></button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <!-- ==================== HOME ==================== the tiles come from the menu, home.js puts them in front of the PC -->
+      <main class="workspace" id="page-home">
+        <header class="hero">
+          <div class="hero-bg"></div>
+          <div class="hero-text">
+            <h1 id="lblHomeHello">Hôm nay làm gì nè?</h1>
+            <form class="drop" id="homeDrop">
+              <svg class="i" aria-hidden="true"><use href="#i-download"></use></svg>
+              <input type="text" id="inpHome" aria-label="Thả file hoặc dán link vào đây" placeholder="Thả file hoặc dán link vào đây" autocomplete="off" spellcheck="false" />
+              <button type="button" class="btn btn-secondary" id="btnHomePaste" title="Dán link hoặc file đã copy">Dán</button>
+              <button class="btn btn-primary" id="btnHomeGo"></button>
+            </form>
+            <p class="hint" id="homeHint"></p>
+          </div>
+          <div id="homeToy"></div>
+        </header>
+        <div class="tiles" id="homeTiles">
+          <button class="pc fine" id="btnHomePc" data-t="13">
+            <svg viewBox="0 0 72 72" aria-hidden="true"><path fill="#3db8a6" d="M28 54h16l2 9H26z"/><rect x="17" y="62.5" width="38" height="7" rx="3.5" fill="#2a9c8b"/><rect x="17" y="60.5" width="38" height="7" rx="3.5" fill="#8ae6d3"/><rect x="4" y="9" width="64" height="50" rx="15" fill="#3db8a6"/><rect x="4" y="6" width="64" height="50" rx="15" fill="#8ae6d3"/><rect x="10.5" y="12.5" width="51" height="37" rx="9.5" fill="#0a3437"/>
+              <g fill="none" stroke="#7ff6df" stroke-width="4.6" stroke-linecap="round"><g class="tired"><path d="M21 28.5h8.5M42.5 28.5H51"/><path d="M31 40.5q5-4.5 10 0"/></g><g class="well"><path d="M21 30q4.2-6 8.5 0M42.5 30q4.2-6 8.5 0"/><path d="M29.5 37.5q6.5 7 13 0"/></g></g><path class="tired" fill="#4db8ff" d="M61 3c3.8 5 5.5 7.6 5.5 10.2a5.5 5.5 0 0 1-11 0C55.5 10.6 57.2 8 61 3z"/></svg>
+            <span class="pc-text">
+              <strong><span class="tired">Máy hơi đuối rồi</span><span class="well">Máy đang khỏe</span><svg class="i" aria-hidden="true"><use href="#i-next"></use></svg></strong>
+              <span class="gauge"><span>RAM</span><b id="lblPcRam"></b><span class="cells" id="pcCells"></span></span>
+              <span class="gauge" data-t="12"><span id="lblPcDrive">Ổ C</span><b><em>còn</em> <span id="lblPcRoom"></span></b><span class="meter"><i id="pcMeter"></i></span></span>
+            </span>
+          </button>
+        </div>
+      </main>
+
+      <!-- ==================== STEP 1: YOUTUBE DOWNLOADER ==================== -->
+      <main class="workspace hidden" id="page-step1_youtube">
+        <header class="band">
+          <div class="band-bg"><svg aria-hidden="true"><use href="#t1"></use></svg></div>
+          <span class="block"><svg aria-hidden="true"><use href="#t1"></use></svg></span>
+          <div class="band-text"><h1>Tải video, ảnh</h1><p class="page-desc">Video từ YouTube, Facebook, TikTok, Instagram, X và nhiều trang khác. Ảnh từ Instagram, Threads.</p></div>
+        </header>
+
+        <section class="card">
+          <div class="dl-row">
+            <div class="dl-box">
+              <svg class="i" aria-hidden="true"><use href="#i-link"></use></svg>
+              <textarea id="urlInput" rows="1" spellcheck="false" aria-label="Link cần tải, mỗi dòng một link" placeholder="Dán link vào đây, mỗi dòng một link"></textarea>
+              <div class="dl-box-side">
+                <div>
+                  <button class="icon-btn hidden" id="btnClearInput" title="Xóa link đã nhập" aria-label="Xóa link đã nhập"><svg class="i" aria-hidden="true"><use href="#i-close"></use></svg></button>
+                  <button class="btn btn-ghost" id="btnPaste" title="Dán link đã copy"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán</span></button>
+                </div>
+                <span class="pill hidden" id="urlCountPill"></span>
+              </div>
+            </div>
+            <button class="btn btn-secondary" id="btnAddQueue" title="Chỉ thêm vào danh sách, chưa tải">Thêm vào danh sách</button>
+            <button class="btn btn-primary" id="btnAddAndDownload" title="Thêm vào danh sách và tải luôn (Ctrl + Enter)"><svg class="i" aria-hidden="true"><use href="#i-download"></use></svg><span>Tải ngay</span></button>
+          </div>
+
+          <div class="set-row">
+            <div class="opt-group">
+              <span class="opt-label">Chất lượng</span>
+              <div class="segmented" id="segQuality" role="group" aria-label="Chất lượng">
+                <button class="seg-btn" data-value="best" title="Bản nét nhất, file MP4. YouTube: tối đa 1080p, mở được trên mọi máy">Tốt nhất</button>
+                <button class="seg-btn active" data-value="1080p" title="Full HD, file MP4 (nên dùng)">1080p</button>
+                <button class="seg-btn" data-value="720p" title="HD, file MP4 nhẹ hơn">720p</button>
+                <button class="seg-btn" data-value="480p" title="File MP4 nhỏ, tiết kiệm dung lượng">480p</button>
+                <button class="seg-btn" data-value="mp3" title="Chỉ lấy âm thanh, file MP3 192 kbps">MP3</button>
+              </div>
+            </div>
+            <span class="dl-opts" id="lblYtOpts"></span>
+            <div class="pop-wrap push">
+              <button class="btn btn-sm btn-ghost" data-pop="popYtOpts" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-sliders"></use></svg><span>Tùy chọn</span></button>
+              <div class="pop hidden" id="popYtOpts">
+                <div class="pop-row">
+                  <span>Phụ đề .SRT</span>
+                  <div class="segmented" id="segSubs" role="group" aria-label="Phụ đề .SRT">
+                    <button class="seg-btn active" data-value="none">Tắt</button>
+                    <button class="seg-btn" data-value="vi">Việt</button>
+                    <button class="seg-btn" data-value="en">Anh</button>
+                    <button class="seg-btn" data-value="vi_en">Cả hai</button>
+                  </div>
+                </div>
+                <div class="pop-row">
+                  <button class="toggle-pill" id="togEmbedSubs" title="Phụ đề nằm trong file video. Cần chọn phụ đề trước, và không dùng cho MP3."><span class="toggle-dot"></span><span>Gắn phụ đề vào file MP4</span></button>
+                </div>
+                <div class="pop-row">
+                  <button class="toggle-pill active" id="togOriginal" title="Bật: lấy tiếng gốc của người nói. Tắt: lấy bản lồng tiếng Việt nếu video có"><span class="toggle-dot"></span><span>Lấy tiếng gốc của video</span></button>
+                </div>
+                <div class="pop-row">
+                  <button class="toggle-pill" id="togPlaylist" title="Link có kèm danh sách phát (&amp;list=…): thêm mọi video của danh sách đó"><span class="toggle-dot"></span><span>Tải cả danh sách phát</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="editor-pane">
+          <div class="pane-head hidden" id="queueHead">
+            <div class="mini-seg" id="queueFilterTabs">
+              <button class="mini-seg-btn active" data-filter="all">Tất cả <span class="dl-count" id="cntAll">0</span></button>
+              <button class="mini-seg-btn" data-filter="pending" title="Gồm cả mục đang tải">Đang chờ <span class="dl-count" id="cntPending">0</span></button>
+              <button class="mini-seg-btn" data-filter="done">Hoàn tất <span class="dl-count" id="cntDone">0</span></button>
+              <button class="mini-seg-btn" data-filter="error" title="Gồm cả mục đã dừng">Lỗi <span class="dl-count" id="cntError">0</span></button>
+            </div>
+            <div class="dl-reading hidden" id="probeBanner" role="status"><span class="spinner"></span><span id="probeBannerText"></span></div>
+            <div class="pane-head-actions">
+              <button class="btn btn-sm btn-ghost hidden" id="btnRetryAll">Thử lại mục lỗi</button>
+              <button class="btn btn-sm btn-ghost hidden" id="btnClearDone" title="Chỉ bỏ khỏi danh sách, file vẫn còn">Dọn mục xong</button>
+            </div>
+          </div>
+          <div class="list hidden" id="queueList"></div>
+          <div class="empty-state" id="emptyState"><div data-toy="video"></div><p>Dán link vào ô ở trên rồi bấm Tải ngay. Video, ảnh đang tải và đã tải xong hiện ở đây.</p></div>
+        </section>
+
+        <div class="action-bar">
+          <div class="save-to">
+            <svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg>
+            <span>Lưu vào</span>
+            <button class="folder-pill" id="btnChooseDir"><span class="folder-pill-path" id="lblOutputDir"></span></button>
+            <button class="icon-btn" id="btnOpenDir" title="Mở thư mục" aria-label="Mở thư mục"><svg class="i" aria-hidden="true"><use href="#i-open"></use></svg></button>
+          </div>
+          <button class="btn btn-primary hidden" id="btnStartAll">Bắt đầu tải</button>
+          <button class="btn btn-danger hidden" id="btnStopAll">Dừng</button>
+        </div>
+      </main>
+
+      <!-- ==================== STEP 2: AI WATERMARK CLEANER ==================== -->
+      <main class="workspace hidden" id="page-step2_ai_cleaner">
+        <header class="band">
+          <div class="band-bg"><svg aria-hidden="true"><use href="#t2"></use></svg></div>
+          <span class="block"><svg aria-hidden="true"><use href="#t2"></use></svg></span>
+          <div class="band-text"><h1>Xóa watermark</h1><p class="page-desc" id="lblCleanerDesc"></p></div>
+          <div class="mode-switcher" id="cleanerModeTabs">
+            <button class="mode-tab active" data-mode="text">Chữ</button>
+            <button class="mode-tab" data-mode="image">Ảnh</button>
+            <button class="mode-tab" data-mode="video">Video</button>
+          </div>
+        </header>
+
+        <!-- ===== 2A: text ===== -->
+        <section class="cleaner-panel tall-head" id="cleanerTextPanel" data-state="empty">
+          <div class="wm-panes">
+            <div class="editor-pane">
+              <div class="pane-head">
+                <span class="pane-title" data-when="empty">Chữ gốc</span>
+                <div class="mini-seg" id="txtLeftViewSeg" data-when="ready">
+                  <button class="mini-seg-btn active" data-view="edit">Chữ gốc</button>
+                  <button class="mini-seg-btn" data-view="inspect" title="Tô màu ký tự ẩn và chữ lạ ngay tại chỗ của chúng">Dấu vết</button>
+                </div>
+                <span class="pane-meta" id="txtSrcCount" data-when="ready"></span>
+                <div class="pane-head-actions">
+                  <button class="btn btn-sm btn-ghost" id="btnTxtClear" data-when="ready">Xóa</button>
+                  <button class="btn btn-sm btn-ghost" id="btnTxtLoadFile" title="Mở file .txt, .md, .srt, .csv, .json">Mở file</button>
+                  <button class="btn btn-sm btn-primary" id="btnTxtPaste">Dán</button>
+                </div>
+              </div>
+              <textarea id="txtRawInput" class="pane-textarea" spellcheck="false" aria-label="Chữ gốc" placeholder="Dán hoặc gõ chữ lấy từ ChatGPT, Gemini, Claude… vào đây."></textarea>
+              <div id="txtInspectView" class="wm-view hidden"></div>
+            </div>
+
+            <div class="editor-pane">
+              <div class="pane-head">
+                <span class="pane-title">Đã làm sạch</span>
+                <span class="pane-meta" id="txtSummary" data-when="ready"></span>
+                <div class="pane-head-actions">
+                  <div class="pop-wrap">
+                    <button class="btn btn-sm btn-ghost" data-pop="popTxtOpts" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-sliders"></use></svg><span>Tùy chọn</span></button>
+                    <div class="pop hidden wm-opts" id="popTxtOpts">
+                      <div class="pop-row"><button class="toggle-pill" id="txtOptInvisible"><span class="toggle-dot"></span><span><strong>Ký tự ẩn</strong>Xóa những ký tự không nhìn thấy, nằm lẫn trong chữ.</span></button></div>
+                      <div class="pop-row"><button class="toggle-pill" id="txtOptSpaces"><span class="toggle-dot"></span><span><strong>Khoảng trắng lạ</strong>Đổi các loại dấu cách đặc biệt về dấu cách thường.</span></button></div>
+                      <div class="pop-row"><button class="toggle-pill" id="txtOptHomoglyph"><span class="toggle-dot"></span><span><strong>Chữ giả dạng</strong>Đổi chữ Nga, chữ Hy Lạp trông giống a, e, o… về chữ Latin.</span></button></div>
+                      <div class="pop-row"><button class="toggle-pill" id="txtOptTypo"><span class="toggle-dot"></span><span><strong>Dấu câu kiểu AI</strong>Đổi gạch dài —, ngoặc cong “ ”, dấu … về dấu gõ từ bàn phím.</span></button></div>
+                      <div class="pop-row"><button class="toggle-pill" id="txtOptMarkdown"><span class="toggle-dot"></span><span><strong>Ký hiệu Markdown</strong>Bỏ các dấu **, ###, ` dùng để in đậm, làm tiêu đề.</span></button></div>
+                      <div class="pop-row"><button class="toggle-pill" id="txtOptWhitespace"><span class="toggle-dot"></span><span><strong>Dòng thừa</strong>Bỏ dấu cách và dòng trống dư, ghép lại dấu tiếng Việt bị tách.</span></button></div>
+                    </div>
+                  </div>
+                  <button class="btn btn-sm btn-ghost" id="btnTxtSaveFile" data-when="ready">Lưu</button>
+                  <button class="btn btn-sm btn-primary" id="btnTxtCopy" data-when="ready">Copy</button>
+                </div>
+              </div>
+              <textarea id="txtCleanOutput" class="pane-textarea" spellcheck="false" readonly aria-label="Chữ đã làm sạch" placeholder="Bản sạch hiện ngay ở đây."></textarea>
+            </div>
+          </div>
+
+          <div class="strip hidden" id="txtIssuesStrip">
+            <span class="note">Tìm thấy</span>
+            <div class="wm-found" id="txtIssuesPills"></div>
+          </div>
+        </section>
+
+        <!-- ===== 2B: pictures ===== -->
+        <section class="cleaner-panel hidden" id="cleanerImagePanel" data-state="empty">
+          <div class="start">
+            <div data-toy="image"></div>
+            <h2>Thả ảnh cần làm sạch vào đây</h2>
+            <p>Tô lên logo để xóa. Thông tin ẩn trong file được bỏ luôn khi lưu. Thả nhiều ảnh cũng được.</p>
+            <div class="start-actions">
+              <button class="btn btn-lg btn-primary" id="btnPickImages"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Chọn ảnh</span></button>
+              <button class="btn btn-lg btn-secondary" id="btnPasteImage" title="Ctrl + V"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán ảnh đã copy</span></button>
+            </div>
+          </div>
+
+          <div class="strip hidden" id="imgStrip" role="status">
+            <span class="strip-text"></span>
+            <div class="strip-actions">
+              <button class="btn btn-sm btn-ghost" data-strip="reveal">Mở thư mục</button>
+              <button class="btn btn-sm btn-secondary" data-strip="open">Xem ảnh</button>
+              <button class="icon-btn" data-strip="close" title="Ẩn dòng này" aria-label="Ẩn dòng này"><svg class="i" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            </div>
+            <div class="progress-track"><div class="progress-fill"></div></div>
+          </div>
+
+          <div class="split">
+            <div class="editor-pane wm-work">
+              <div class="pane-head">
+                <div class="segmented" id="segDrawTool">
+                  <button class="seg-btn active" data-tool="brush" title="Tô lên logo hoặc chữ cần xóa"><svg class="i" aria-hidden="true"><use href="#i-brush"></use></svg><span>Cọ tô</span></button>
+                  <button class="seg-btn" data-tool="box" title="Kéo khung chữ nhật trùm lên logo hoặc chữ cần xóa"><svg class="i" aria-hidden="true"><use href="#i-box"></use></svg><span>Kéo khung</span></button>
+                </div>
+                <label class="opt-group" id="brushSizeWrap"><span class="opt-label">Cỡ cọ</span><input type="range" id="rngBrushSize" min="8" max="72" value="28" /><span class="mono-val" id="lblBrushSize">28px</span></label>
+                <span class="note" id="lblImgHint"></span>
+                <div class="pane-head-actions">
+                  <button class="icon-btn" id="btnMaskUndo" title="Hoàn tác" aria-label="Hoàn tác"><svg class="i" aria-hidden="true"><use href="#i-undo"></use></svg></button>
+                  <button class="icon-btn" id="btnMaskClear" title="Bỏ hết vùng đã chọn" aria-label="Bỏ hết vùng đã chọn"><svg class="i" aria-hidden="true"><use href="#i-trash"></use></svg></button>
+                  <button class="btn btn-sm btn-secondary hidden" id="btnToggleCompare"></button>
+                </div>
+              </div>
+              <div class="stage" id="stageViewport">
+                <div class="wm-frame">
+                  <img id="stageBaseImg" alt="Ảnh đang làm" draggable="false" />
+                  <canvas id="maskCanvas"></canvas>
+                  <div class="wm-compare hidden" id="compareOverlay">
+                    <img id="stageCleanImg" alt="Ảnh đã làm sạch" draggable="false" />
+                    <span class="wm-tag right">Sau</span>
+                    <div class="wm-before"><img id="stageBeforeImg" alt="Ảnh gốc" draggable="false" /><span class="wm-tag">Trước</span></div>
+                    <div class="wm-divider"><svg class="i" aria-hidden="true"><use href="#i-swap"></use></svg></div>
+                  </div>
+                </div>
+              </div>
+              <div class="wm-files hidden" id="imgFilmstrip"></div>
+            </div>
+
+            <aside class="inspector wm-side">
+              <div class="insp-group wm-source">
+                <div class="insp-title">
+                  <strong id="lblImgName"></strong>
+                  <div class="pop-wrap">
+                    <button class="btn btn-sm btn-ghost" data-pop="popImgPick" aria-expanded="false"><span>Đổi ảnh</span><svg class="i" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+                    <div class="pop menu hidden" id="popImgPick">
+                      <button class="menu-item" id="btnImgChange"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Chọn ảnh khác</span></button>
+                      <button class="menu-item" id="btnImgPasteNew"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán ảnh đã copy</span><kbd>Ctrl V</kbd></button>
+                    </div>
+                  </div>
+                </div>
+                <span class="wm-meta" id="lblImgInfo"></span>
+              </div>
+
+              <div class="insp-group">
+                <div class="insp-title"><span>Logo ở góc</span><button class="link hidden" id="btnCornerNone">Bỏ chọn</button></div>
+                <div class="wm-grid" id="cornerGrid">
+                  <button class="seg-btn" data-corner="top_left">Trên trái</button>
+                  <button class="seg-btn" data-corner="top_right">Trên phải</button>
+                  <button class="seg-btn" data-corner="bottom_left">Dưới trái</button>
+                  <button class="seg-btn" data-corner="bottom_right">Dưới phải</button>
+                </div>
+                <label class="insp-row hidden" id="cornerSizeRow"><span>Cỡ vùng</span><input type="range" id="rngCornerSize" min="8" max="28" value="14" /><span class="mono-val" id="lblCornerSize">14%</span></label>
+              </div>
+
+              <div class="insp-group">
+                <div class="insp-title">Cách xóa</div>
+                <div class="segmented wide" id="segInpaintMode">
+                  <button class="seg-btn active" data-value="texture" title="Lấy vân của vùng bên cạnh đắp vào, hợp với nền có họa tiết">Ghép vân nền</button>
+                  <button class="seg-btn" data-value="smooth" title="Phủ màu chuyển đều, hợp với nền trơn như trời, tường">Mịn tự nhiên</button>
+                </div>
+                <div class="wm-switches">
+                  <button class="toggle-pill" id="togRefineLogo" title="Trong vùng đã chọn chỉ xóa những nét nổi hơn nền, phần nền còn lại giữ nguyên"><span class="toggle-dot"></span><span>Ôm sát nét logo</span></button>
+                  <button class="toggle-pill" id="togPixelHygiene" title="Đổi rất nhẹ màu của từng điểm ảnh, mắt thường không nhận ra"><span class="toggle-dot"></span><span>Làm mới từng điểm ảnh</span></button>
+                </div>
+              </div>
+
+              <div class="insp-group" id="imgHidden"></div>
+            </aside>
+          </div>
+
+          <div class="action-bar wm-foot">
+            <div class="save-to">
+              <svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg>
+              <span>Lưu vào</span>
+              <button class="folder-pill" id="btnChooseImgDir"><span class="folder-pill-path" id="lblImgOutDir"></span></button>
+              <button class="icon-btn" id="btnOpenImgDir" title="Mở thư mục" aria-label="Mở thư mục"><svg class="i" aria-hidden="true"><use href="#i-open"></use></svg></button>
+              <select id="selImgFormat" title="Định dạng của ảnh lưu ra" aria-label="Định dạng của ảnh lưu ra">
+                <option value="same">Định dạng gốc</option>
+                <option value="png">PNG</option>
+                <option value="jpg">JPG</option>
+                <option value="webp">WebP</option>
+              </select>
+            </div>
+            <button class="btn btn-secondary" id="btnPreviewClean">Xem trước</button>
+            <button class="btn btn-secondary hidden" id="btnBatchCleanImages" title="Dùng góc logo và cách xóa đang chọn cho mọi ảnh. Vùng tô tay chỉ tính cho ảnh đang xem."></button>
+            <button class="btn btn-primary" id="btnSaveCleanImage">Lưu ảnh sạch</button>
+          </div>
+        </section>
+
+        <!-- ===== 2C: videos ===== -->
+        <section class="cleaner-panel hidden" id="cleanerVideoPanel" data-state="empty">
+          <div class="start">
+            <div data-toy="video"></div>
+            <h2>Thả video cần làm sạch vào đây</h2>
+            <p>Khoanh logo để xóa. Nếu chỉ bỏ thông tin ẩn thì video giữ nguyên chất lượng. Thả nhiều video cũng được.</p>
+            <div class="start-actions">
+              <button class="btn btn-lg btn-primary" id="btnPickVideos"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Chọn video</span></button>
+              <button class="btn btn-lg btn-secondary" id="btnPasteVideo" title="Ctrl + V"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán file đã copy</span></button>
+            </div>
+          </div>
+
+          <div class="strip hidden" id="vidStrip" role="status">
+            <span class="strip-text"></span>
+            <div class="strip-actions">
+              <button class="btn btn-sm btn-ghost" data-strip="reveal">Mở thư mục</button>
+              <button class="btn btn-sm btn-secondary" data-strip="open">Xem video</button>
+              <button class="btn btn-sm btn-danger" data-strip="stop">Dừng</button>
+              <button class="icon-btn" data-strip="close" title="Ẩn dòng này" aria-label="Ẩn dòng này"><svg class="i" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            </div>
+            <div class="progress-track"><div class="progress-fill"></div></div>
+          </div>
+
+          <div class="split">
+            <div class="editor-pane wm-work">
+              <div class="pane-head">
+                <span class="note" id="lblVidHint"></span>
+                <div class="pane-head-actions">
+                  <button class="icon-btn" id="btnVidUndoBox" title="Hoàn tác" aria-label="Hoàn tác"><svg class="i" aria-hidden="true"><use href="#i-undo"></use></svg></button>
+                  <button class="icon-btn" id="btnVidClearBox" title="Bỏ hết vùng đã chọn" aria-label="Bỏ hết vùng đã chọn"><svg class="i" aria-hidden="true"><use href="#i-trash"></use></svg></button>
+                  <button class="btn btn-sm btn-secondary hidden" id="btnVidToggleCompare"></button>
+                </div>
+              </div>
+              <div class="stage" id="vidStageViewport">
+                <div class="wm-frame">
+                  <img id="vidStageBaseImg" alt="Khung hình của video" draggable="false" />
+                  <canvas id="vidMaskCanvas"></canvas>
+                  <div class="wm-compare hidden" id="vidCompareOverlay">
+                    <img id="vidStageCleanImg" alt="Khung hình đã làm sạch" draggable="false" />
+                    <span class="wm-tag right">Sau</span>
+                    <div class="wm-before"><img id="vidStageBeforeImg" alt="Khung hình gốc" draggable="false" /><span class="wm-tag">Trước</span></div>
+                    <div class="wm-divider"><svg class="i" aria-hidden="true"><use href="#i-swap"></use></svg></div>
+                  </div>
+                </div>
+              </div>
+              <div class="wm-time">
+                <span class="mono-val" id="lblVidCurTime">0:00</span>
+                <input type="range" id="rngVidTime" min="0" max="100" step="0.1" value="0" aria-label="Khung hình đang xem" />
+                <span class="mono-val" id="lblVidDurTime">0:00</span>
+              </div>
+              <div class="wm-files hidden" id="vidFilmstrip"></div>
+            </div>
+
+            <aside class="inspector wm-side">
+              <div class="insp-group wm-source">
+                <div class="insp-title">
+                  <strong id="lblVidName"></strong>
+                  <div class="pop-wrap">
+                    <button class="btn btn-sm btn-ghost" data-pop="popVidPick" aria-expanded="false"><span>Đổi video</span><svg class="i" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+                    <div class="pop menu hidden" id="popVidPick">
+                      <button class="menu-item" id="btnVidChange"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Chọn video khác</span></button>
+                      <button class="menu-item" id="btnVidPasteNew"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán file đã copy</span><kbd>Ctrl V</kbd></button>
+                    </div>
+                  </div>
+                </div>
+                <span class="wm-meta" id="lblVidInfo"></span>
+              </div>
+
+              <div class="insp-group">
+                <div class="insp-title">Cách xóa</div>
+                <div class="wm-grid" id="vidModeGrid">
+                  <button class="seg-btn active" data-vmode="delogo" title="Lấy màu quanh logo lấp vào, giữ nguyên khung hình">Xóa mượt</button>
+                  <button class="seg-btn" data-vmode="blur" title="Che logo bằng một vùng mờ">Làm mờ</button>
+                  <button class="seg-btn" data-vmode="crop_bottom" title="Cắt bỏ dải dưới cùng có chứa logo">Cắt viền dưới</button>
+                  <button class="seg-btn" data-vmode="crop_top" title="Cắt bỏ dải trên cùng có chứa logo">Cắt viền trên</button>
+                </div>
+                <label class="insp-row hidden" id="vidCropRow"><span>Cắt bỏ</span><input type="range" id="rngVidCropPct" min="4" max="28" value="10" /><span class="mono-val" id="lblVidCropPct">10%</span></label>
+              </div>
+
+              <div class="insp-group" id="vidCornerSection">
+                <div class="insp-title"><span>Logo ở góc</span><button class="link hidden" id="btnVidCornerNone">Bỏ chọn</button></div>
+                <div class="wm-grid" id="vidCornerGrid">
+                  <button class="seg-btn" data-corner="top_left">Trên trái</button>
+                  <button class="seg-btn" data-corner="top_right">Trên phải</button>
+                  <button class="seg-btn" data-corner="bottom_left">Dưới trái</button>
+                  <button class="seg-btn" data-corner="bottom_right">Dưới phải</button>
+                </div>
+                <div class="wm-sizes hidden" id="vidCornerSizes">
+                  <label class="insp-row"><span>Rộng</span><input type="range" id="rngVidCornerW" min="8" max="45" value="20" /><span class="mono-val" id="lblVidCornerW">20%</span></label>
+                  <label class="insp-row"><span>Cao</span><input type="range" id="rngVidCornerH" min="5" max="30" value="11" /><span class="mono-val" id="lblVidCornerH">11%</span></label>
+                </div>
+              </div>
+
+              <div class="insp-group">
+                <button class="toggle-pill" id="togVidForceReencode" title="Tắt: không khoanh logo thì app chỉ tách thông tin ẩn, rất nhanh và giữ nguyên chất lượng. Bật: luôn nén lại hình H.264 và tiếng AAC."><span class="toggle-dot"></span><span>Luôn nén lại (H.264)</span></button>
+              </div>
+
+              <div class="insp-group" id="vidHidden"></div>
+            </aside>
+          </div>
+
+          <div class="action-bar wm-foot">
+            <div class="save-to">
+              <svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg>
+              <span>Lưu vào</span>
+              <button class="folder-pill" id="btnChooseVidDir"><span class="folder-pill-path" id="lblVidOutDir"></span></button>
+              <button class="icon-btn" id="btnOpenVidDir" title="Mở thư mục" aria-label="Mở thư mục"><svg class="i" aria-hidden="true"><use href="#i-open"></use></svg></button>
+            </div>
+            <button class="btn btn-secondary" id="btnVidPreview">Xem trước</button>
+            <button class="btn btn-secondary hidden" id="btnVidBatchExport" title="Dùng vùng khoanh và cách xóa đang chọn cho mọi video"></button>
+            <button class="btn btn-primary" id="btnVidExport">Lưu video sạch</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- ==================== STEP 3: FILE CONVERTER ==================== -->
+      <main class="workspace hidden" id="page-step3_converter">
+        <header class="band">
+          <div class="band-bg"><svg aria-hidden="true"><use href="#t3"></use></svg></div>
+          <span class="block"><svg aria-hidden="true"><use href="#t3"></use></svg></span>
+          <div class="band-text"><h1>Chuyển đổi file</h1><p class="page-desc">PDF, Word, PowerPoint, ảnh, video, âm thanh. Làm ngay trên máy, không gửi đi đâu.</p></div>
+        </header>
+
+        <section class="cleaner-panel" id="convPanel" data-state="empty">
+          <div class="start">
+            <div data-toy="image doc video"></div>
+            <h2>Thả file cần đổi vào đây</h2>
+            <p>Thả nhiều file một lần cũng được, mỗi file đổi sang một kiểu riêng.</p>
+            <div class="start-actions">
+              <button class="btn btn-lg btn-primary" id="btnEmptyPickConv"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Chọn file</span></button>
+              <button class="btn btn-lg btn-secondary" id="btnEmptyPasteConv" title="Ctrl + V"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán file đã copy</span></button>
+            </div>
+            <div class="tags"><span>PDF</span><span>Word</span><span>PowerPoint</span><span>TXT</span><span>Ảnh</span><span>Video</span><span>MP3</span></div>
+          </div>
+
+          <section class="editor-pane">
+            <div class="pane-head">
+              <span class="pane-title" id="lblConvCount"></span>
+              <span class="pane-meta" id="lblConvMeta"></span>
+              <div class="pane-head-actions">
+                <button class="btn btn-sm btn-ghost hidden" id="btnConvClearDone">Bỏ file đã xong</button>
+                <button class="btn btn-sm btn-ghost" id="btnConvClearAll">Xóa danh sách</button>
+                <button class="btn btn-sm btn-ghost" id="btnPasteConvFiles" title="Dán file đã copy (Ctrl + V)">Dán</button>
+                <button class="btn btn-sm btn-secondary" id="btnPickConvFiles"><svg class="i" aria-hidden="true"><use href="#i-plus"></use></svg><span>Thêm file</span></button>
+              </div>
+            </div>
+            <div class="list" id="convList"></div>
+          </section>
+
+          <div class="strip hidden" id="convMergeStrip" role="status">
+            <span class="strip-text" id="lblConvMerge"></span>
+            <div class="strip-actions">
+              <button class="btn btn-sm btn-ghost hidden" id="btnConvMergeReveal">Mở thư mục</button>
+              <button class="btn btn-sm btn-secondary hidden" id="btnConvMergeOpen">Mở file</button>
+              <button class="icon-btn hidden" id="btnConvMergeClose" title="Ẩn dòng này" aria-label="Ẩn dòng này"><svg class="i" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            </div>
+            <div class="progress-track"><div class="progress-fill processing"></div></div>
+          </div>
+
+          <div class="action-bar">
+            <div class="save-to">
+              <svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg>
+              <span>Lưu vào</span>
+              <button class="folder-pill" id="btnChooseConvDir" title="Đổi thư mục lưu"><span class="folder-pill-path" id="lblConvOutDir"></span></button>
+              <button class="icon-btn" id="btnOpenConvDir" title="Mở thư mục" aria-label="Mở thư mục"><svg class="i" aria-hidden="true"><use href="#i-open"></use></svg></button>
+            </div>
+            <button class="toggle-pill hidden" id="togConvMergeMulti" title="Bật: mọi ảnh nằm chung một file, mỗi ảnh một trang. Tắt: mỗi ảnh ra một file."><span class="toggle-dot"></span><span id="lblConvMergeMulti"></span></button>
+            <div class="pop-wrap hidden" id="convOpts">
+              <button class="btn btn-ghost" data-pop="popConvOpts" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-sliders"></use></svg><span>Tùy chọn</span></button>
+              <div class="pop up hidden" id="popConvOpts">
+                <div class="pop-row">
+                  <span>Trang cần lấy</span>
+                  <input type="text" id="inpConvPageRange" placeholder="Tất cả, hoặc 1-5, 8" spellcheck="false" aria-label="Trang cần lấy của file PDF" />
+                </div>
+                <div class="pop-row" id="convPptxModeWrap">
+                  <span>Trang PowerPoint</span>
+                  <div class="segmented" id="segConvPptxMode">
+                    <button class="seg-btn active" data-value="image" title="Mỗi trang PDF thành một slide ảnh, giống hệt bản gốc, không sửa được chữ">Giữ nguyên hình</button>
+                    <button class="seg-btn" data-value="editable" title="Tách chữ và ảnh thành từng khối, sửa được ngay trong PowerPoint">Sửa được chữ</button>
+                  </div>
+                </div>
+                <div class="pop-row" id="convDpiWrap">
+                  <span>Độ nét của ảnh (DPI)</span>
+                  <div class="segmented" id="segConvDpi">
+                    <button class="seg-btn" data-value="150">150</button>
+                    <button class="seg-btn active" data-value="180">180</button>
+                    <button class="seg-btn" data-value="240">240</button>
+                    <button class="seg-btn" data-value="300">300</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-secondary hidden" id="btnConvMergePdfs" title="Nối mọi file PDF trong danh sách, theo thứ tự từ trên xuống">Gộp thành 1 PDF</button>
+            <button class="btn btn-secondary hidden" id="btnConvRetry">Thử lại file lỗi</button>
+            <button class="btn btn-primary" id="btnConvStart">Chuyển đổi</button>
+            <button class="btn btn-danger hidden" id="btnConvStop">Dừng</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- ==================== STEP 4: DRIVERS & SOFTWARE ==================== -->
+      <main class="workspace hidden" id="page-step4_sys_driver">
+        <header class="band">
+          <div class="band-bg"><svg aria-hidden="true"><use href="#t4"></use></svg></div>
+          <span class="block"><svg aria-hidden="true"><use href="#t4"></use></svg></span>
+          <div class="band-text"><h1>Driver &amp; phần mềm</h1><p class="page-desc" id="lblSysModeDesc"></p></div>
+          <div class="mode-switcher" id="sysModeTabs">
+            <button class="mode-tab active" data-mode="driver"><span>Driver</span><span class="tab-count hidden" id="cntSysDrivers"></span></button>
+            <button class="mode-tab" data-mode="winget"><span>Phần mềm</span><span class="tab-count hidden" id="cntSysApps"></span></button>
+            <button class="mode-tab" data-mode="check">Kiểm tra máy</button>
+          </div>
+        </header>
+
+        <!-- What is running on any of the tabs, and how it ended -->
+        <div class="strip hidden" id="sysTaskBanner" role="status">
+          <span class="strip-text" id="sysTaskText"></span>
+          <div class="strip-actions">
+            <button class="btn btn-sm btn-secondary hidden" id="btnSysOpenBackup">Mở thư mục</button>
+            <button class="btn btn-sm btn-danger hidden" id="btnSysStop">Dừng</button>
+            <button class="icon-btn" id="btnSysTaskClose" title="Ẩn dòng này" aria-label="Ẩn dòng này"><svg class="i" aria-hidden="true"><use href="#i-close"></use></svg></button>
+          </div>
+          <div class="progress-track"><div class="progress-fill processing" id="sysTaskFill"></div></div>
+        </div>
+
+        <!-- ===== 4A: drivers ===== -->
+        <section class="cleaner-panel" id="sysDriverPanel" data-state="ready">
+          <div class="card">
+            <div class="source-bar">
+              <svg class="i" aria-hidden="true"><use href="#i-pc"></use></svg>
+              <div class="source-text">
+                <strong id="hwOs">Đang xem máy…</strong>
+                <span id="hwOsSub"></span>
+              </div>
+            </div>
+            <dl class="set-row sys-facts hidden" id="sysFacts"></dl>
+          </div>
+
+          <section class="editor-pane">
+            <div class="pane-head">
+              <span class="pane-title">Driver mới</span>
+              <span class="pane-meta" id="sysDrvMeta"></span>
+              <div class="pane-head-actions">
+                <button class="toggle-pill" id="togSysAuto" title="Tự dò driver và phần mềm mỗi lần mở app, rồi cứ 6 giờ một lần khi app đang mở"><span class="toggle-dot"></span><span>Tự dò</span></button>
+                <button class="btn btn-sm btn-ghost" id="btnSysLook"><svg class="i" aria-hidden="true"><use href="#i-refresh"></use></svg><span>Dò lại</span></button>
+              </div>
+            </div>
+            <div class="list" id="sysDrvList"></div>
+            <div class="sys-links">
+              <span id="sysVendorLinks"></span>
+              <button class="link" id="btnSysWayBack" title="Mở Trình quản lý thiết bị của Windows. Bấm đúp vào thiết bị, mở thẻ Driver rồi bấm Roll Back Driver.">Quay lại driver cũ</button>
+              <button class="link hidden" id="btnSysUnskip"></button>
+            </div>
+          </section>
+
+          <div class="action-bar">
+            <div class="pop-wrap">
+              <button class="btn btn-ghost" data-pop="popSysBackup" aria-expanded="false"><span>Sao lưu &amp; khôi phục</span><svg class="i" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+              <div class="pop menu up left hidden" id="popSysBackup">
+                <div class="sys-backup-dir">
+                  <span>Lưu ở</span>
+                  <button class="folder-pill" id="btnSysChooseBackupDir" title="Đổi thư mục sao lưu. Nên chọn ổ khác ổ của Windows, vì cài lại Windows có thể xóa sạch ổ đó"><span class="folder-pill-path" id="lblSysBackupDir"></span></button>
+                  <button class="icon-btn" id="btnSysOpenBackupDir" title="Mở thư mục" aria-label="Mở thư mục"><svg class="i" aria-hidden="true"><use href="#i-open"></use></svg></button>
+                </div>
+                <button class="menu-item" id="btnSysBackupDrivers" title="Chép mọi driver đã cài thêm ra thư mục này, để dành khi cài lại Windows. Bản cũ Windows còn giữ cũng được chép theo, muốn nhẹ hơn thì dọn Driver cũ ở Bước 13 trước. Windows sẽ hỏi quyền quản trị."><svg class="i" aria-hidden="true"><use href="#i-download"></use></svg><span>Sao lưu driver đã cài</span></button>
+                <button class="menu-item" id="btnSysRestoreDrivers" title="Chọn thư mục đã sao lưu để cài lại driver. Windows sẽ hỏi quyền quản trị."><svg class="i" aria-hidden="true"><use href="#i-undo"></use></svg><span>Khôi phục từ bản đã sao lưu</span></button>
+              </div>
+            </div>
+            <button class="btn btn-primary push" id="btnSysInstall" title="Tải từ nguồn chính hãng rồi cài. Windows sẽ hỏi quyền quản trị." disabled>Cài driver đã chọn</button>
+          </div>
+        </section>
+
+        <!-- ===== 4B: programs, through winget ===== -->
+        <section class="cleaner-panel hidden" id="sysWingetPanel" data-state="ready">
+          <section class="editor-pane">
+            <div class="pane-head">
+              <span class="pane-title">Phần mềm</span>
+              <span class="pane-meta" id="lblWingetCount"></span>
+              <div class="pane-head-actions">
+                <button class="btn btn-sm btn-ghost hidden" id="btnWingetClearSel">Bỏ chọn</button>
+                <button class="btn btn-sm btn-ghost hidden" id="btnWingetSelectAll">Chọn hết bản mới</button>
+                <button class="btn btn-sm btn-ghost" id="btnWingetRefresh"><svg class="i" aria-hidden="true"><use href="#i-refresh"></use></svg><span>Dò lại</span></button>
+              </div>
+            </div>
+            <div class="list" id="wingetGrid"></div>
+          </section>
+
+          <div class="action-bar">
+            <button class="btn btn-primary push" id="btnWingetInstall" disabled>Cài mục đã chọn</button>
+          </div>
+        </section>
+
+        <!-- ===== 4C: the PC and its disks: pc_check.js ===== -->
+        <section class="cleaner-panel hidden" id="sysCheckPanel" data-state="ready">
+          <div class="strip hidden" id="strip4" role="status"></div>
+          <div class="pc-room">
+            <div class="card pc-disks" id="pcDisks"><div class="empty-state"><span class="spinner"></span><p>Đang xem máy…</p></div></div>
+            <dl class="card pc-machine" id="pcMachine"></dl>
+          </div>
+          <div class="action-bar">
+            <button class="btn btn-ghost" id="btnPcCopy" title="Copy mọi thông tin ở đây thành chữ, để gửi cho người giúp mình"><svg class="i" aria-hidden="true"><use href="#i-copy"></use></svg><span>Copy thông tin</span></button>
+            <button class="btn btn-ghost" id="btnPcLook"><svg class="i" aria-hidden="true"><use href="#i-refresh"></use></svg><span>Xem lại</span></button>
+            <span class="note push">Ghi thử file tối đa 1 GB vào từng ổ rồi tự xóa.</span>
+            <button class="btn btn-primary" id="btnPcSpeed" disabled>Đo tốc độ mọi ổ</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- ==================== STEP 5: SPEECH TO SUBTITLES ==================== -->
+      <main class="workspace hidden" id="page-step5_whisper">
+        <header class="band">
+          <div class="band-bg"><svg aria-hidden="true"><use href="#t5"></use></svg></div>
+          <span class="block"><svg aria-hidden="true"><use href="#t5"></use></svg></span>
+          <div class="band-text"><h1>Bóc băng phụ đề</h1><p class="page-desc">Nghe lời nói trong video hoặc file tiếng rồi chép thành phụ đề.</p></div>
+        </header>
+
+        <section class="cleaner-panel" id="whisperPanel" data-state="empty">
+          <div class="start">
+            <div data-toy="video sound"></div>
+            <h2>Thả video hoặc file tiếng vào đây</h2>
+            <p>Chép xong bạn có thể sửa, lưu thành file, gắn vào video hoặc dịch sang tiếng Việt.</p>
+            <div class="start-actions">
+              <button class="btn btn-lg btn-primary" data-whisper-pick="media"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Chọn file</span></button>
+              <button class="btn btn-lg btn-secondary" data-whisper-pick="yt"><svg class="i" aria-hidden="true"><use href="#i-download"></use></svg><span>Video vừa tải ở Bước 1</span></button>
+              <button class="btn btn-lg btn-secondary" data-whisper-pick="paste" title="Ctrl + V"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán</span></button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="source-bar">
+              <svg class="i" aria-hidden="true"><use id="icoWhisperFile" href="#i-film"></use></svg>
+              <div class="source-text">
+                <strong id="lblWhisperFile"></strong>
+                <span id="lblWhisperFileMeta"></span>
+              </div>
+              <div class="pop-wrap">
+                <button class="btn btn-ghost" id="btnWhisperChange" data-pop="popWhisperPick" aria-expanded="false"><span>Đổi file</span><svg class="i" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+                <div class="pop menu hidden" id="popWhisperPick">
+                  <button class="menu-item" id="btnWhisperPick" data-whisper-pick="media"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Chọn video hoặc file tiếng</span></button>
+                  <button class="menu-item" id="btnWhisperUseYt" data-whisper-pick="yt"><svg class="i" aria-hidden="true"><use href="#i-download"></use></svg><span>Video vừa tải ở Bước 1</span></button>
+                  <button class="menu-item" id="btnWhisperPaste" data-whisper-pick="paste"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán file đã copy</span><kbd>Ctrl V</kbd></button>
+                </div>
+              </div>
+              <button class="btn btn-primary" id="btnWhisperStart">Bắt đầu</button>
+            </div>
+            <div class="set-row">
+              <div class="lang-pair">
+                <select id="selWhisperLang" aria-label="Tiếng trong file">
+                  <option value="auto" selected>Tự nhận diện</option>
+                  <option value="vi">Tiếng Việt</option>
+                  <option value="en">Tiếng Anh</option>
+                  <option value="ja">Tiếng Nhật</option>
+                  <option value="zh">Tiếng Trung</option>
+                  <option value="ko">Tiếng Hàn</option>
+                </select>
+                <svg class="i" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                <div class="segmented" id="segWhisperTask">
+                  <button class="seg-btn active" data-value="transcribe" title="Chép đúng tiếng nói trong file">Giữ tiếng gốc</button>
+                  <button class="seg-btn" data-value="translate" title="Nghe tiếng gốc nhưng chép ra tiếng Anh">Dịch sang tiếng Anh</button>
+                </div>
+              </div>
+              <div class="pop-wrap push">
+                <button class="btn btn-sm btn-ghost" data-pop="popWhisperOpts" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-sliders"></use></svg><span>Tùy chọn</span></button>
+                <div class="pop hidden" id="popWhisperOpts">
+                  <div class="pop-row">
+                    <span>Độ chính xác khi nghe</span>
+                    <select id="selWhisperModel" aria-label="Độ chính xác khi nghe" title="Mức chưa dùng lần nào sẽ được tải về trước khi nghe, cần có mạng">
+                      <option value="tiny">Nhanh nhất (Tiny)</option>
+                      <option value="base">Nhanh (Base)</option>
+                      <option value="small" selected>Vừa (Small, nên dùng)</option>
+                      <option value="medium">Kỹ (Medium)</option>
+                      <option value="large-v3-turbo">Kỹ nhất (Large-v3 Turbo)</option>
+                    </select>
+                  </div>
+                  <div class="pop-row">
+                    <span>Cắt câu</span>
+                    <select id="selWhisperCut" aria-label="Cắt câu" title="Đổi lúc nào cũng được, không cần nghe lại">
+                      <option value="youtube" selected>Kiểu YouTube, 1–2 dòng</option>
+                      <option value="short">Một dòng ngắn</option>
+                      <option value="full">Nguyên câu dài</option>
+                    </select>
+                  </div>
+                  <p class="pop-note" id="whisperGpuBadge"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="strip hidden" id="whisperStrip" role="status">
+            <span class="strip-text" id="lblWhisperProgress"></span>
+            <div class="strip-actions">
+              <button class="btn btn-sm btn-ghost hidden" id="btnWhisperRevealOut">Mở thư mục</button>
+              <button class="btn btn-sm btn-secondary hidden" id="btnWhisperOpenOut">Xem video</button>
+              <button class="btn btn-sm btn-danger" id="btnWhisperStop">Dừng</button>
+              <button class="icon-btn hidden" id="btnWhisperStripClose" title="Ẩn dòng này" aria-label="Ẩn dòng này"><svg class="i" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="whisperProgressFill"></div></div>
+          </div>
+
+          <section class="editor-pane" id="whisperEditor">
+            <div class="pane-head">
+              <div class="mini-seg" id="segWhisperView">
+                <button class="mini-seg-btn active" data-view="srt" title="Phụ đề có mốc thời gian, trình phát nào cũng mở được">.SRT</button>
+                <button class="mini-seg-btn" data-view="txt" title="Chỉ lời nói, không có mốc thời gian">Chỉ chữ</button>
+                <button class="mini-seg-btn" data-view="vtt" title="Phụ đề cho video trên trang web">.VTT</button>
+              </div>
+              <span class="pane-meta" id="lblWhisperSegCount"></span>
+              <div class="pane-head-actions">
+                <button class="btn btn-sm btn-ghost" id="btnWhisperCopy"><svg class="i" aria-hidden="true"><use href="#i-copy"></use></svg><span>Copy</span></button>
+                <button class="btn btn-sm btn-secondary" id="btnWhisperSave">Lưu .SRT</button>
+              </div>
+            </div>
+            <textarea id="txtWhisperOutput" class="pane-textarea" spellcheck="false" aria-label="Phụ đề, sửa được"></textarea>
+            <div class="empty-state" id="whisperHint"><p id="lblWhisperHint"></p></div>
+          </section>
+
+          <div class="action-bar" id="whisperNext">
+            <div class="save-to">
+              <svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg>
+              <span>Lưu vào</span>
+              <button class="folder-pill" id="btnWhisperChooseDir"><span class="folder-pill-path" id="lblWhisperOutDir"></span></button>
+              <button class="icon-btn" id="btnWhisperOpenDir" title="Mở thư mục" aria-label="Mở thư mục"><svg class="i" aria-hidden="true"><use href="#i-open"></use></svg></button>
+            </div>
+            <span class="note" id="lblWhisperNoPicture"></span>
+            <button class="btn btn-secondary" id="btnWhisperEmbedSoft" title="Phụ đề rời, bật tắt được trong trình phát, không nén lại video">Gắn mềm</button>
+            <button class="btn btn-secondary" id="btnWhisperEmbedHard" title="Vẽ chữ thẳng lên hình, mở ở đâu cũng thấy">Ghi cứng vào video</button>
+            <button class="btn btn-primary" id="btnWhisperSendVietsub">Dịch sang tiếng Việt</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- ==================== STEP 6: CUT, COMPRESS, MERGE & FRAMES ==================== -->
+      <main class="workspace hidden" id="page-step6_media_studio">
+        <header class="band">
+          <div class="band-bg"><svg aria-hidden="true"><use href="#t6"></use></svg></div>
+          <span class="block"><svg aria-hidden="true"><use href="#t6"></use></svg></span>
+          <div class="band-text"><h1>Cắt &amp; ghép clip</h1><p class="page-desc" id="lblMsModeDesc"></p></div>
+          <div class="mode-switcher" id="mediaStudioTabs">
+            <button class="mode-tab active" data-mode="cut">Cắt &amp; nén</button>
+            <button class="mode-tab" data-mode="merge">Ghép clip</button>
+            <button class="mode-tab" data-mode="frames">Tách ảnh</button>
+          </div>
+        </header>
+
+        <!-- One work area for the three tabs: data-ms names the tabs a part belongs to -->
+        <section class="cleaner-panel" id="msPanel" data-mode="cut" data-state="empty">
+          <div class="strip hidden" id="msProgressBox" role="status">
+            <span class="hidden" id="lblMsFailed"></span>
+            <span class="strip-text" id="lblMsProgress"></span>
+            <div class="strip-actions">
+              <button class="btn btn-sm btn-ghost hidden" id="btnMsRevealOut">Mở thư mục</button>
+              <button class="btn btn-sm btn-secondary hidden" id="btnMsOpenOut">Xem video</button>
+              <button class="btn btn-sm btn-danger hidden" id="btnMsStop">Dừng</button>
+              <button class="icon-btn hidden" id="btnMsProgressClose" title="Ẩn dòng này" aria-label="Ẩn dòng này"><svg class="i" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="msProgressFill" style="width:0%"></div></div>
+          </div>
+
+          <div class="start">
+            <div data-toy="video clip" id="msToy"></div>
+            <h2 id="lblMsStart"></h2>
+            <p id="lblMsStartText"></p>
+            <div class="start-actions">
+              <button class="btn btn-lg btn-primary" data-ms-pick="files"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span id="lblMsStartPick"></span></button>
+              <button class="btn btn-lg btn-secondary" data-ms-pick="paste" title="Ctrl + V"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán file đã copy</span></button>
+            </div>
+            <div class="tags"><span>MP4</span><span>MOV</span><span>MKV</span><span>WebM</span><span>AVI</span></div>
+          </div>
+
+          <!-- 6A & 6C: one clip, the picture at the chosen second, and what to take from it -->
+          <div class="split" data-ms="cut frames">
+            <section class="editor-pane">
+              <div class="pane-head">
+                <div class="source-bar">
+                  <svg class="i" aria-hidden="true"><use href="#i-film"></use></svg>
+                  <div class="source-text">
+                    <strong id="lblMsName"></strong>
+                    <span id="lblMsInfo"></span>
+                  </div>
+                </div>
+                <div class="pop-wrap">
+                  <button class="btn btn-sm btn-ghost" data-pop="popMsPick" aria-expanded="false"><span>Đổi video</span><svg class="i" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+                  <div class="pop menu hidden" id="popMsPick">
+                    <button class="menu-item" data-ms-pick="files"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Chọn video khác</span></button>
+                    <button class="menu-item" id="btnMsPasteVideo" data-ms-pick="paste"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán file đã copy</span><kbd>Ctrl V</kbd></button>
+                  </div>
+                </div>
+              </div>
+              <div class="ms-frame"><img id="msPreviewImg" alt="Khung hình đang xem" /></div>
+              <div class="ms-seek">
+                <span class="mono-val" id="lblMsCurTime">0:00.0</span>
+                <input type="range" id="rngMsTime" min="0" max="100" step="0.1" value="0" aria-label="Tua tới giây cần xem" />
+                <span class="mono-val" id="lblMsDurTime">0:00</span>
+              </div>
+            </section>
+
+            <aside class="inspector">
+              <div class="insp-group" id="msFramePick" data-ms="frames">
+                <div class="insp-title">Lấy bao nhiêu ảnh</div>
+                <button class="choice" data-frames="one"><strong>Một ảnh</strong><span id="lblMsOneAt"></span></button>
+                <button class="choice active" data-frames="many"><strong>Nhiều ảnh</strong><span id="lblMsManyCount"></span></button>
+                <div class="insp-row" id="msFpsRow">
+                  <span>Số ảnh mỗi giây</span>
+                  <div class="segmented" id="segMsFrameFps">
+                    <button class="seg-btn active" data-value="1">1</button>
+                    <button class="seg-btn" data-value="2">2</button>
+                    <button class="seg-btn" data-value="5" title="Đủ dày để soi từng động tác">5</button>
+                    <button class="seg-btn" data-value="10">10</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="insp-group" id="msRange">
+                <div class="insp-title"><span>Đoạn cần lấy</span><span class="note" id="lblMsLength"></span></div>
+                <div class="ms-range">
+                  <label class="opt-label" for="inpMsStart">Từ giây</label>
+                  <label class="opt-label" for="inpMsEnd">Đến giây</label>
+                  <input type="number" step="0.1" min="0" id="inpMsStart" value="0" />
+                  <input type="number" step="0.1" min="0" id="inpMsEnd" value="0" />
+                  <button class="btn btn-sm btn-secondary" id="btnMsSetStart" title="Lấy giây đang xem làm điểm đầu">Bắt đầu ở đây</button>
+                  <button class="btn btn-sm btn-secondary" id="btnMsSetEnd" title="Lấy giây đang xem làm điểm cuối">Kết thúc ở đây</button>
+                </div>
+                <p class="note ms-warn hidden" id="lblMsRangeHint"></p>
+              </div>
+
+              <div class="insp-group" id="msCutModeGroup" data-ms="cut">
+                <div class="insp-title">Cách làm</div>
+                <button class="choice active" data-cmode="copy"><strong>Cắt nhanh</strong><span>Không nén lại, giữ nguyên chất lượng</span></button>
+                <button class="choice" data-cmode="target_mb"><strong>Nén theo dung lượng</strong><span>App tự tính để vừa số MB bạn đặt</span></button>
+                <button class="choice" data-cmode="crf"><strong>Nén theo chất lượng</strong><span>Cân bằng giữa độ nét và dung lượng</span></button>
+                <div class="insp-group hidden" id="msCutFields">
+                  <div class="insp-row" id="msTargetMbBox">
+                    <div class="segmented" id="msMbPresets">
+                      <button class="seg-btn active" data-mb="8" title="Mức gửi của Discord">8</button>
+                      <button class="seg-btn" data-mb="25" title="Mức gửi của Zalo">25</button>
+                      <button class="seg-btn" data-mb="50">50</button>
+                    </div>
+                    <label class="opt-group"><input type="number" id="inpMsTargetMb" min="1" max="2000" value="8" aria-label="Dung lượng cần đạt" /><span>MB</span></label>
+                  </div>
+                  <p class="note ms-warn hidden" id="lblMsMbHint"></p>
+                  <div class="insp-row">
+                    <label for="selMsMaxHeight">Độ phân giải</label>
+                    <select id="selMsMaxHeight">
+                      <option value="0" selected>Giữ nguyên</option>
+                      <option value="1080">Tối đa 1080p</option>
+                      <option value="720">Tối đa 720p</option>
+                      <option value="480">Tối đa 480p</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="insp-group" data-ms="frames">
+                <div class="insp-title">Loại ảnh</div>
+                <div class="segmented wide" id="segMsFrameFmt">
+                  <button class="seg-btn active" data-value="png">PNG, nét nhất</button>
+                  <button class="seg-btn" data-value="jpg">JPG, nhẹ hơn</button>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <!-- 6B: several clips, one after the other -->
+          <section class="editor-pane" data-ms="merge">
+            <div class="pane-head">
+              <span class="pane-title">Thứ tự ghép</span>
+              <span class="pane-meta" id="lblMsMergeCount"></span>
+              <div class="pane-head-actions">
+                <button class="btn btn-sm btn-ghost" id="btnMsClearMerge">Xóa danh sách</button>
+                <button class="btn btn-sm btn-ghost" data-ms-pick="paste" title="Dán file đã copy (Ctrl + V)">Dán</button>
+                <button class="btn btn-sm btn-secondary" id="btnMsAddMergeClips" data-ms-pick="files"><svg class="i" aria-hidden="true"><use href="#i-plus"></use></svg><span>Thêm clip</span></button>
+              </div>
+            </div>
+            <div class="list" id="msMergeList"></div>
+            <div class="ms-foot">
+              <button class="toggle-pill" id="togMsFastMerge"><span class="toggle-dot"></span><span>Ghép nhanh, không nén lại</span></button>
+              <span class="note" id="lblMsFastMerge"></span>
+            </div>
+          </section>
+
+          <div class="action-bar">
+            <div class="save-to">
+              <svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg>
+              <span>Lưu vào</span>
+              <button class="folder-pill" id="btnMsChooseDir" title="Đổi thư mục lưu"><span class="folder-pill-path" id="lblMsOutDir"></span></button>
+              <button class="icon-btn" id="btnMsOpenDir" title="Mở thư mục" aria-label="Mở thư mục"><svg class="i" aria-hidden="true"><use href="#i-open"></use></svg></button>
+            </div>
+            <button class="btn btn-primary" id="btnMsRunCut" data-ms="cut">Xuất video</button>
+            <button class="btn btn-primary" id="btnMsRunFrames" data-ms="frames">Tách ảnh</button>
+            <button class="btn btn-primary" id="btnMsRunMerge" data-ms="merge">Ghép clip</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- ==================== STEP 7: IMAGE STUDIO (REMOVE BG & RESIZE) ==================== -->
+      <main class="workspace hidden" id="page-step7_image_studio">
+        <header class="band">
+          <div class="band-bg"><svg aria-hidden="true"><use href="#t7"></use></svg></div>
+          <span class="block"><svg aria-hidden="true"><use href="#t7"></use></svg></span>
+          <div class="band-text"><h1>Tách nền &amp; đổi cỡ ảnh</h1><p class="page-desc" id="lblIpModeDesc"></p></div>
+          <div class="mode-switcher" id="imgProTabs">
+            <button class="mode-tab active" data-mode="rembg">Tách nền</button>
+            <button class="mode-tab" data-mode="resize">Đổi cỡ ảnh</button>
+          </div>
+        </header>
+
+        <!-- Both kinds of work share the pictures and the frame. data-for: shown in this kind of work only -->
+        <section class="cleaner-panel" id="ipPanel" data-state="empty" data-mode="rembg">
+          <div class="start">
+            <div data-toy="image"></div>
+            <h2 data-for="rembg">Thả ảnh cần tách nền vào đây</h2>
+            <h2 data-for="resize">Thả ảnh cần đổi cỡ vào đây</h2>
+            <p data-for="rembg">Giữ lại người hoặc vật chính, nền thành trong suốt. Thả nhiều ảnh cũng được.</p>
+            <p data-for="resize">Có sẵn cỡ cho YouTube, TikTok, avatar, hoặc tự nhập. Thả nhiều ảnh cũng được.</p>
+            <div class="start-actions">
+              <button class="btn btn-lg btn-primary" data-ip-pick="files"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Chọn ảnh</span></button>
+              <button class="btn btn-lg btn-secondary" data-ip-pick="paste" title="Ctrl + V"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán ảnh đã copy</span></button>
+            </div>
+          </div>
+
+          <div class="split">
+            <section class="editor-pane">
+              <div class="pane-head">
+                <div class="source-bar">
+                  <svg class="i" aria-hidden="true"><use href="#i-image"></use></svg>
+                  <div class="source-text">
+                    <strong id="lblIpName"></strong>
+                    <span id="lblIpMeta"></span>
+                  </div>
+                  <div class="pop-wrap">
+                    <button class="btn btn-sm btn-ghost" data-pop="popIpPick" aria-expanded="false"><span>Đổi ảnh</span><svg class="i" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+                    <div class="pop menu hidden" id="popIpPick">
+                      <button class="menu-item" data-ip-pick="files"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Chọn ảnh khác</span></button>
+                      <button class="menu-item" data-ip-pick="paste"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán ảnh đã copy</span><kbd>Ctrl V</kbd></button>
+                      <button class="menu-item" data-ip-pick="drop"><svg class="i" aria-hidden="true"><use href="#i-close"></use></svg><span>Bỏ ảnh này</span></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stage" id="ipStage">
+                <div class="ip-half">
+                  <figure class="ip-box" id="ipOrig">
+                    <figcaption id="lblIpOrig"></figcaption>
+                    <div class="ip-pic"><img id="ipOrigImg" alt="Ảnh gốc" /><span class="ip-keep" id="ipKeep" data-for="resize"></span></div>
+                    <p class="ip-hint" id="lblIpOrigHint"></p>
+                  </figure>
+                </div>
+                <div class="ip-half" data-for="rembg">
+                  <figure class="ip-box" id="ipResult">
+                    <figcaption>Sau khi tách nền</figcaption>
+                    <div class="ip-pic"><img id="ipResultImg" alt="Ảnh đã tách nền" /></div>
+                    <p class="ip-hint"><span><span class="spinner"></span><span id="lblIpHint"></span></span></p>
+                  </figure>
+                </div>
+              </div>
+
+              <div class="ip-files hidden" id="ipFiles"><div class="ip-chips" id="ipChips"></div></div>
+            </section>
+
+            <aside class="inspector">
+              <div class="insp-group" id="ipRembgModeGroup" data-for="rembg">
+                <div class="insp-title">Cách tách nền</div>
+                <button class="choice active" data-rmode="ai"><strong>Tự động</strong><span>Hợp với người, con vật, đồ vật</span></button>
+                <button class="choice" data-rmode="uniform"><strong>Nền một màu</strong><span>Hợp với nền trắng, đen, phông xanh</span></button>
+              </div>
+              <div class="insp-group hidden" id="ipTolSection" data-for="rembg">
+                <div class="insp-title"><label for="rngIpTol">Độ nhạy màu nền</label><span class="mono-val" id="lblIpTol">26</span></div>
+                <div class="insp-row"><input type="range" id="rngIpTol" min="5" max="65" value="26" title="Cao hơn thì xóa cả những màu gần giống màu nền" /></div>
+              </div>
+              <div class="insp-group" data-for="rembg">
+                <div class="insp-title"><label for="rngIpFeather">Làm mềm viền</label><span class="mono-val" id="lblIpFeather">0,8 px</span></div>
+                <div class="insp-row"><input type="range" id="rngIpFeather" min="1" max="25" value="8" title="Thấp thì viền sắc, cao thì viền mờ dần" /></div>
+              </div>
+
+              <div class="insp-group" data-for="resize">
+                <label class="insp-title" for="selIpPreset">Cỡ mới</label>
+                <select id="selIpPreset">
+                  <option value="yt_thumb">Thumbnail YouTube · 1280 × 720</option>
+                  <option value="fhd">Full HD ngang · 1920 × 1080</option>
+                  <option value="square_1k">Ảnh vuông, avatar · 1024 × 1024</option>
+                  <option value="tiktok">TikTok, Reels dọc · 1080 × 1920</option>
+                  <option value="roblox">Icon, decal Roblox · 512 × 512</option>
+                  <option value="custom">Tự nhập</option>
+                </select>
+                <div class="insp-row ip-size">
+                  <label for="inpIpW">Rộng</label>
+                  <input type="number" id="inpIpW" value="1280" min="16" max="8192" />
+                  <label for="inpIpH">Cao</label>
+                  <input type="number" id="inpIpH" value="720" min="16" max="8192" />
+                  <span class="hidden" id="lblIpHAuto">tự tính</span>
+                </div>
+              </div>
+              <div class="insp-group" data-for="resize">
+                <div class="insp-title">Cách đổi cỡ</div>
+                <div class="segmented wide" id="segIpFit">
+                  <button class="seg-btn active" data-value="cover">Cắt cho đầy</button>
+                  <button class="seg-btn" data-value="contain">Giữ trọn</button>
+                  <button class="seg-btn" data-value="width_only">Theo rộng</button>
+                </div>
+                <p class="note" id="lblIpFit"></p>
+              </div>
+              <div class="insp-group" data-for="resize">
+                <div class="insp-title">Loại file</div>
+                <div class="segmented wide" id="segIpFmt">
+                  <button class="seg-btn active" data-value="same">Như gốc</button>
+                  <button class="seg-btn" data-value="png">PNG</button>
+                  <button class="seg-btn" data-value="jpg">JPG</button>
+                  <button class="seg-btn" data-value="webp">WebP</button>
+                </div>
+                <p class="note hidden" id="lblIpNoAlpha">JPG không có nền trong suốt, phần đó sẽ thành màu trắng.</p>
+              </div>
+              <div class="insp-group" id="ipQualSection" data-for="resize">
+                <div class="insp-title"><label for="rngIpQual">Chất lượng</label><span class="mono-val" id="lblIpQual">90%</span></div>
+                <div class="insp-row"><input type="range" id="rngIpQual" min="55" max="98" value="90" title="Thấp hơn thì file nhẹ hơn" /></div>
+              </div>
+            </aside>
+          </div>
+
+          <div class="strip hidden" id="ipStrip" role="status">
+            <span class="strip-text" id="lblIpStrip"></span>
+            <div class="strip-actions">
+              <button class="btn btn-sm btn-ghost hidden" id="btnIpRevealOut">Mở thư mục</button>
+              <button class="btn btn-sm btn-secondary hidden" id="btnIpOpenOut">Xem ảnh</button>
+              <button class="icon-btn hidden" id="btnIpStripClose" title="Ẩn dòng này" aria-label="Ẩn dòng này"><svg class="i" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="ipStripFill" style="width:0%"></div></div>
+          </div>
+
+          <div class="action-bar">
+            <div class="save-to">
+              <svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg>
+              <span>Lưu vào</span>
+              <button class="folder-pill" id="btnIpChooseDir"><span class="folder-pill-path" id="lblIpOutDir"></span></button>
+              <button class="icon-btn" id="btnIpOpenDir" title="Mở thư mục" aria-label="Mở thư mục"><svg class="i" aria-hidden="true"><use href="#i-open"></use></svg></button>
+            </div>
+            <button class="btn btn-secondary" id="btnIpPreviewRembg" data-for="rembg" title="Xem thử, chưa lưu thành file">Xem trước</button>
+            <button class="btn btn-secondary hidden" id="btnIpBatchRembg" data-for="rembg" title="Tách nền và lưu PNG cho mọi ảnh trong danh sách"></button>
+            <button class="btn btn-primary" id="btnIpSaveRembg" data-for="rembg">Lưu PNG nền trong suốt</button>
+            <button class="btn btn-primary" id="btnIpRunResize" data-for="resize"></button>
+          </div>
+        </section>
+      </main>
+
+      <!-- ==================== STEP 8: VIETSUB & VOICE-OVER ==================== -->
+      <main class="workspace hidden" id="page-step8_vietsub">
+        <header class="band">
+          <div class="band-bg"><svg aria-hidden="true"><use href="#t8"></use></svg></div>
+          <span class="block"><svg aria-hidden="true"><use href="#t8"></use></svg></span>
+          <div class="band-text"><h1>Vietsub &amp; lồng tiếng</h1><p class="page-desc" id="lblVsModeDesc"></p></div>
+          <div class="mode-switcher" id="vsModeTabs">
+            <button class="mode-tab active" data-mode="live">Video trên web</button>
+            <button class="mode-tab" data-mode="vietsub">Video trong máy</button>
+            <button class="mode-tab" data-mode="text">Dịch chữ</button>
+            <button class="mode-tab" data-mode="quick">Dịch khi copy</button>
+          </div>
+        </header>
+
+        <!-- ===== 8A: subtitles over whatever the browser is playing ===== -->
+        <section class="cleaner-panel" id="vsLivePanel">
+          <div class="card" id="vsLiveHero">
+            <div class="source-bar">
+              <span class="live-dot"></span>
+              <div class="source-text wrap">
+                <strong id="lblLiveHeading">Đang tắt</strong>
+                <span id="lblLiveDesc"></span>
+              </div>
+              <div class="live-vu-bar" title="Âm thanh máy đang phát"><div class="live-vu-fill" id="liveVuFill"></div></div>
+              <button class="btn btn-ghost" id="btnLiveOpenOverlay" title="Mở thanh phụ đề nổi hoặc đưa nó lên trên cùng"><svg class="i" aria-hidden="true"><use href="#i-window"></use></svg><span>Thanh phụ đề</span></button>
+              <button class="btn btn-secondary hidden" id="btnLivePause">Tạm dừng</button>
+              <button class="btn btn-primary" id="btnLiveToggle">Bật phụ đề</button>
+            </div>
+            <div class="set-row">
+              <div class="lang-pair">
+                <select id="selLiveSrcLang" aria-label="Tiếng trong video">
+                  <option value="auto" selected>Tự nhận diện</option>
+                  <option value="en">Tiếng Anh</option>
+                  <option value="ja">Tiếng Nhật</option>
+                  <option value="zh-CN">Tiếng Trung</option>
+                  <option value="ko">Tiếng Hàn</option>
+                  <option value="fr">Tiếng Pháp</option>
+                  <option value="de">Tiếng Đức</option>
+                  <option value="ru">Tiếng Nga</option>
+                  <option value="th">Tiếng Thái</option>
+                </select>
+                <svg class="i" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                <select id="selLiveDstLang" aria-label="Dịch sang">
+                  <option value="vi" selected>Tiếng Việt</option>
+                  <option value="en">Tiếng Anh</option>
+                  <option value="zh-CN">Tiếng Trung</option>
+                  <option value="ja">Tiếng Nhật</option>
+                  <option value="ko">Tiếng Hàn</option>
+                </select>
+              </div>
+              <button class="toggle-pill" id="togLiveBi" title="Hiện thêm dòng tiếng gốc dưới bản dịch"><span class="toggle-dot"></span><span>Hiện cả tiếng gốc</span></button>
+              <div class="pop-wrap push">
+                <button class="btn btn-sm btn-ghost" data-pop="popLiveOpts" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-sliders"></use></svg><span>Tùy chọn</span></button>
+                <div class="pop hidden" id="popLiveOpts">
+                  <div class="pop-row">
+                    <span>Nghe từ</span>
+                    <span class="live-device">
+                      <select id="selLiveAudioDev" aria-label="Nguồn âm thanh"><option value="-1" selected>Tự động (Loa / Tai nghe mặc định)</option></select>
+                      <button class="icon-btn" id="btnLiveRefreshDevs" title="Tìm lại loa, tai nghe" aria-label="Tìm lại loa, tai nghe"><svg class="i" aria-hidden="true"><use href="#i-refresh"></use></svg></button>
+                    </span>
+                  </div>
+                  <div class="pop-row">
+                    <span>Độ chính xác khi nghe</span>
+                    <select id="selLiveModel" aria-label="Độ chính xác khi nghe">
+                      <option value="tiny">Nhanh nhất (Tiny)</option>
+                      <option value="base" selected>Nhanh (Base)</option>
+                      <option value="small">Vừa (Small)</option>
+                      <option value="large-v3-turbo">Kỹ nhất (Large-v3 Turbo)</option>
+                    </select>
+                  </div>
+                  <div class="pop-row">
+                    <span>Nhịp dịch</span>
+                    <div class="segmented" id="segLiveSpeed">
+                      <button class="seg-btn" data-value="fast" title="Cập nhật chữ mỗi 0,4 giây, hợp với livestream nói nhanh">Siêu tốc</button>
+                      <button class="seg-btn active" data-value="balanced" title="Cập nhật chữ mỗi 0,55 giây">Mượt</button>
+                      <button class="seg-btn" data-value="accurate" title="Cập nhật chữ mỗi 0,8 giây, câu dài ổn định hơn">Trọn câu</button>
+                    </div>
+                  </div>
+                  <div class="pop-row">
+                    <span>Cỡ chữ</span>
+                    <span class="opt-group"><input type="range" id="rngLiveFontSize" min="16" max="38" value="24" aria-label="Cỡ chữ" /><span class="mono-val" id="lblLiveFontSize">24px</span></span>
+                  </div>
+                  <div class="pop-row">
+                    <span>Độ đậm của nền</span>
+                    <span class="opt-group"><input type="range" id="rngLiveOpacity" min="55" max="100" value="88" aria-label="Độ đậm của nền" /><span class="mono-val" id="lblLiveOpacity">88%</span></span>
+                  </div>
+                  <div class="pop-row">
+                    <button class="toggle-pill" id="togLiveClickThrough" title="Bấm chuột xuyên qua thanh phụ đề xuống video ở dưới"><span class="toggle-dot"></span><span>Bấm xuyên qua thanh phụ đề</span></button>
+                  </div>
+                  <div class="pop-row">
+                    <span>Phụ đề ngay trong trang YouTube</span>
+                    <button class="btn btn-sm btn-secondary" id="btnLiveOpenExt" title="Mở trang tiện ích của Chrome và copy sẵn đường dẫn thư mục">Cài tiện ích</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="strip hidden" id="vsExtBanner">
+            <span class="strip-text wrap" id="lblVsExtBanner"></span>
+            <div class="strip-actions"><button class="btn btn-sm btn-secondary" id="btnCloseExtBanner">Đã hiểu</button></div>
+          </div>
+
+          <section class="editor-pane">
+            <div class="pane-head" id="liveFeedHead">
+              <span class="pane-title">Phụ đề vừa nghe</span>
+              <span class="pane-meta" id="lblLiveSubCount">0 câu</span>
+              <div class="pane-head-actions">
+                <button class="btn btn-sm btn-ghost" id="btnLiveClear">Xóa</button>
+                <button class="btn btn-sm btn-ghost" id="btnLiveCopyAll" disabled>Copy</button>
+                <button class="btn btn-sm btn-secondary" id="btnLiveSaveBiSrt" disabled>Lưu song ngữ</button>
+                <button class="btn btn-sm btn-secondary" id="btnLiveSaveViSrt" disabled>Lưu bản dịch</button>
+              </div>
+            </div>
+            <div class="live-feed-box" id="liveSubFeed"></div>
+          </section>
+        </section>
+
+        <!-- ===== 8B: a clip or an .srt from this PC ===== -->
+        <section class="cleaner-panel hidden" id="vsVietsubPanel" data-state="empty">
+          <div class="start">
+            <div data-toy="video doc sound"></div>
+            <h2>Thả video cần làm phụ đề vào đây</h2>
+            <p>App nghe lời nói, dịch sang tiếng Việt, rồi ghép phụ đề hoặc lồng tiếng vào video.</p>
+            <div class="start-actions">
+              <button class="btn btn-lg btn-primary" data-vs-pick="media"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Chọn video</span></button>
+              <button class="btn btn-lg btn-secondary" data-vs-pick="yt"><svg class="i" aria-hidden="true"><use href="#i-download"></use></svg><span>Video vừa tải ở Bước 1</span></button>
+              <button class="btn btn-lg btn-secondary" data-vs-pick="srt"><svg class="i" aria-hidden="true"><use href="#i-file-text"></use></svg><span>File phụ đề .SRT</span></button>
+              <button class="btn btn-lg btn-secondary" data-vs-pick="paste" title="Ctrl + V"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán</span></button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="source-bar">
+              <svg class="i" aria-hidden="true"><use id="icoVsSource" href="#i-film"></use></svg>
+              <div class="source-text">
+                <strong id="lblVsSource"></strong>
+                <span id="lblVsSourceMeta"></span>
+              </div>
+              <div class="pop-wrap">
+                <button class="btn btn-ghost" id="btnVsChange" data-pop="popVsPick" aria-expanded="false"><span>Đổi file</span><svg class="i" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+                <div class="pop menu hidden" id="popVsPick">
+                  <button class="menu-item" id="btnVsPickMedia" data-vs-pick="media"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Chọn video hoặc file tiếng</span></button>
+                  <button class="menu-item" id="btnVsUseYt" data-vs-pick="yt"><svg class="i" aria-hidden="true"><use href="#i-download"></use></svg><span>Video vừa tải ở Bước 1</span></button>
+                  <button class="menu-item" id="btnVsPickSrt" data-vs-pick="srt"><svg class="i" aria-hidden="true"><use href="#i-file-text"></use></svg><span>Mở phụ đề .SRT, .VTT</span></button>
+                  <button class="menu-item" id="btnVsPaste" data-vs-pick="paste"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán file đã copy</span><kbd>Ctrl V</kbd></button>
+                </div>
+              </div>
+              <button class="btn btn-primary" id="btnVsRunAuto" disabled>Tạo Vietsub</button>
+              <button class="btn btn-primary hidden" id="btnVsRunSrt" disabled>Dịch phụ đề</button>
+            </div>
+            <div class="set-row">
+              <div class="lang-pair">
+                <select id="selVsSrcLang" aria-label="Tiếng trong video">
+                  <option value="auto" selected>Tự nhận diện</option>
+                  <option value="en">Tiếng Anh</option>
+                  <option value="zh-CN">Tiếng Trung</option>
+                  <option value="ja">Tiếng Nhật</option>
+                  <option value="ko">Tiếng Hàn</option>
+                  <option value="fr">Tiếng Pháp</option>
+                  <option value="de">Tiếng Đức</option>
+                  <option value="ru">Tiếng Nga</option>
+                  <option value="th">Tiếng Thái</option>
+                  <option value="vi">Tiếng Việt</option>
+                </select>
+                <svg class="i" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                <select id="selVsDstLang" aria-label="Dịch sang">
+                  <option value="vi" selected>Tiếng Việt</option>
+                  <option value="en">Tiếng Anh</option>
+                  <option value="zh-CN">Tiếng Trung</option>
+                  <option value="ja">Tiếng Nhật</option>
+                  <option value="ko">Tiếng Hàn</option>
+                </select>
+              </div>
+              <div class="pop-wrap push">
+                <button class="btn btn-sm btn-ghost" data-pop="popVsOpts" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-sliders"></use></svg><span>Tùy chọn</span></button>
+                <div class="pop hidden" id="popVsOpts">
+                  <div class="pop-row">
+                    <span>Độ chính xác khi nghe</span>
+                    <select id="selVsModel" aria-label="Độ chính xác khi nghe">
+                      <option value="tiny">Nhanh nhất (Tiny)</option>
+                      <option value="base">Nhanh (Base)</option>
+                      <option value="small" selected>Vừa (Small, nên dùng)</option>
+                      <option value="medium">Kỹ (Medium)</option>
+                      <option value="large-v3-turbo">Kỹ nhất (Large-v3 Turbo)</option>
+                    </select>
+                  </div>
+                  <div class="pop-row">
+                    <span>Cắt câu</span>
+                    <select id="selVsCut" aria-label="Cắt câu" title="Đổi lúc nào cũng được, không cần dịch lại">
+                      <option value="youtube" selected>Kiểu YouTube, 1–2 dòng</option>
+                      <option value="short">Một dòng ngắn</option>
+                      <option value="full">Nguyên câu dài</option>
+                    </select>
+                  </div>
+                  <div class="pop-row">
+                    <span>Bản song ngữ</span>
+                    <div class="segmented" id="segVsBiOrder">
+                      <button class="seg-btn active" data-value="vi_top">Bản dịch ở trên</button>
+                      <button class="seg-btn" data-value="orig_top">Tiếng gốc ở trên</button>
+                    </div>
+                  </div>
+                  <p class="pop-note" id="vsGpuBadge"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="strip hidden" id="vsProgressBox" role="status">
+            <span class="strip-text" id="lblVsProgress"></span>
+            <div class="strip-actions">
+              <button class="btn btn-sm btn-ghost hidden" id="btnVsRevealOut">Mở thư mục</button>
+              <button class="btn btn-sm btn-secondary hidden" id="btnVsOpenOut">Xem video</button>
+              <button class="btn btn-sm btn-danger hidden" id="btnVsProgressStop">Dừng</button>
+              <button class="icon-btn hidden" id="btnVsProgressClose" title="Ẩn dòng này" aria-label="Ẩn dòng này"><svg class="i" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="vsProgressFill" style="width:0%"></div></div>
+          </div>
+
+          <section class="editor-pane" id="vsEditor">
+            <div class="pane-head">
+              <div class="mini-seg" id="segVsView">
+                <button class="mini-seg-btn active" data-view="vi_srt">Bản dịch</button>
+                <button class="mini-seg-btn" data-view="bilingual_srt">Song ngữ</button>
+                <button class="mini-seg-btn" data-view="vi_txt">Chỉ chữ</button>
+                <button class="mini-seg-btn" data-view="orig_srt">Tiếng gốc</button>
+              </div>
+              <span class="pane-meta" id="lblVsSegCount"></span>
+              <div class="pane-head-actions">
+                <button class="btn btn-sm btn-ghost" id="btnVsCopy" disabled><svg class="i" aria-hidden="true"><use href="#i-copy"></use></svg><span>Copy</span></button>
+                <button class="btn btn-sm btn-secondary" id="btnVsSaveViSrt" data-for="vi_srt" disabled>Lưu .SRT</button>
+                <button class="btn btn-sm btn-secondary" id="btnVsSaveBiSrt" data-for="bilingual_srt" disabled>Lưu .SRT song ngữ</button>
+                <button class="btn btn-sm btn-secondary" id="btnVsSaveTxt" data-for="vi_txt" disabled>Lưu .TXT</button>
+              </div>
+            </div>
+            <textarea id="txtVsOutput" class="pane-textarea" spellcheck="false" aria-label="Phụ đề, sửa được"></textarea>
+            <div class="empty-state" id="vsHint"><p id="lblVsHint"></p></div>
+          </section>
+
+          <div class="card" id="vsExport">
+            <div class="set-row">
+              <div class="segmented" id="segVsExport">
+                <button class="seg-btn active" data-value="sub">Ghép phụ đề</button>
+                <button class="seg-btn" data-value="dub">Lồng tiếng</button>
+              </div>
+              <div class="save-to push">
+                <svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg>
+                <span>Lưu vào</span>
+                <button class="folder-pill" id="btnVsChooseDir" title="Đổi thư mục lưu"><span class="folder-pill-path" id="lblVsOutDir"></span></button>
+                <button class="icon-btn" id="btnVsOpenDir" title="Mở thư mục" aria-label="Mở thư mục"><svg class="i" aria-hidden="true"><use href="#i-open"></use></svg></button>
+              </div>
+            </div>
+
+            <p class="note" id="vsNoPicture">Muốn ghép phụ đề hoặc lồng tiếng, bấm Đổi file để chọn thêm video. Phụ đề vẫn được giữ.</p>
+
+            <div class="set-row" data-export="sub">
+              <div class="segmented" id="segVsBurnSub">
+                <button class="seg-btn active" data-value="vi">Chỉ bản dịch</button>
+                <button class="seg-btn" data-value="bilingual">Song ngữ</button>
+              </div>
+              <label class="opt-group"><span class="opt-label">Cỡ chữ</span><input type="range" id="rngVsSubScale" min="60" max="200" step="10" value="100" title="100% là cỡ chữ của YouTube" /><span class="mono-val" id="lblVsSubScale">100%</span></label>
+              <button class="toggle-pill active" id="togVsBoxStyle" title="Bật: nền đen mờ sau từng dòng, giống YouTube. Tắt: chữ trắng viền đen."><span class="toggle-dot"></span><span>Nền sau chữ</span></button>
+              <div class="opt-group push">
+                <button class="btn btn-secondary" id="btnVsBurnSoft" disabled title="Phụ đề rời, bật tắt được trong trình phát. Xong trong 1 giây, không nén lại video.">Gắn mềm</button>
+                <button class="btn btn-primary" id="btnVsBurnHard" disabled title="Vẽ chữ thẳng lên hình, mở ở đâu cũng thấy">Ghi cứng vào video</button>
+              </div>
+            </div>
+
+            <div class="set-row hidden" data-export="dub">
+              <div class="opt-group">
+                <select id="selVsDubVoice" aria-label="Giọng đọc" title="Nếu giọng Microsoft không trả lời, app tự đổi sang Chị Google và báo lại">
+                  <option value="female" selected>Nữ — Hoài My</option>
+                  <option value="male">Nam — Nam Minh</option>
+                  <option value="google">Nữ — Chị Google</option>
+                </select>
+                <button class="btn btn-ghost" id="btnVsDubPreview">Nghe thử</button>
+              </div>
+              <label class="opt-group"><span class="opt-label">Tiếng gốc</span><input type="range" id="rngVsDubOrig" min="0" max="100" step="5" value="15" title="Âm lượng tiếng gốc trong lúc giọng lồng đang đọc" /><span class="mono-val" id="lblVsDubOrig">15%</span></label>
+              <button class="toggle-pill active" id="togVsDubDuck" title="Bật: nhạc và tiếng động trở lại đủ âm lượng ở đoạn không có lời. Tắt: tiếng gốc nhỏ đều suốt video."><span class="toggle-dot"></span><span>Giữ nhạc lúc nghỉ</span></button>
+              <button class="toggle-pill" id="togVsDubSub" title="Ghi luôn phụ đề lên hình, theo kiểu chữ ở mục Ghép phụ đề"><span class="toggle-dot"></span><span>Kèm phụ đề</span></button>
+              <button class="btn btn-primary push" id="btnVsDub" disabled>Lồng tiếng</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== 8C: plain text ===== -->
+        <section class="cleaner-panel hidden" id="vsTextPanel">
+          <div class="set-row">
+            <div class="lang-pair">
+              <select id="selVsTxtSrc" aria-label="Dịch từ">
+                <option value="auto" selected>Tự nhận diện</option>
+                <option value="en">Tiếng Anh</option>
+                <option value="vi">Tiếng Việt</option>
+                <option value="zh-CN">Tiếng Trung</option>
+                <option value="ja">Tiếng Nhật</option>
+                <option value="ko">Tiếng Hàn</option>
+                <option value="fr">Tiếng Pháp</option>
+                <option value="de">Tiếng Đức</option>
+                <option value="ru">Tiếng Nga</option>
+                <option value="th">Tiếng Thái</option>
+              </select>
+              <button class="icon-btn" id="btnVsTxtSwap" title="Đổi chiều dịch" aria-label="Đổi chiều dịch"><svg class="i" aria-hidden="true"><use href="#i-swap"></use></svg></button>
+              <select id="selVsTxtDst" aria-label="Dịch sang">
+                <option value="vi" selected>Tiếng Việt</option>
+                <option value="en">Tiếng Anh</option>
+                <option value="zh-CN">Tiếng Trung</option>
+                <option value="ja">Tiếng Nhật</option>
+                <option value="ko">Tiếng Hàn</option>
+                <option value="fr">Tiếng Pháp</option>
+                <option value="de">Tiếng Đức</option>
+                <option value="ru">Tiếng Nga</option>
+                <option value="th">Tiếng Thái</option>
+              </select>
+            </div>
+            <button class="btn btn-primary push" id="btnVsTxtRun" title="Ctrl + Enter">Dịch</button>
+          </div>
+
+          <div class="two-panes">
+            <div class="editor-pane">
+              <div class="pane-head">
+                <span class="pane-title">Chữ cần dịch</span>
+                <span class="pane-meta" id="lblVsTxtSrcCount">0 ký tự</span>
+                <div class="pane-head-actions">
+                  <button class="btn btn-sm btn-ghost" id="btnVsTxtClear">Xóa</button>
+                  <button class="btn btn-sm btn-ghost" id="btnVsTxtLoad">Mở file</button>
+                  <button class="btn btn-sm btn-secondary" id="btnVsTxtPaste">Dán</button>
+                </div>
+              </div>
+              <textarea id="txtVsRawInput" class="pane-textarea" spellcheck="false" aria-label="Chữ cần dịch" placeholder="Dán hoặc gõ vào đây, rồi bấm Dịch (Ctrl + Enter)"></textarea>
+            </div>
+            <div class="editor-pane">
+              <div class="pane-head">
+                <span class="pane-title">Bản dịch</span>
+                <span class="pane-meta" id="lblVsTxtDetLang"></span>
+                <div class="pane-head-actions">
+                  <button class="btn btn-sm btn-ghost" id="btnVsTxtSave" disabled>Lưu .TXT</button>
+                  <button class="btn btn-sm btn-secondary" id="btnVsTxtCopy" disabled>Copy</button>
+                </div>
+              </div>
+              <textarea id="txtVsTranslated" class="pane-textarea" spellcheck="false" readonly aria-label="Bản dịch"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== 8D: whatever gets copied anywhere on this PC ===== -->
+        <section class="cleaner-panel hidden" id="vsQuickPanel">
+          <div class="card" id="vsClipHero">
+            <div class="source-bar">
+              <span class="live-dot"></span>
+              <div class="source-text wrap">
+                <strong id="lblVsClipHeading">Đang tắt</strong>
+                <span>Bôi đen chữ ở bất cứ đâu rồi bấm Ctrl + C, bản dịch hiện ngay trong cửa sổ nổi.</span>
+              </div>
+              <button class="btn btn-ghost" id="btnVsOpenMini" title="Cửa sổ nhỏ luôn nằm trên cùng"><svg class="i" aria-hidden="true"><use href="#i-window"></use></svg><span>Cửa sổ nổi</span></button>
+              <button class="btn btn-primary" id="btnVsToggleClip">Bật dịch khi copy</button>
+            </div>
+            <div class="set-row">
+              <button class="toggle-pill active" id="togVsTwoWay"><span class="toggle-dot"></span><span>Copy tiếng Việt thì dịch sang tiếng Anh</span></button>
+            </div>
+          </div>
+
+          <section class="editor-pane">
+            <div class="pane-head" id="clipHistHead">
+              <span class="pane-title">Đã dịch</span>
+              <span class="pane-meta" id="lblVsClipCount">0</span>
+              <div class="pane-head-actions"><button class="btn btn-sm btn-ghost" id="btnVsClearHist">Xóa hết</button></div>
+            </div>
+            <div class="live-feed-box" id="vsClipHistory"></div>
+          </section>
+        </section>
+      </main>
+
+      <!-- ==================== STEPS 9 TO 13 ====================
+           strip9 … strip13 and [data-save-to] are filled by more_steps.js; data-opt="9.name" shows and changes that setting -->
+      <main class="workspace hidden" id="page-step9_short">
+        <header class="band">
+          <div class="band-bg"><svg aria-hidden="true"><use href="#t9"></use></svg></div>
+          <span class="block"><svg aria-hidden="true"><use href="#t9"></use></svg></span>
+          <div class="band-text"><h1>Video ngắn</h1><p class="page-desc">Đổi video sang khung dọc cho TikTok, Shorts, Reels, có chữ chạy theo từng lời nói.</p></div>
+        </header>
+        <section class="cleaner-panel more-panel" id="panel9" data-state="empty">
+          <div class="strip hidden" id="strip9" role="status"></div>
+          <div class="start">
+            <div data-toy="video"></div>
+            <h2>Thả video vào đây</h2>
+            <p>App đổi khung hình, viết chữ chạy theo lời nói, tự bỏ những chỗ im lặng. Video gốc được giữ nguyên.</p>
+            <div class="start-actions">
+              <button class="btn btn-lg btn-primary" data-pick="9.pick"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Chọn video</span></button>
+              <button class="btn btn-lg btn-secondary" data-pick="9.last"><svg class="i" aria-hidden="true"><use href="#i-download"></use></svg><span>Video vừa tải ở Bước 1</span></button>
+              <button class="btn btn-lg btn-secondary" data-pick="9.paste" title="Ctrl + V"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán</span></button>
+            </div>
+            <div class="tags"><span>9:16</span><span>4:5</span><span>1:1</span></div>
+          </div>
+          <div class="split">
+            <section class="editor-pane">
+              <div class="pane-head">
+                <div class="source-bar">
+                  <svg class="i" aria-hidden="true"><use href="#i-film"></use></svg>
+                  <div class="source-text"><strong id="lblSvName"></strong><span id="lblSvInfo"></span></div>
+                </div>
+                <div class="pop-wrap">
+                  <button class="btn btn-sm btn-ghost" data-pop="popSvPick" aria-expanded="false"><span>Đổi video</span><svg class="i" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+                  <div class="pop menu hidden" id="popSvPick">
+                    <button class="menu-item" data-pick="9.pick"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Chọn video khác</span></button>
+                    <button class="menu-item" data-pick="9.last"><svg class="i" aria-hidden="true"><use href="#i-download"></use></svg><span>Video vừa tải ở Bước 1</span></button>
+                    <button class="menu-item" data-pick="9.paste"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán file đã copy</span><kbd>Ctrl V</kbd></button>
+                  </div>
+                </div>
+              </div>
+              <div class="sv-stage">
+                <div class="ms-frame"><img id="imgSv" alt="Video mới sẽ trông như thế này" /></div>
+                <div class="sv-words" id="svWords">
+                  <div class="sv-words-head">
+                    <span class="pane-title">Lời trong clip</span>
+                    <button class="btn btn-sm btn-secondary" id="btnSvListen"></button>
+                  </div>
+                  <p class="note" id="lblSvWords"></p>
+                  <div class="sv-lines" id="svLines"></div>
+                </div>
+              </div>
+              <div class="ms-seek">
+                <span class="mono-val" id="lblSvAt">0:00.0</span>
+                <input type="range" id="rngSvAt" min="0" max="100" step="0.1" value="0" aria-label="Tua tới giây cần xem" />
+                <span class="mono-val" id="lblSvTotal"></span>
+              </div>
+            </section>
+            <aside class="inspector">
+              <div class="insp-group">
+                <div class="insp-title">Khung hình</div>
+                <div class="segmented wide" data-opt="9.frame">
+                  <button class="seg-btn" data-value="9:16" title="TikTok, Shorts, Reels">9:16</button>
+                  <button class="seg-btn" data-value="4:5" title="Bài đăng Facebook, Instagram">4:5</button>
+                  <button class="seg-btn" data-value="1:1" title="Vuông">1:1</button>
+                  <button class="seg-btn" data-value="keep" title="Giữ khung của video gốc">Gốc</button>
+                </div>
+                <div class="segmented wide" data-opt="9.look" id="segSvLook">
+                  <button class="seg-btn" data-value="blur" title="Thấy đủ hình, chỗ trống là nền mờ">Nền mờ</button>
+                  <button class="seg-btn" data-value="fill" title="Hình phóng to kín khung, hai bên bị cắt bớt">Đầy khung</button>
+                  <button class="seg-btn" data-value="black" title="Thấy đủ hình, chỗ trống màu đen">Nền đen</button>
+                </div>
+                <div class="insp-row" id="rowSvShift">
+                  <label for="rngSvShift">Phần giữ lại</label>
+                  <input type="range" id="rngSvShift" min="0" max="1" step="0.05" data-opt="9.shift" />
+                </div>
+              </div>
+              <div class="insp-group">
+                <div class="insp-title">Chữ chạy theo lời nói</div>
+                <div class="segmented wide" data-opt="9.words">
+                  <button class="seg-btn" data-value="off">Không</button>
+                  <button class="seg-btn" data-value="same" title="Viết đúng tiếng trong clip">Tiếng gốc</button>
+                  <button class="seg-btn" data-value="vi">Dịch Việt</button>
+                </div>
+                <p class="pop-note hidden" id="lblSvNoEars"></p>
+                <div class="insp-row" data-sv="words">
+                  <span>Màu chữ đang nói</span>
+                  <div class="segmented" data-opt="9.colour">
+                    <button class="seg-btn" data-value="yellow" title="Vàng" aria-label="Vàng"><i class="sv-dot" style="background: #ffe600"></i></button>
+                    <button class="seg-btn" data-value="green" title="Xanh lá" aria-label="Xanh lá"><i class="sv-dot" style="background: #5af060"></i></button>
+                    <button class="seg-btn" data-value="pink" title="Hồng" aria-label="Hồng"><i class="sv-dot" style="background: #ff69b4"></i></button>
+                  </div>
+                </div>
+                <div class="insp-row" data-sv="words">
+                  <label for="selSvModel">Độ kỹ khi nghe</label>
+                  <select id="selSvModel" data-opt="9.model" title="Mức chưa dùng lần nào sẽ được tải về trước khi nghe, cần có mạng">
+                    <option value="base">Nhanh</option>
+                    <option value="small">Vừa</option>
+                    <option value="medium">Kỹ</option>
+                    <option value="large-v3-turbo">Kỹ nhất</option>
+                  </select>
+                </div>
+              </div>
+              <div class="insp-group">
+                <label class="insp-title" for="txtSvTitle">Tiêu đề trên đầu</label>
+                <textarea id="txtSvTitle" class="more-text" rows="2" maxlength="160" data-opt="9.title" placeholder="Để trống nếu không cần"></textarea>
+              </div>
+              <div class="insp-group">
+                <div class="insp-title">Tự bỏ chỗ im lặng</div>
+                <div class="segmented wide" data-opt="9.cut">
+                  <button class="seg-btn" data-value="off">Tắt</button>
+                  <button class="seg-btn" data-value="soft" title="Bỏ chỗ im từ 1 giây trở lên">Nhẹ</button>
+                  <button class="seg-btn" data-value="normal" title="Bỏ chỗ im từ nửa giây trở lên">Vừa</button>
+                  <button class="seg-btn" data-value="hard" title="Nói liền một mạch, nhịp nhanh">Mạnh</button>
+                </div>
+              </div>
+              <div class="insp-group">
+                <div class="insp-title">Tốc độ</div>
+                <div class="segmented wide" data-opt="9.speed">
+                  <button class="seg-btn" data-value="1">Gốc</button>
+                  <button class="seg-btn" data-value="1.1">1.1x</button>
+                  <button class="seg-btn" data-value="1.25">1.25x</button>
+                  <button class="seg-btn" data-value="1.5">1.5x</button>
+                </div>
+              </div>
+              <div class="insp-group">
+                <div class="insp-title"><span>Đoạn cần lấy</span><span class="note" id="lblSvLength"></span></div>
+                <div class="ms-range">
+                  <label class="opt-label" for="inpSvStart">Từ giây</label>
+                  <label class="opt-label" for="inpSvEnd">Đến giây</label>
+                  <input type="number" step="0.1" min="0" id="inpSvStart" data-opt="9.start" />
+                  <input type="number" step="0.1" min="0" id="inpSvEnd" data-opt="9.end" />
+                  <button class="btn btn-sm btn-secondary" data-sv-here="start" title="Lấy giây đang xem làm điểm đầu">Bắt đầu ở đây</button>
+                  <button class="btn btn-sm btn-secondary" data-sv-here="end" title="Lấy giây đang xem làm điểm cuối">Kết thúc ở đây</button>
+                </div>
+              </div>
+            </aside>
+          </div>
+          <div class="action-bar">
+            <div class="save-to" data-save-to="9"></div>
+            <button class="btn btn-primary" id="btnSvRun">Xuất video ngắn</button>
+          </div>
+        </section>
+      </main>
+
+      <main class="workspace hidden" id="page-step10_voice">
+        <header class="band">
+          <div class="band-bg"><svg aria-hidden="true"><use href="#t10"></use></svg></div>
+          <span class="block"><svg aria-hidden="true"><use href="#t10"></use></svg></span>
+          <div class="band-text"><h1>Chữ thành giọng nói</h1><p class="page-desc">Dán bài viết vào, app đọc thành file âm thanh để lồng vào video.</p></div>
+        </header>
+        <section class="cleaner-panel more-panel" id="panel10">
+          <div class="strip hidden" id="strip10" role="status"></div>
+          <div class="split">
+            <section class="editor-pane">
+              <div class="pane-head">
+                <span class="pane-title">Nội dung cần đọc</span>
+                <div class="pane-head-actions">
+                  <button class="btn btn-sm btn-ghost" id="btnRaClear">Xóa</button>
+                  <button class="btn btn-sm btn-ghost" id="btnRaPaste">Dán</button>
+                  <button class="btn btn-sm btn-secondary" id="btnRaOpen"><svg class="i" aria-hidden="true"><use href="#i-file-text"></use></svg><span>Mở file chữ</span></button>
+                </div>
+              </div>
+              <textarea class="pane-textarea" id="txtRa" spellcheck="false" placeholder="Dán hoặc gõ chữ vào đây"></textarea>
+              <div class="ms-foot"><span class="note">Hai người nói chuyện: đầu dòng ghi “Nam:” hoặc “Nữ:”.</span><b class="push" id="lblRaCount"></b></div>
+            </section>
+            <aside class="inspector">
+              <div class="insp-group">
+                <div class="insp-title"><label for="selRaLang">Giọng đọc</label><select id="selRaLang" data-opt="10.lang"></select></div>
+                <div class="insp-group" id="raVoices"></div>
+                <button class="btn btn-sm btn-secondary" id="btnRaTry"></button>
+              </div>
+              <div class="insp-group">
+                <div class="insp-row">
+                  <label for="rngRaSpeed">Tốc độ</label>
+                  <input type="range" id="rngRaSpeed" min="0.7" max="1.6" step="0.05" data-opt="10.speed" />
+                  <span class="mono-val" id="lblRaSpeed"></span>
+                </div>
+                <div class="insp-row" id="rowRaPitch">
+                  <label for="rngRaPitch">Giọng trầm, bổng</label>
+                  <input type="range" id="rngRaPitch" min="-30" max="30" step="5" data-opt="10.pitch" />
+                  <span class="mono-val" id="lblRaPitch"></span>
+                </div>
+              </div>
+              <div class="insp-group">
+                <div class="segmented wide" data-opt="10.format" role="group" aria-label="Loại file">
+                  <button class="seg-btn" data-value="mp3">MP3, nhẹ</button>
+                  <button class="seg-btn" data-value="wav">WAV, dựng phim</button>
+                </div>
+                <button class="toggle-pill" data-opt="10.subtitles"><span class="toggle-dot"></span><span>Kèm phụ đề .srt</span></button>
+              </div>
+            </aside>
+          </div>
+          <div class="action-bar">
+            <div class="save-to" data-save-to="10"></div>
+            <button class="btn btn-primary" id="btnRaRun">Tạo file giọng nói</button>
+          </div>
+        </section>
+      </main>
+
+      <main class="workspace hidden" id="page-step11_sound">
+        <header class="band">
+          <div class="band-bg"><svg aria-hidden="true"><use href="#t11"></use></svg></div>
+          <span class="block"><svg aria-hidden="true"><use href="#t11"></use></svg></span>
+          <div class="band-text"><h1>Chỉnh âm thanh</h1><p class="page-desc">Lọc tiếng ồn, cho giọng nói rõ và to đều, thêm nhạc nền. Hình của video được giữ nguyên.</p></div>
+        </header>
+        <section class="cleaner-panel more-panel" id="panel11" data-state="empty">
+          <div class="strip hidden" id="strip11" role="status"></div>
+          <div class="start">
+            <div data-toy="sound video"></div>
+            <h2>Thả video hoặc file ghi âm vào đây</h2>
+            <p>Quay ngoài đường bị ồn, mic nhỏ, lúc to lúc nhỏ: app chỉnh lại, nghe thử được trước khi lưu. Thả nhiều file cũng được.</p>
+            <div class="start-actions">
+              <button class="btn btn-lg btn-primary" data-pick="11.pick"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Chọn file</span></button>
+              <button class="btn btn-lg btn-secondary" data-pick="11.last"><svg class="i" aria-hidden="true"><use href="#i-download"></use></svg><span>Video vừa tải ở Bước 1</span></button>
+              <button class="btn btn-lg btn-secondary" data-pick="11.paste" title="Ctrl + V"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán</span></button>
+            </div>
+          </div>
+          <div class="split">
+            <section class="editor-pane">
+              <div class="pane-head">
+                <span class="pane-title">File cần chỉnh</span>
+                <span class="pane-meta" id="lblSdCount"></span>
+                <div class="pane-head-actions">
+                  <button class="btn btn-sm btn-ghost" id="btnSdClear">Xóa danh sách</button>
+                  <button class="btn btn-sm btn-ghost" data-pick="11.paste" title="Dán file đã copy (Ctrl + V)">Dán</button>
+                  <button class="btn btn-sm btn-secondary" data-pick="11.pick"><svg class="i" aria-hidden="true"><use href="#i-plus"></use></svg><span>Thêm file</span></button>
+                </div>
+              </div>
+              <div class="list" id="sdList"></div>
+              <div class="sd-try">
+                <div class="sd-try-head"><strong id="lblSdTry"></strong><span class="note" id="lblSdTryNote"></span></div>
+                <div class="ms-seek">
+                  <span class="mono-val" id="lblSdAt">0:00.0</span>
+                  <input type="range" id="rngSdAt" min="0" max="100" step="0.5" value="0" aria-label="Nghe thử từ giây" />
+                  <button class="btn btn-sm btn-secondary" data-sd-play="before"></button>
+                  <button class="btn btn-sm btn-secondary" data-sd-play="after"></button>
+                </div>
+              </div>
+            </section>
+            <aside class="inspector">
+              <div class="insp-group">
+                <div class="insp-title">Lọc tiếng ồn</div>
+                <div class="segmented wide" data-opt="11.denoise">
+                  <button class="seg-btn" data-value="0">Tắt</button>
+                  <button class="seg-btn" data-value="1">Nhẹ</button>
+                  <button class="seg-btn" data-value="2">Vừa</button>
+                  <button class="seg-btn" data-value="3">Mạnh</button>
+                </div>
+                <p class="note">Quạt, máy lạnh, tiếng ù, gió. Để Tắt nếu file là nhạc.</p>
+              </div>
+              <div class="insp-group">
+                <div class="insp-title">Giọng nói</div>
+                <button class="toggle-pill" data-opt="11.clear"><span class="toggle-dot"></span><span>Rõ lời hơn</span></button>
+                <button class="toggle-pill" data-opt="11.even" title="Mức -14 LUFS, bằng mức YouTube và TikTok đang phát"><span class="toggle-dot"></span><span>To đều như YouTube, TikTok</span></button>
+              </div>
+              <div class="insp-group">
+                <div class="insp-title">Nhạc nền</div>
+                <button class="btn btn-sm btn-secondary" id="btnSdMusic"><svg class="i" aria-hidden="true"><use href="#i-music"></use></svg><span id="lblSdMusic"></span></button>
+                <div class="insp-group" id="sdMusicOpts">
+                  <div class="insp-row"><label for="rngSdMusic">Độ to</label><input type="range" id="rngSdMusic" min="0" max="100" step="5" data-opt="11.music_level" /></div>
+                  <button class="toggle-pill" data-opt="11.duck"><span class="toggle-dot"></span><span>Nhỏ lại khi có người nói</span></button>
+                  <button class="btn btn-sm btn-ghost" id="btnSdNoMusic">Bỏ nhạc nền</button>
+                </div>
+              </div>
+              <div class="insp-group" id="sdOnlyGroup">
+                <button class="toggle-pill" data-opt="11.sound_only"><span class="toggle-dot"></span><span>Chỉ lấy tiếng của video (MP3)</span></button>
+              </div>
+            </aside>
+          </div>
+          <div class="action-bar">
+            <div class="save-to" data-save-to="11"></div>
+            <button class="btn btn-primary" id="btnSdRun"></button>
+          </div>
+        </section>
+      </main>
+
+      <main class="workspace hidden" id="page-step12_tidy">
+        <header class="band">
+          <div class="band-bg"><svg aria-hidden="true"><use href="#t12"></use></svg></div>
+          <span class="block"><svg aria-hidden="true"><use href="#t12"></use></svg></span>
+          <div class="band-text"><h1>Đổi tên file</h1><p class="page-desc">Đổi tên nhiều file một lần, xem trước tên mới rồi mới đổi.</p></div>
+        </header>
+        <section class="cleaner-panel more-panel" id="panel12" data-state="empty">
+          <div class="strip hidden" id="strip12" role="status"></div>
+          <div class="start">
+            <div data-toy="doc folder image"></div>
+            <h2>Thả file hoặc cả thư mục vào đây</h2>
+            <p>Dọn tên rác khi tải về, đánh số, bỏ dấu, thay chữ. Đổi xong vẫn hoàn tác được.</p>
+            <div class="start-actions">
+              <button class="btn btn-lg btn-primary" data-pick="12.files"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Chọn file</span></button>
+              <button class="btn btn-lg btn-secondary" data-pick="12.folder"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Cả thư mục</span></button>
+              <button class="btn btn-lg btn-secondary" data-pick="12.paste" title="Ctrl + V"><svg class="i" aria-hidden="true"><use href="#i-paste"></use></svg><span>Dán</span></button>
+            </div>
+          </div>
+
+          <div class="split">
+            <section class="editor-pane">
+              <div class="pane-head">
+                <span class="pane-title">Tên mới</span>
+                <span class="pane-meta" id="lblTdCount"></span>
+                <div class="pane-head-actions">
+                  <button class="btn btn-sm btn-ghost" id="btnTdClear">Xóa danh sách</button>
+                  <button class="btn btn-sm btn-ghost" data-pick="12.folder">Thêm thư mục</button>
+                  <button class="btn btn-sm btn-secondary" data-pick="12.files"><svg class="i" aria-hidden="true"><use href="#i-plus"></use></svg><span>Thêm file</span></button>
+                </div>
+              </div>
+              <div class="list" id="tdNames"></div>
+            </section>
+            <aside class="inspector">
+              <div class="insp-group">
+                <button class="toggle-pill" data-opt="12.tidy" title="Bỏ lượt xem, mã [abc123], #hashtag, biểu tượng cảm xúc"><span class="toggle-dot"></span><span>Dọn tên rác khi tải về</span></button>
+                <button class="toggle-pill" data-opt="12.no_accents"><span class="toggle-dot"></span><span>Bỏ dấu tiếng Việt</span></button>
+                <button class="toggle-pill" data-opt="12.number"><span class="toggle-dot"></span><span>Đánh số 01, 02, 03…</span></button>
+              </div>
+              <div class="insp-group">
+                <div class="insp-title">Đổi chữ trong tên</div>
+                <input type="text" class="more-text" data-opt="12.find" placeholder="Tìm chữ" aria-label="Tìm chữ" />
+                <input type="text" class="more-text" data-opt="12.replace" placeholder="Thay bằng (để trống là xóa)" aria-label="Thay bằng" />
+              </div>
+              <div class="insp-group">
+                <div class="insp-title">Thêm vào tên</div>
+                <input type="text" class="more-text" data-opt="12.before" placeholder="Thêm vào đầu" aria-label="Thêm vào đầu" />
+                <input type="text" class="more-text" data-opt="12.after" placeholder="Thêm vào cuối" aria-label="Thêm vào cuối" />
+              </div>
+            </aside>
+          </div>
+          <div class="action-bar">
+            <button class="btn btn-ghost" id="btnTdUndo"><svg class="i" aria-hidden="true"><use href="#i-undo"></use></svg><span>Hoàn tác lần vừa rồi</span></button>
+            <button class="btn btn-primary push" id="btnTdRename"></button>
+          </div>
+
+        </section>
+      </main>
+
+      <main class="workspace hidden" id="page-step13_disk">
+        <header class="band">
+          <div class="band-bg"><svg aria-hidden="true"><use href="#t13"></use></svg></div>
+          <span class="block"><svg aria-hidden="true"><use href="#t13"></use></svg></span>
+          <div class="band-text"><h1>Dọn ổ đĩa &amp; RAM</h1><p class="page-desc" id="lblDkDesc"></p></div>
+          <div class="mode-switcher" id="dkModes">
+            <button class="mode-tab" data-mode="junk"><svg class="i" aria-hidden="true"><use href="#i-trash"></use></svg>File rác</button>
+            <button class="mode-tab" data-mode="tree"><svg class="i" aria-hidden="true"><use href="#i-tree"></use></svg>Cây thư mục</button>
+            <button class="mode-tab" data-mode="big"><svg class="i" aria-hidden="true"><use href="#i-weight"></use></svg>File nặng nhất</button>
+            <button class="mode-tab" data-mode="twins"><svg class="i" aria-hidden="true"><use href="#i-copy"></use></svg>File trùng</button>
+            <button class="mode-tab" data-mode="ram"><svg class="i" aria-hidden="true"><use href="#i-ram"></use></svg>RAM</button>
+          </div>
+        </header>
+        <section class="cleaner-panel more-panel" id="panel13">
+          <div class="strip hidden" id="strip13" role="status"></div>
+          <div class="dk-drives" id="dkDrives"></div>
+          <div class="ram hidden" id="ramRoom">
+            <section class="card ram-meter">
+              <div class="ram-pct"><span id="lblRamPct"></span><small>RAM đang dùng</small></div>
+              <div class="stick" id="ramStick" role="img"></div>
+              <div class="ram-legend">
+                <span style="--q: var(--mint)" title="App và Windows đang dùng"><b id="lblRamUsed"></b> đang dùng</span>
+                <span style="--q: var(--sun)" title="File vừa dùng được giữ sẵn. Windows tự nhả khi app cần, xóa đi máy chỉ chậm hơn."><b id="lblRamCached"></b> cache, tự nhả</span>
+                <span style="--q: var(--hole)"><b id="lblRamFree"></b> trống</span>
+              </div>
+              <div class="ram-commit" title="RAM cộng với phần trên ổ đĩa mà Windows mượn làm RAM. Đầy thì app báo hết bộ nhớ hoặc tự tắt.">Bộ nhớ ảo <span class="meter"><i id="ramCommitBar"></i></span><b id="lblRamCommit"></b></div>
+              <div class="ram-go"><button class="btn btn-lg btn-primary" id="btnRamGo"><svg class="i" aria-hidden="true"><use href="#i-light"></use></svg><span></span></button><p id="lblRamGo"></p></div>
+            </section>
+            <div class="ram-lists">
+              <section class="card" id="ramWays"></section>
+              <section class="card" id="ramApps"></section>
+            </div>
+          </div>
+          <section class="editor-pane">
+            <div class="pane-head">
+              <span class="pane-title" id="lblDkTitle"></span>
+              <span class="pane-meta" id="lblDkMeta"></span>
+              <div class="pane-head-actions">
+                <button class="btn btn-sm btn-ghost" id="btnDkPick"></button>
+                <button class="btn btn-sm btn-ghost" id="btnDkFolder"><svg class="i" aria-hidden="true"><use href="#i-folder"></use></svg><span>Xem một thư mục</span></button>
+                <button class="btn btn-sm btn-ghost" id="btnDkAgain"><svg class="i" aria-hidden="true"><use href="#i-refresh"></use></svg><span>Xem lại</span></button>
+              </div>
+            </div>
+            <div class="list" id="dkList"></div>
+          </section>
+          <div class="action-bar">
+            <span class="note" id="lblDkNote"></span>
+            <button class="btn btn-primary push" id="btnDkGo"></button>
+          </div>
+        </section>
+      </main>
+
+      <div class="log-drawer" id="logDrawer">
+        <div class="log-drawer-header">
+          <span>Nhật ký</span>
+          <div class="log-drawer-actions">
+            <button class="btn btn-sm btn-ghost" id="btnCopyLog">Copy</button>
+            <button class="btn btn-sm btn-ghost" id="btnClearLog">Xóa</button>
+            <button class="icon-btn" id="btnCloseLog" title="Đóng nhật ký" aria-label="Đóng nhật ký"><svg class="i" aria-hidden="true"><use href="#i-close"></use></svg></button>
+          </div>
+        </div>
+        <div class="log-content" id="logContent"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script src="app.js"></script>
+  <script src="studio_extra.js"></script>
+  <script src="more_steps.js"></script>
+  <script src="ram_room.js"></script>
+  <script src="disk_room.js"></script>
+  <script src="pc_check.js"></script>
+  <script src="home.js"></script>
+</body>
+</html>

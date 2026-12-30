@@ -1,0 +1,40 @@
+/* Step 6: cut & compress, join, pictures from a video */
+
+/* One work area for the three tabs: the start page or the work, and of that what belongs to the tab */
+#msPanel[data-state="empty"] > :not(.start, .strip),
+#msPanel:not([data-state="empty"]) > .start,
+#msPanel[data-mode="cut"] [data-ms]:not([data-ms~="cut"]),
+#msPanel[data-mode="merge"] [data-ms]:not([data-ms~="merge"]),
+#msPanel[data-mode="frames"] [data-ms]:not([data-ms~="frames"]) { display: none; }
+
+/* The clip: its name, the picture at the chosen second, and the line to wind it with */
+#msPanel .source-bar { flex: 1; }
+.ms-frame { position: relative; flex: 1; min-height: 0; background: #14101f; }
+.ms-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity 120ms; }
+.ms-frame img.old { opacity: 0.45; } /* still the picture of the moment before, the new one is being read */
+.ms-seek { display: flex; align-items: center; gap: 13px; flex-shrink: 0; padding: 10px var(--pad); border-top: 1.5px solid var(--line); }
+.ms-seek input { flex: 1; min-width: 0; }
+.ms-seek .mono-val { min-width: 0; }
+/* The part that will be taken is marked on the line; the script sets where it begins and ends */
+#rngMsTime::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--track) var(--from), var(--fill) var(--from) var(--to), var(--track) var(--to)); }
+
+/* From second ... to second, each with the button that takes the moment on show */
+.ms-range { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; }
+.ms-range input { width: 100%; }
+.ms-range .btn { padding: 0 4px; font-size: 13px; }
+input[type="number"]::-webkit-inner-spin-button { appearance: none; }
+#msCutFields { padding: 2px 0 8px; } /* they belong to the choice above, not to the one below */
+#inpMsTargetMb { width: 74px; }
+.ms-warn { color: var(--warn); }
+
+/* The clips to join, in their order */
+.ms-num { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 11px; background: var(--sel); color: var(--acc); font-weight: 750; font-variant-numeric: tabular-nums; }
+[data-mact="up"] .i { transform: rotate(180deg); }
+.ms-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 16px; flex-shrink: 0; padding: 10px var(--pad); border-top: 1.5px solid var(--line); }
+
+/* A low window: only the chosen way explains itself, so that the settings fit without scrolling */
+@media (max-height: 754px) {
+  #msPanel .choice:not(.active) span { display: none; }
+  #msPanel .choice { padding-block: 6px 7px; }
+  .ms-seek { padding-block: 7px; }
+}

@@ -1,0 +1,102 @@
+/* Vietsub Studio v3.0 — Compact YouTube-Native CC Style (NEVER giant blurry box!) */
+#vs-yt-overlay {
+  position: absolute;
+  left: 50%;
+  bottom: var(--vs-bottom, 58px);
+  transform: translateX(-50%);
+  z-index: 62;
+  max-width: 82%;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  transition: bottom 140ms ease, opacity 100ms ease;
+}
+
+.ytp-autohide #vs-yt-overlay {
+  bottom: max(16px, calc(var(--vs-bottom, 58px) - 36px));
+}
+
+#vs-yt-overlay.vs-hidden {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+/* Exact compact YouTube CC look: crisp dark pill hugging text only — zero giant container! */
+.vs-yt-box {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: transparent;
+  padding: 0;
+}
+
+.vs-yt-vi {
+  display: inline;
+  background: rgba(8, 8, 8, 0.78);
+  padding: 2px 9px 3px;
+  border-radius: 3px;
+  font-family: "YouTube Noto", Roboto, "Segoe UI", Arial, sans-serif;
+  font-size: var(--vs-fs, 19px);
+  font-weight: 500;
+  line-height: 1.32;
+  color: #ffffff;
+  white-space: pre-wrap;
+  word-break: break-word;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.vs-yt-orig {
+  display: inline;
+  background: rgba(8, 8, 8, 0.65);
+  padding: 1px 7px 2px;
+  border-radius: 3px;
+  font-family: "YouTube Noto", Roboto, "Segoe UI", Arial, sans-serif;
+  font-size: max(12px, calc(var(--vs-fs, 19px) * 0.74));
+  font-weight: 400;
+  line-height: 1.28;
+  color: rgba(235, 240, 248, 0.85);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Attached on <html> (NOT .html5-video-player!) so YouTube JS can NEVER overwrite and expose double CC! */
+html.vs-hide-native-cc .ytp-caption-window-container,
+html.vs-hide-native-cc .caption-window,
+html.vs-hide-native-cc .player-timedtext,
+html.vs-hide-native-cc .bpx-player-subtitle-panel-text {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Native-looking VI toggle pill inside YouTube player bottom control bar */
+.vs-yt-ctrl-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 44px !important;
+  height: 100%;
+  font-family: "Segoe UI", Roboto, sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.68);
+  cursor: pointer;
+  vertical-align: top;
+}
+
+.vs-yt-ctrl-btn.vs-on {
+  color: #34d399 !important;
+}
+
+.vs-yt-ctrl-pill {
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1.5px solid currentColor;
+  line-height: 1.15;
+}

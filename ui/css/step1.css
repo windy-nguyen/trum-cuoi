@@ -1,0 +1,65 @@
+/* Step 1: videos from the web */
+
+/* The box for links grows with them, the buttons stay beside its first line */
+.dl-row { display: flex; align-items: flex-start; gap: 11px; padding-bottom: 3px; }
+.dl-row > .btn { height: 50px; padding: 0 18px; border-radius: 16px; font-size: 15px; }
+.dl-row > .btn-primary { --edge: 5px; padding: 0 22px; font-size: 16.5px; }
+.dl-box { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 9px; padding: 0 7px 0 15px; border-radius: 16px; background: var(--field); box-shadow: inset 0 0 0 2px var(--field-line); }
+.dl-box:focus-within { box-shadow: inset 0 0 0 2.5px var(--fill); }
+.dl-box > .i { width: 20px; height: 20px; margin-top: 15px; color: var(--acc); }
+.dl-box textarea { flex: 1; min-width: 0; min-height: 50px; max-height: 116px; padding: 14px 0; border: 0; outline: 0; resize: none; background: none; font-weight: 600; font-size: 14.5px; line-height: 22px; }
+.dl-box-side { align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; padding: 8px 0; }
+.dl-box-side > div { display: flex; gap: 4px; }
+
+/* What is switched on in the closed panel: takes the free room of the row */
+.dl-opts { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; color: var(--ink2); }
+.dl-opts::first-letter { text-transform: uppercase; }
+.dl-count { color: var(--ink3); font-variant-numeric: tabular-nums; }
+
+/* Nothing in the list yet */
+#emptyState .toy { zoom: 0.62; margin: 46px 0 10px; }
+
+/* A link is being read: a note beside the filters, so that no row moves. In the middle if there are no clips yet */
+.dl-reading { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 13.5px; color: var(--ink2); }
+#probeBannerText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#queueHead:has(> #queueFilterTabs.hidden) { flex: 1; border-bottom: none; }
+#queueFilterTabs.hidden + .dl-reading { justify-content: center; }
+#queueFilterTabs.hidden ~ .pane-head-actions { display: none; }
+
+/* One clip: picture with its length, title and state, then buttons. While it runs the row itself fills up */
+.media-card { position: relative; isolation: isolate; gap: 16px; min-height: 78px; padding-block: 9px; }
+.media-card.status-downloading::before { content: ""; position: absolute; z-index: -1; inset: 6px 8px; border-radius: 20px; background: linear-gradient(90deg, color-mix(in srgb, var(--sel) 45%, var(--card)), var(--sel)); clip-path: inset(0 calc(100% - var(--v)) 0 0 round 20px); transition: clip-path 300ms ease-out; }
+.dl-thumb { position: relative; display: grid; place-items: center; width: 104px; height: 58px; flex-shrink: 0; overflow: hidden; border-radius: 13px; background: var(--sel); color: var(--acc); }
+.dl-thumb[data-action] { cursor: pointer; }
+.dl-thumb > .i { width: 26px; height: 26px; }
+.dl-thumb:has(.dl-length) > .i { transform: translate(-12px, -3px); } /* clear of the length */
+.dl-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dl-length { position: absolute; right: 5px; bottom: 5px; padding: 0 5px; border-radius: 6px; background: rgba(18, 12, 34, 0.8); color: #fff; font-weight: 700; font-size: 11px; line-height: 17px; font-variant-numeric: tabular-nums; }
+.dl-play { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(18, 12, 34, 0.55); color: #fff; opacity: 0; transition: opacity 120ms; }
+.dl-thumb:hover .dl-play { opacity: 1; }
+.dl-play .i { width: 26px; height: 26px; }
+.media-card .row-text { display: grid; gap: 6px; }
+.media-card .row-text strong { font-size: 15.5px; }
+.dl-about { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14px; color: var(--ink2); white-space: nowrap; }
+.dl-about > span:not(.pill) { min-width: 0; font-size: 14px; }
+.dl-about .progress-track { display: block; min-width: 60px; }
+.dl-about .progress-fill { display: block; }
+.dl-percent { font-size: 16px; color: var(--acc); font-variant-numeric: tabular-nums; }
+.status-processing .dl-percent { font-size: 14px; }
+.dl-about .dl-rate { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.media-card .dl-about .dl-error { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; user-select: text; }
+
+@media (max-width: 1219px), (max-height: 754px) {
+  .dl-row > .btn { height: 46px; padding: 0 13px; font-size: 14px; }
+  .dl-row > .btn-primary { padding: 0 17px; font-size: 15.5px; }
+  .dl-box textarea { min-height: 46px; padding: 12px 0; font-size: 14px; }
+  .dl-box > .i { margin-top: 13px; }
+  .dl-box-side { padding: 7px 0; }
+  .media-card { gap: 13px; min-height: 68px; }
+  .dl-thumb { width: 86px; height: 48px; border-radius: 11px; }
+  .media-card .row-text { gap: 4px; }
+  .media-card .row-text strong { font-size: 14.5px; }
+  .dl-about, .dl-about > span:not(.pill) { font-size: 13.5px; }
+  .opt-group:has(+ .dl-opts:not(:empty)) .opt-label, .dl-reading:not(.hidden) + .pane-head-actions { display: none; }
+  #emptyState .toy { zoom: 0.46; margin: 46px 0 12px; }
+}
