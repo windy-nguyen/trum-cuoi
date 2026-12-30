@@ -9,7 +9,7 @@ Hộp đồ nghề 13 món cho Windows.
 Windows hiện bảng xanh thì bấm **More info → Run anyway**. Có bản mới thì app hiện nút **Cập nhật**.
 
 ## Có gì
-1. Tải video, ảnh (hỗ trợ gắn file `cookies.txt` định dạng Netscape cho riêng YouTube trong mục **Tùy chọn**)
+1. Tải video, ảnh (YouTube nghi robot hoặc clip 18+ thì gắn file `cookies.txt` trong **Tùy chọn**)
 2. Xóa watermark
 3. Chuyển đổi file
 4. Driver & phần mềm

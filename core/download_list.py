@@ -9,7 +9,7 @@ from pathlib import Path
 from tools.youtube_engine import DownloadOptions, QueueItem
 
 _KEEP = 200
-_NOT_KEPT = {"options", "progress", "speed", "eta", "source_url", "page_info"}
+_NOT_KEPT = {"options", "progress", "speed", "eta", "source_url", "page_info", "use_cookies"}
 _OUR_FILE = re.compile(r"(.+) \[[^\[\]]+\]\.(mp4|mkv|webm|mp3|m4a)", re.IGNORECASE)
 
 

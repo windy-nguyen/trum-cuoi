@@ -308,11 +308,11 @@ function renderOptions() {
   const cfName = cf ? String(cf).split(/[\\/]/).pop() : "";
   const lblCookies = $("lblCookiesName");
   lblCookies.textContent = cfName || "Chưa chọn";
-  lblCookies.title = cf ? `${cf}\nChỉ dùng cho link YouTube` : "Chưa gắn file cookies.txt";
+  lblCookies.title = cf ? `${cf}\nChỉ dùng khi YouTube nghi robot hoặc clip 18+` : "Chưa gắn file cookies.txt";
   lblCookies.classList.toggle("is-set", !!cf);
   $("btnClearCookies").classList.toggle("hidden", !cf);
 
-  const set = [SUBTITLE_NAMES[opts.subtitle_mode], opts.include_playlist && "cả danh sách phát", !opts.prefer_original_audio && "không lấy tiếng gốc", cf && "cookies YouTube"];
+  const set = [SUBTITLE_NAMES[opts.subtitle_mode], opts.include_playlist && "cả danh sách phát", !opts.prefer_original_audio && "không lấy tiếng gốc"];
   $("lblYtOpts").textContent = $("lblYtOpts").title = set.filter(Boolean).join(" · ");
 }
 

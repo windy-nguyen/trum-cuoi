@@ -67,6 +67,7 @@ class QueueItem:
     extra_args: list[str] = field(default_factory=list)
     source_url: str = ""
     page_info: dict = field(default_factory=dict, repr=False)
+    use_cookies: bool = False
 
     def display_title(self) -> str:
         return self.title.strip() if self.title.strip() else self.url
@@ -261,6 +262,22 @@ def cookies_args(url: str, cookies_file: str, log_cb: Optional[Callable[[str], N
     return ["--cookies", cf]
 
 
+_NEEDS_LOGIN = re.compile(r"not a bot|confirm your age|age.?restricted|inappropriate|not be comfortable", re.I)
+_LIMIT_SECONDS = 30 * 60
+_limit = {"until": 0.0}
+COOKIES_REFUSED = "Đã dùng file cookies nhưng YouTube vẫn không cho tải. Cookies có thể đã hết hạn: xuất file mới rồi chọn lại trong Tùy chọn."
+
+
+def youtube_limited() -> bool:
+    return time.monotonic() < _limit["until"]
+
+
+def needs_login(url: str, error: str) -> bool:
+    if is_youtube_block(url, error):
+        _limit["until"] = time.monotonic() + _LIMIT_SECONDS
+    return is_youtube_url(url) and bool(_NEEDS_LOGIN.search(error))
+
+
 def youtube_id(url: str) -> str:
     found = re.search(r"(?:[?&]v=|youtu\.be/|/(?:shorts|live|embed)/)([\w-]{11})(?![\w-])", url) if is_youtube_url(url) else None
     return found[1] if found else ""
@@ -338,7 +355,7 @@ _ERROR_HINTS: list[tuple[str, str]] = [
     (r"ffmpeg|ffprobe|Postprocessing|Conversion failed", "Tải xong nhưng ghép file bị lỗi (FFmpeg). Thử lại; nếu vẫn lỗi thì cài lại FFmpeg ở Bước 4."),
     (r"not a bot", "YouTube nghi mạng này là robot nên đòi đăng nhập. Bạn có thể để YouTube nghỉ một lúc rồi thử lại, hoặc gắn file cookies.txt (xuất từ tab YouTube đã đăng nhập) trong mục Tùy chọn."),
     (r"rate.?limit|Too Many Requests|HTTP Error 429", "Trang này tạm chặn vì tải quá nhiều. Đợi vài phút rồi thử lại."),
-    (r"confirm your age|age.?restricted|inappropriate|not be comfortable|NSFW", "Clip giới hạn độ tuổi, phải đăng nhập mới xem được nên app không tải được."),
+    (r"confirm your age|age.?restricted|inappropriate|not be comfortable|NSFW", "Clip giới hạn độ tuổi, phải đăng nhập mới xem được. Clip YouTube thì gắn file cookies.txt trong Tùy chọn rồi bấm Thử lại."),
     (r"members.only|Join this channel|\bVIP\b|subscri(?:ber|ption)|premium|purchase|paywall", "Clip chỉ dành cho hội viên hoặc tài khoản trả phí nên app không tải được."),
     (r"your country|your location|your region|geo.?restrict|geo.?block", "Clip bị chặn ở khu vực của bạn."),
     (r"\bDRM\b", "Clip có khóa bản quyền (DRM) nên không tải được."),
@@ -565,7 +582,6 @@ def probe_url(
     cmd = [
         env.yt_dlp_path,
         *env.js_runtime_args(),
-        *cookies_args(url, options.cookies_file, log_cb),
         "--flat-playlist",
         "--dump-json",
         "--no-warnings",
@@ -579,8 +595,10 @@ def probe_url(
         mode = "danh sách phát" if expand else "video"
         log_cb(f"Đang kiểm tra thông tin {mode}: {url}")
 
+    login = cookies_args(url, options.cookies_file, log_cb) if youtube_limited() else []
+
     def look(target: list[str]) -> tuple[list[dict], str]:
-        proc = _start([*cmd, *target], stderr=subprocess.PIPE)
+        proc = _start([*cmd, *login, *target], stderr=subprocess.PIPE)
         _LOOKING.add(proc)
         try:
             out, err = proc.communicate(timeout=90)
@@ -608,6 +626,12 @@ def probe_url(
 
     way = _page_reader(url) if _PAGE_FIRST.match(url) else [url]
     infos, error = look(way)
+    if not infos and not login and needs_login(url, error):
+        login = cookies_args(url, options.cookies_file, log_cb)
+        if login:
+            if log_cb:
+                log_cb("  YouTube đòi đăng nhập, thử lại bằng file cookies…")
+            infos, error = look(way)
     if not infos and error:
         for way in _other_ways_in(url, error):
             infos, latest = look(way)
@@ -665,9 +689,12 @@ def probe_url(
                 extra_args=[*(way[:-1] if own_reader or not way[-1].startswith(_PAGE_SCHEME) else []), *marked],
                 source_url=way[-1] if own_reader else "",
                 page_info=info if own_reader else {},
+                use_cookies=bool(login) and is_youtube_url(entry_url),
             )
         )
 
+    if not items and login and needs_login(url, error):
+        raise (YouTubeBlocked if is_youtube_block(url, error) else RuntimeError)(COOKIES_REFUSED)
     if not items:
         raise (YouTubeBlocked if is_youtube_block(url, error) else RuntimeError)(explain_error(error) if error else NO_VIDEO)
 
@@ -734,7 +761,7 @@ def build_media_command(
         env.yt_dlp_path,
         *env.js_runtime_args(),
         *env.ffmpeg_location_args(),
-        *cookies_args(item.source_url or item.url, opts.cookies_file, log_cb),
+        *(cookies_args(item.url, opts.cookies_file, log_cb) if item.use_cookies else []),
         "--no-playlist",
         "--no-color",
         "--newline",
@@ -904,6 +931,8 @@ class DownloadWorker:
             item.speed = ""
             item.eta = ""
             item.error_message = explain_error(outcome.error) if outcome.error else f"Không tải được clip này (mã lỗi {outcome.code}). Bấm Thử lại." if outcome.code else NO_VIDEO
+            if item.use_cookies and needs_login(item.url, outcome.error) and cookies_args(item.url, item.options.cookies_file):
+                item.error_message = COOKIES_REFUSED
             if is_youtube_block(item.url, outcome.error):
                 self._blocked = item.error_message
             self.on_log(f"✖ Thất bại ({outcome.code}): {item.error_message}")
@@ -951,7 +980,13 @@ class DownloadWorker:
         quality = item.options.quality
 
         def run(tag: str) -> _Outcome:
+            item.use_cookies = item.use_cookies or youtube_limited()
             outcome = self._run_yt_dlp(item, info_file, tag)
+            asked = outcome.code and not self._stop_event.is_set() and needs_login(item.url, outcome.error)
+            if asked and not item.use_cookies and cookies_args(item.url, item.options.cookies_file, self.on_log):
+                self.on_log("  YouTube đòi đăng nhập, thử lại bằng file cookies…")
+                item.use_cookies = True
+                outcome = self._run_yt_dlp(item, info_file, tag)
             if outcome.code and "Giving up after" in outcome.error and outcome.path and Path(outcome.path) not in before:
                 with contextlib.suppress(OSError):
                     Path(outcome.path).unlink()
@@ -1087,7 +1122,7 @@ class DownloadWorker:
                 self.env.yt_dlp_path,
                 *self.env.js_runtime_args(),
                 *self.env.ffmpeg_location_args(),
-                *cookies_args(item.source_url or item.url, item.options.cookies_file, self.on_log),
+                *(cookies_args(item.url, item.options.cookies_file, self.on_log) if item.use_cookies else []),
                 "--no-playlist",
                 "--no-color",
                 "--windows-filenames",

@@ -448,6 +448,12 @@ class DesktopApi(MoreSteps):
         self._config.save()
         return True
 
+    def _set_cookies(self, path: str) -> None:
+        self._config.set_nested("youtube", "cookies_file", path, autosave=True)
+        with self._lock:
+            for it in self._items:
+                it.options = replace(it.options, cookies_file=path if is_youtube_url(it.url) else "")
+
     def pick_youtube_cookies(self) -> dict[str, Any]:
         chosen = next(
             iter(
@@ -463,13 +469,13 @@ class DesktopApi(MoreSteps):
         ok, err = validate_cookies_file(chosen)
         if not ok:
             return {"ok": False, "error": err}
-        self._config.set_nested("youtube", "cookies_file", chosen, autosave=True)
+        self._set_cookies(chosen)
         name = Path(chosen).name
         self._on_log(f"✓ Đã gắn file cookies YouTube: {name}")
         return {"ok": True, "path": chosen, "name": name}
 
     def clear_youtube_cookies(self) -> dict[str, Any]:
-        self._config.set_nested("youtube", "cookies_file", "", autosave=True)
+        self._set_cookies("")
         self._on_log("Đã bỏ file cookies YouTube.")
         return {"ok": True}
 
@@ -3040,6 +3046,7 @@ class DesktopApi(MoreSteps):
             if halted():
                 break
             part = card.part if card else 0
+            opts = card.options if card else opts
             if n > 1:
                 self._emit({"type": "probe_state", "probing_count": self._probing_count, "message": f"Đang đọc link {n}/{len(links)}…"})
             try:
@@ -3168,6 +3175,7 @@ class DesktopApi(MoreSteps):
                 if "thư mục lưu" in it.error_message:
                     updates["output_dir"] = folder
                 it.options = replace(it.options, **updates)
+                it.use_cookies = False
                 it.status = "pending" if it.title else "reading"
                 it.progress = 0.0
                 it.speed = ""
