@@ -1,16 +1,3 @@
-"""Subtitle cutter: turns long Whisper segments into short YouTube-style cues.
-
-Whisper hands back whole paragraphs (one segment can hold 10-30 seconds of speech), which
-covers half the picture when it is shown as a subtitle. This module rebuilds sentences from
-the word timestamps and cuts a text - the original speech, its translation, or both side by
-side - into cues of one or two short lines that end at natural places and follow the voice.
-
-    segments (+ words) -> build_sentences() -> [translated elsewhere, sentence by sentence]
-                       -> cut_original() / cut_translation() / cut_bilingual() -> cues
-
-Standard library only, no I/O: it runs inside the packed app and is easy to test.
-"""
-
 from __future__ import annotations
 
 import re
@@ -20,27 +7,20 @@ from typing import Any, Optional, Sequence
 
 from tools.subtitle_lexicon import COMPOUNDS, MAX_COMPOUND_SYLLABLES, MAX_PHRASE_SYLLABLES, NO_END, START_OK
 
-# ===== Styles =====
-
 
 @dataclass(frozen=True)
 class CutStyle:
-    lines: int  # most lines in one cue
-    width: int  # most columns in one line (a Chinese/Japanese/Korean character takes two)
-    max_sec: float  # longer cues are split if the words allow it
-    calm_sec: float = 1.0  # shorter cues are avoided: when someone talks fast, the rows fill up instead
-    cue_cost: float = 3.2  # what one more cue costs: higher = fewer, fuller cues
-    fullness: float = 0.0  # what filling the second row costs
+    lines: int
+    width: int
+    max_sec: float
+    calm_sec: float = 1.0
+    cue_cost: float = 3.2
+    fullness: float = 0.0
 
 
-# youtube: 1-2 short lines | short: one line at a time | big: a few words at a time (Step 9) | full: whole sentences, no cutting
 CUT_STYLES = ("youtube", "short", "big", "full")
 DEFAULT_CUT_STYLE = "youtube"
 
-# YouTube's own captions: 2 rows of 40 columns. On a tall clip it keeps the 40 columns and shrinks
-# the letters; here the letters stay readable and the rows hold 30, which is the same width.
-# The costs give cues like people make them: in Vietnamese 43 characters on average, nine out of
-# ten stay for 2 seconds or more.
 _STYLES: dict[tuple[str, str], CutStyle] = {
     ("youtube", "landscape"): CutStyle(lines=2, width=40, max_sec=6.0, calm_sec=2.0, cue_cost=1.0, fullness=2.0),
     ("youtube", "portrait"): CutStyle(lines=2, width=30, max_sec=5.0, calm_sec=2.0, cue_cost=1.0, fullness=2.0),
@@ -48,12 +28,11 @@ _STYLES: dict[tuple[str, str], CutStyle] = {
     ("short", "portrait"): CutStyle(lines=1, width=24, max_sec=3.0),
     ("big", "portrait"): CutStyle(lines=1, width=17, max_sec=1.8, calm_sec=0.6, cue_cost=2.0),
 }
-# Two languages on screen: one line each when the picture is wide, two short ones when it is tall
 _BILINGUAL: dict[str, CutStyle] = {
     "landscape": CutStyle(lines=1, width=48, max_sec=5.0),
     "portrait": CutStyle(lines=2, width=30, max_sec=4.0, calm_sec=2.0, cue_cost=1.0, fullness=2.0),
 }
-CJK_WIDTH = 32  # 16 Chinese, Japanese or Korean characters in a row
+CJK_WIDTH = 32
 
 
 def normalize_style(style: Any) -> str:
@@ -61,17 +40,14 @@ def normalize_style(style: Any) -> str:
 
 
 def layout_for(width: int, height: int) -> str:
-    """'portrait' for clips that are clearly taller than wide (phones, Shorts, TikTok)."""
     return "portrait" if height > width * 1.1 > 0 else "landscape"
 
 
-# ===== Sentences =====
-
-CUE_PAUSE = 0.9  # no cue runs across a silence this long
-MID_PHRASE_PAUSE = 2.0  # ... unless the phrase is not finished ("with | the")
-MID_WORD_PAUSE = 4.0  # ... or not even the word: then Whisper's times are wrong
-COMMA_PAUSE = 5.0  # a sentence goes on after "..., (breath)", so it is translated in one piece
-SENTENCE_MAX_CHARS = 260  # Whisper sometimes writes no full stop at all for minutes
+CUE_PAUSE = 0.9
+MID_PHRASE_PAUSE = 2.0
+MID_WORD_PAUSE = 4.0
+COMMA_PAUSE = 5.0
+SENTENCE_MAX_CHARS = 260
 
 _TERMINAL = ".!?…。！？｡"
 _SOFT = ",;:，；：、､"
@@ -85,21 +61,19 @@ _ABBREVIATIONS = frozenset(
 
 @dataclass
 class Word:
-    """One spoken word; `space` tells whether a blank goes before it (never in Chinese/Japanese)."""
-
     text: str
     start: float
     end: float
     space: bool = True
-    opens: bool = False  # first word of a Whisper segment or a file cue: they begin at natural places
+    opens: bool = False
 
 
 @dataclass
 class Sentence:
     words: list[Word]
-    ready_made: bool = False  # a cue of an existing .srt/.vtt: its own times are kept
+    ready_made: bool = False
     text: str = field(default="")
-    unmarked_end: bool = False  # it is complete, although Whisper wrote no full stop
+    unmarked_end: bool = False
 
     def __post_init__(self) -> None:
         if not self.text:
@@ -124,7 +98,6 @@ def join_words(words: Sequence[Word]) -> str:
 
 
 def join_rows(rows: Sequence[str]) -> str:
-    """The rows of one cue as running text: a blank between them, except in Chinese/Japanese."""
     out = ""
     for row in (r.strip() for r in rows):
         if out and row and not (_is_unspaced(row[0]) and (_is_unspaced(out[-1]) or not out[-1].isascii())):
@@ -134,7 +107,6 @@ def join_rows(rows: Sequence[str]) -> str:
 
 
 def _is_unspaced(ch: str) -> bool:
-    """Scripts written without blanks between words: Chinese, Japanese, Thai, Lao, Khmer, Burmese."""
     c = ord(ch)
     return (
         0x3040 <= c <= 0x30FF
@@ -151,7 +123,6 @@ def _is_unspaced(ch: str) -> bool:
 
 
 def _glues_to_previous(ch: str) -> bool:
-    """Marks and signs that can never open a line in an unspaced script."""
     return (
         unicodedata.combining(ch) != 0
         or unicodedata.category(ch) in ("Mn", "Mc")
@@ -164,7 +135,6 @@ def _glues_to_previous(ch: str) -> bool:
 
 
 def _split_unspaced(chunk: str) -> list[str]:
-    """'ChatGPT是什么？' -> ['ChatGPT', '是', '什', '么？'] (a Latin word stays whole)."""
     pieces: list[str] = []
     glue_next = False
     for ch in chunk:
@@ -179,9 +149,8 @@ def _split_unspaced(chunk: str) -> list[str]:
 
 
 def split_text(text: str) -> list[tuple[str, bool]]:
-    """Text -> [(piece, blank_before)]: the smallest units a line may be broken between."""
     pieces: list[tuple[str, bool]] = []
-    pending = ""  # an opening dash or bracket waits for the word it belongs to
+    pending = ""
     for chunk in unicodedata.normalize("NFC", text or "").split():
         if not any(ch.isalnum() for ch in chunk):
             after_sentence = not pieces or _ending(pieces[-1][0]) == "end"
@@ -204,14 +173,12 @@ def split_text(text: str) -> list[tuple[str, bool]]:
 
 
 def _ending(piece: str) -> str:
-    """How a piece ends: 'end' (sentence over), 'soft' (comma...) or ''."""
     bare = piece.rstrip(_CLOSERS + " ")
     if not bare:
         return ""
     last = bare[-1]
     if last in _TERMINAL:
         bare = bare.lstrip(_OPENERS)
-        # "Dr.", "U.S.", "J. Smith" - but "Vâng ạ." and "you and I." are sentences
         if last == "." and (bare.lower() in _ABBREVIATIONS or re.fullmatch(r"(?:[A-Za-z]\.){2,}|[A-HJ-Z]\.", bare)):
             return ""
         return "end"
@@ -221,7 +188,6 @@ def _ending(piece: str) -> str:
 
 
 def _starts_sentence(piece: str) -> bool:
-    """False when the next word is lower case: 'Node.' + 'js' is not two sentences."""
     for ch in piece:
         if ch.isalpha():
             return not ch.islower()
@@ -231,12 +197,11 @@ def _starts_sentence(piece: str) -> bool:
 
 
 def spread_words(text: str, start: float, end: float) -> list[Word]:
-    """Words of a line whose own times are unknown: share its duration by length."""
     pieces = split_text(text)
     if not pieces:
         return []
     sizes = [max(1, len(re.sub(r"\W", "", p))) for p, _ in pieces]
-    breaths = [{"end": 9, "soft": 4}.get(_ending(p), 0) for p, _ in pieces]  # a pause, in letters
+    breaths = [{"end": 9, "soft": 4}.get(_ending(p), 0) for p, _ in pieces]
     breaths[-1] = 0
     total = sum(sizes) + sum(breaths)
     span = max(0.0, end - start)
@@ -250,7 +215,6 @@ def spread_words(text: str, start: float, end: float) -> list[Word]:
 
 
 def _segment_words(seg: dict[str, Any]) -> list[Word]:
-    """Whisper's words of one segment, joined into the units split_text() would give."""
     start, end = float(seg.get("start") or 0.0), float(seg.get("end") or 0.0)
     raw = seg.get("words") or []
     if not raw:
@@ -275,7 +239,6 @@ def _segment_words(seg: dict[str, Any]) -> list[Word]:
             words[-1].end = max(words[-1].end, b)
         else:
             words.append(Word(core, a, max(a, b), text[:1].isspace() or not words))
-    # A word cannot last seconds: Whisper stretches the first/last one across a silence
     for i, w in enumerate(words):
         longest = 0.6 + 0.12 * len(w.text)
         if w.end - w.start > longest:
@@ -287,7 +250,6 @@ def _segment_words(seg: dict[str, Any]) -> list[Word]:
 
 
 def _split_runaway(words: list[Word]) -> list[list[Word]]:
-    """Cut a sentence that never ends: at its longest breath, or at a comma."""
     size = len(join_words(words))
     if size <= SENTENCE_MAX_CHARS or len(words) < 4:
         return [words]
@@ -296,7 +258,7 @@ def _split_runaway(words: list[Word]) -> list[list[Word]]:
     costs = _word_costs(words)
     for i in range(len(words) - 1):
         done += len(words[i].text) + 1
-        balance = abs(done / size - 0.5) * 2.0  # 0 in the middle, 1 at the ends
+        balance = abs(done / size - 0.5) * 2.0
         if balance > 0.75:
             continue
         pause = max(0.0, words[i + 1].start - words[i].end)
@@ -307,11 +269,6 @@ def _split_runaway(words: list[Word]) -> list[list[Word]]:
 
 
 def _tidy_lines(segments: Sequence[dict[str, Any]], own_cues: bool = False) -> tuple[list[dict[str, Any]], bool]:
-    """Cues of a subtitle file in running order, and whether they are automatic captions.
-
-    YouTube's automatic captions roll: a cue stays while the next one comes up, or shows the row
-    before it once more. Such cues overlap or repeat text and break off anywhere.
-    """
     cues: list[dict[str, Any]] = []
     for seg in sorted(segments, key=lambda seg: float(seg.get("start") or 0.0)):
         text = " ".join(str(seg.get("text") or "").split())
@@ -321,8 +278,6 @@ def _tidy_lines(segments: Sequence[dict[str, Any]], own_cues: bool = False) -> t
         length = cues[-1]["end"] - cues[-1]["start"] if cues else 0.0
         later = start - cues[-1]["start"] if cues else 0.0
         if cues and later < max(0.05, min(1.0, 0.5 * length)) and min(end - start, length) > 0.05:
-            # Two cues at the same moment (a sign and a voice, two people talking at once). A short call
-            # into a long line comes first: at the end of it, it would be seconds late.
             calls = later >= 0.05 and end < cues[-1]["end"] - 1.0 and len(text) < len(cues[-1]["text"])
             cues[-1]["text"] = f"{text} {cues[-1]['text']}" if calls else f"{cues[-1]['text']} {text}"
             cues[-1]["end"] = max(cues[-1]["end"], end)
@@ -337,7 +292,7 @@ def _tidy_lines(segments: Sequence[dict[str, Any]], own_cues: bool = False) -> t
         spoken = min(x["end"] - x["start"], y["end"] - y["start"]) > 0.12 * len(y["text"].split())
         return repeated(x["text"], y["text"]) > 0 and not (x["text"] == y["text"] and spoken)
 
-    pairs = [] if own_cues else list(zip(cues, cues[1:]))  # what the app has cut itself never rolls
+    pairs = [] if own_cues else list(zip(cues, cues[1:]))
     if len(pairs) >= 3 and sum(rolls(x, y) for x, y in pairs) > len(pairs) * 0.5:
         fresh, before = [], ""
         for cue in cues:
@@ -346,23 +301,18 @@ def _tidy_lines(segments: Sequence[dict[str, Any]], own_cues: bool = False) -> t
             if text:
                 fresh.append({**cue, "text": text})
             elif fresh and cue["start"] - fresh[-1]["end"] < 0.05:
-                fresh[-1]["end"] = max(fresh[-1]["end"], cue["end"])  # still on screen
+                fresh[-1]["end"] = max(fresh[-1]["end"], cue["end"])
         cues, rolling = fresh, True
     else:
         rolling = len(pairs) >= 3 and sum(y["start"] < x["end"] - 0.2 for x, y in pairs) > len(pairs) * 0.5
     if len(cues) >= 8 and sum(c["end"] - c["start"] < 0.7 and len(c["text"]) <= 14 and c["text"].count(" ") < 2 for c in cues) > 0.8 * len(cues):
-        rolling = True  # word by word, as phone apps write them
+        rolling = True
     for cue, nxt in zip(cues, cues[1:]):
         cue["end"] = min(cue["end"], nxt["start"])
     return cues, rolling
 
 
 def _capital_starts(words: Sequence[Word]) -> set[int]:
-    """Words that begin a sentence although no full stop stands before them.
-
-    Now and then Whisper stops writing punctuation for minutes, but goes on to open its segments
-    with a capital letter. One capital says nothing (a name, a German noun), a run of them does.
-    """
     marks = [
         (i, w.text.lstrip(_OPENERS)[:1].isupper() and w.text.split("'")[0] != "I")
         for i, w in enumerate(words)
@@ -377,29 +327,21 @@ def _capital_starts(words: Sequence[Word]) -> set[int]:
 
 
 def _opens_line_of_its_own(text: str) -> bool:
-    """'- a second speaker', '♪ song', '[door slams]': never the rest of the cue before it."""
     return text[:1] in "-–—♪♫#[(（【*" or text.startswith(">>")
 
 
 def build_sentences(segments: Sequence[dict[str, Any]], join_lines: bool = False, own_cues: bool = False) -> list[Sentence]:
-    """Whisper segments, or the cues of an .srt/.vtt, -> sentences with timed words.
-
-    A cue of a file that holds whole sentences is kept as it is, with its own times. Sentences
-    spread over several cues are put together, so they can be translated in one piece. Files
-    that use no full stops (songs, many Chinese subtitles) stay line by line; automatic captions
-    have none either but are fragments. join_lines=True puts everything together again.
-    """
     has_words = any(seg.get("words") for seg in segments)
     lines, rolling = (segments, False) if has_words else _tidy_lines(segments, own_cues)
     stream: list[Word] = []
-    first: list[int] = []  # where each line begins in the stream
+    first: list[int] = []
     for seg in lines:
         first.append(len(stream))
         words = _segment_words(seg)
         if words and not rolling:
             words[0].opens = True
         for w in words:
-            if stream and w.start < stream[-1].end:  # keep time running forward
+            if stream and w.start < stream[-1].end:
                 if w.start > stream[-1].start:
                     stream[-1].end = w.start
                 else:
@@ -411,7 +353,7 @@ def build_sentences(segments: Sequence[dict[str, Any]], join_lines: bool = False
 
     costs = _word_costs(stream, breaths=False)
     fresh = _capital_starts(stream) if has_words else set()
-    over: list[bool] = []  # is a sentence over after this word?
+    over: list[bool] = []
     for i, w in enumerate(stream[:-1]):
         nxt = stream[i + 1]
         pause = nxt.start - w.end
@@ -422,7 +364,7 @@ def build_sentences(segments: Sequence[dict[str, Any]], join_lines: bool = False
             over.append(pause >= (COMMA_PAUSE if ending else _silence_limit(costs[i])))
     over.append(True)
 
-    kept: dict[int, int] = {}  # cues that stay as they are: first word -> word after the last
+    kept: dict[int, int] = {}
     if not has_words:
         spans = [(a, b) for a, b in zip(first, [*first[1:], len(stream)]) if a < b]
         lasts = [stream[b - 1].text.rstrip(_CLOSERS + " ") for _, b in spans]
@@ -451,9 +393,6 @@ def build_sentences(segments: Sequence[dict[str, Any]], join_lines: bool = False
     return sentences
 
 
-# ===== Where a text may be broken =====
-
-
 def _silence_limit(break_cost: float) -> float:
     return CUE_PAUSE if break_cost < 5.0 else MID_PHRASE_PAUSE if break_cost < 7.5 else MID_WORD_PAUSE
 
@@ -471,40 +410,31 @@ _EN_NO_END = frozenset(
     "although unless until there here let's let please three four five six seven eight nine ten eleven twelve "
     "fifteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million billion".split()
 )
-# "it's | good", "we'll | see": a shortened verb belongs to what follows
 _EN_SHORT_VERB = re.compile(r"[a-z]+(?:n['’]t|['’](?:s|re|m|ve|ll|d))")
-# Small Vietnamese words that lean on the word before them: "cái | này", "đẹp | lắm"
 _VI_NO_START = frozenset(
     "này kia ấy nọ nào gì nhau nữa đấy đâu vậy hết cả xong thôi lắm luôn quá nhất khác ra lên xuống nhé nha nhá nhỉ hả ạ à "
     "nhỏ to lớn cũ nóng lạnh đẹp xấu dài ngắn rộng hẹp nặng nhẹ mạnh yếu nhanh chậm cao thấp sâu xa "
     "dày mỏng cứng mềm sạch bẩn ngon rẻ đắt giàu nghèo trẻ già tươi khô ướt online live kỹ rõ nổi".split()
 )
-# They can end a line, but it is better if they do not (people do so about as often as anywhere)
 _VI_WEAK_END = frozenset("là bị được về đến vào nhiều muốn tự".split())
-# They open a noun phrase or a predicate: a fair place to break, though not as good as a new clause
 _VI_FAIR_START = frozenset(
     "của những các một mỗi mọi từng vài nhiều đã đang sẽ có không chưa được bị cũng vẫn đều chỉ rất phải cần hãy đừng".split()
 )
-# "tôi | muốn": a pronoun that is the subject needs its verb. It is one when it opens the clause or
-# follows one of these words; after others ("của bạn", "cho tôi") it ends its phrase.
 _VI_PRONOUNS = frozenset("tôi tui bạn nó họ mình anh em chị cô chú ông bà ta chúng mày tao tớ cậu con".split())
 _VI_BEFORE_SUBJECT = frozenset(
     "rằng mà khi nếu vì để và nhưng thì nên gì do bởi lúc là hoặc hay dù tuy muốn giúp khiến bảo nhờ mời khuyên lần nào thấy biết nghĩ nói tin mong hiểu "
     "nhớ hỏi kể".split()
 )
-# With one of these after it a pronoun is the subject: "mình | không muốn", "các bạn | vào trang chủ" ...
 _VI_PREDICATE = frozenset(
     "không chẳng chưa sẽ đã đang cũng vẫn đều chỉ phải nên cần muốn có được bị mới lại còn hay thường vừa sắp từng định dám rất tự luôn cứ "
     "thấy nghĩ biết vào tới đến về qua ra lên cho theo để với ở".split()
 )
-_VI_GOVERNS_PRONOUN = frozenset("của với cho về bằng như từ cùng yêu thương gọi".split())  # ... but not after one of these
-# Numbers in words: "hai | muỗng canh", "ba mươi | giây"; and what a number belongs to: "đúng | sáu tháng", "chương | một"
+_VI_GOVERNS_PRONOUN = frozenset("của với cho về bằng như từ cùng yêu thương gọi".split())
 _VI_NUMBERS = frozenset("hai ba bốn năm sáu bảy tám chín mười mươi mốt lăm trăm nghìn ngàn triệu tỷ chục vạn phẩy".split())
 _VI_BEFORE_NUMBER = frozenset(
     "đúng hơn kém gần khoảng tầm chừng cỡ độ đủ đầy mất thứ số tới đến lên suốt chương chiêu bước hiệp tập phần tầng cấp quận hạng vòng lớp "
     "bài tháng ngày mùng mồng lần đời kỳ".split()
 )
-# Single syllables that can close a phrase. Any other one mostly needs the next word: "tắt | điện thoại"
 _VI_CLOSES = frozenset(
     "này kia đó ấy đây đấy nọ rồi thôi luôn nữa không được đâu hết cả nha nhé ạ à mình tôi bạn em anh chị họ nó ta là thì mà rằng ra lên xuống vào".split()
 )
@@ -517,7 +447,6 @@ _I_OR_Y = re.compile("(?:[hklmst]|qu)[iìíỉĩị]")
 
 
 def fold_spelling(word: str) -> str:
-    """Vietnamese has two accepted spellings for some words: hoà/hòa, kĩ/kỹ. The word lists use the second."""
     if word[-2:] in _OTHER_TONE_PLACE and word[0] != "q":
         return word[:-2] + _OTHER_TONE_PLACE[word[-2:]]
     if _I_OR_Y.fullmatch(word):
@@ -541,7 +470,6 @@ def _script(ch: str) -> str:
 
 
 def _unspaced_cost(prev: str, nxt: str) -> float:
-    """Chinese/Japanese/Thai: no blanks to go by, so use the change of script and particles."""
     a, b = _script(prev[-1]), _script(nxt[0])
     if a == "thai" or b == "thai":
         return 6.0
@@ -561,7 +489,6 @@ def _unspaced_cost(prev: str, nxt: str) -> float:
 
 
 def _phrase_length(bare: Sequence[str], ends: Sequence[str], i: int, phrases: frozenset[str]) -> int:
-    """Syllables of the longest listed phrase that begins at piece i (0: none)."""
     found, text = 0, ""
     for k in range(i, min(len(bare), i + MAX_PHRASE_SYLLABLES)):
         text = f"{text} {bare[k]}" if text else bare[k]
@@ -573,7 +500,6 @@ def _phrase_length(bare: Sequence[str], ends: Sequence[str], i: int, phrases: fr
 
 
 def _phrase_ends_at(bare: Sequence[str], ends: Sequence[str], i: int, phrases: frozenset[str], tail: bool = False) -> bool:
-    """tail: piece i is the end of a longer listed word, so it does not count alone ("hoàn thành" is not "thành")."""
     text = ""
     for k in range(i, max(-1, i - MAX_PHRASE_SYLLABLES), -1):
         if k < i and ends[k]:
@@ -585,13 +511,8 @@ def _phrase_ends_at(bare: Sequence[str], ends: Sequence[str], i: int, phrases: f
 
 
 def _inside_words(bare: Sequence[str], ends: Sequence[str]) -> list[float]:
-    """Extra cost of breaking after each piece where that splits a listed word ("công | nghệ").
-
-    Listed words can overlap by chance: "hoạt động" + "động kinh" + "kinh doanh". What counts is how
-    the text is covered best; where two ways are as good as each other, neither is sure (2.5).
-    """
     n = len(bare)
-    words: list[tuple[int, int, int]] = []  # first piece, piece after the last, score
+    words: list[tuple[int, int, int]] = []
     for i in range(n - 1):
         text = bare[i]
         for j in range(i + 1, min(n, i + MAX_COMPOUND_SYLLABLES)):
@@ -599,8 +520,8 @@ def _inside_words(bare: Sequence[str], ends: Sequence[str]) -> list[float]:
                 break
             text += " " + bare[j]
             if text in COMPOUNDS:
-                words.append((i, j + 1, 10 * (j + 1 - i) - 1))  # one long word beats two short ones
-    left, right = [0] * (n + 1), [0] * (n + 1)  # best cover of the pieces before / from here on
+                words.append((i, j + 1, 10 * (j + 1 - i) - 1))
+    left, right = [0] * (n + 1), [0] * (n + 1)
     k = 0
     by_end = sorted(words, key=lambda w: w[1])
     for p in range(1, n + 1):
@@ -639,12 +560,10 @@ def _is_subject(bare: Sequence[str], ends: Sequence[str], i: int) -> bool:
 
 
 def _stub_cost(width: int) -> float:
-    """A word or two cut off from the rest of its clause: "..., hay |", "nó | cho thấy"."""
     return 2.0 if width <= 5 else 1.0 if width <= 8 else 0.0
 
 
 def _break_costs(pieces: Sequence[tuple[str, bool]]) -> list[float]:
-    """Cost of breaking after each piece: 0 = the sentence is over ... 9 = in the middle of a word."""
     n = len(pieces)
     bare = [_bare(p) for p, _ in pieces]
     ends = [_ending(p) for p, _ in pieces]
@@ -669,7 +588,7 @@ def _break_costs(pieces: Sequence[tuple[str, bool]]) -> list[float]:
         opens = _phrase_length(bare, ends, i + 1, START_OK)
         if opens > 1:
             cost = min(cost, 1.3)
-        elif b in _VI_FAIR_START and not ends[i + 1]:  # "... hiểu | không?" is a question tag, not a predicate
+        elif b in _VI_FAIR_START and not ends[i + 1]:
             cost = min(cost, 2.3)
         elif opens or b in _EN_START:
             cost = min(cost, 1.6)
@@ -685,11 +604,11 @@ def _break_costs(pieces: Sequence[tuple[str, bool]]) -> list[float]:
         elif a in _VI_WEAK_END and not tail:
             cost += 1.0
         if a[-1:].isdigit() or (b[:1].isdigit() and not a[-1:].isdigit()):
-            cost += 2.0  # "5 | triệu", "năm | 2024"
+            cost += 2.0
         if prev[:1].isupper() and nxt[:1].isupper() and (i > 0 and ends[i - 1] != "end"):
-            cost += 4.0  # a name: "Hà | Nội"
+            cost += 4.0
         elif nxt[:1].isupper() and prev[:1].islower() and cost >= 3.0:
-            cost += 1.5  # what it is and its name: "huyện | Hòa Vang"
+            cost += 1.5
         if (
             3.0 <= cost < 6.0
             and a.isalpha()
@@ -699,24 +618,22 @@ def _break_costs(pieces: Sequence[tuple[str, bool]]) -> list[float]:
             and not (i > 0 and inside[i - 1] >= 2.5)
             and not (opens or b in _VI_FAIR_START or b in _EN_START)
         ):
-            cost += 1.0  # a single syllable before its object: "tắt | điện thoại"
+            cost += 1.0
         if b == "của" and i + 2 < n and not ends[i + 1] and bare[i + 2] in _VI_PRONOUNS:
-            cost = max(cost, 4.5)  # "cuộc đời | của chúng"
+            cost = max(cost, 4.5)
         number = a in _VI_NUMBERS and (not tail or bare[i - 1] in _VI_NUMBERS or bare[i - 1] == "một")
         if number and b in _VI_NUMBERS:
-            cost = 8.0  # "một trăm | nghìn"
+            cost = 8.0
         elif b == "rưỡi" or number and not (
             opens or b in _VI_FAIR_START or b in _EN_START or b in _VI_PRONOUNS and b != "con"
         ):
-            cost += 3.0  # "hai | muỗng canh", "một tiếng | rưỡi"
+            cost += 3.0
         elif (b in _VI_NUMBERS or b == "một") and a in _VI_BEFORE_NUMBER and not tail and cost < 6.0:
-            cost += 3.0  # "đúng | sáu tháng"
+            cost += 3.0
         costs[i] = cost
-    # Never inside a word of several syllables
     for k, extra in enumerate(inside):
         if extra:
             costs[k] = max(costs[k], 3.0) + extra
-    # Nor so that a word or two dangle
     since = until = 0
     for i in range(n - 1):
         since = text_width(pieces[i][0]) + (0 if i == 0 or ends[i - 1] else since + 1)
@@ -725,7 +642,7 @@ def _break_costs(pieces: Sequence[tuple[str, bool]]) -> list[float]:
     for i in range(n - 2, -1, -1):
         until = text_width(pieces[i + 1][0]) + (0 if i == n - 2 or ends[i + 1] else until + 1)
         if not ends[i]:
-            closes = until <= 8 and "end" in ends[i + 1 : i + 4]  # "... của mình | không?"
+            closes = until <= 8 and "end" in ends[i + 1 : i + 4]
             costs[i] += 3.0 if closes else _stub_cost(until)
     if n:
         costs[-1] = 0.0
@@ -733,15 +650,11 @@ def _break_costs(pieces: Sequence[tuple[str, bool]]) -> list[float]:
 
 
 def _word_costs(words: Sequence[Word], breaths: bool = True) -> list[float]:
-    """The same for spoken words, which also tell where Whisper began a new line or the speaker paused.
-
-    breaths=False when it is the pause itself that is being judged: "nhiều ... cái" is no end of a phrase.
-    """
     costs = _break_costs([(w.text, w.space) for w in words])
     since = 0
     for i, w in enumerate(words[1:]):
         since = text_width(words[i].text) + (since + 1 if i and not _ending(words[i - 1].text) else 0)
-        if 1.2 < costs[i] < 7.5:  # nothing makes the middle of a word a good place
+        if 1.2 < costs[i] < 7.5:
             hint = (3.0 if w.text[:1].isupper() else 1.5) if w.opens else 0.0
             if breaths and w.start - words[i].end >= 0.3 and not _stub_cost(since):
                 hint = max(hint, 2.0)
@@ -749,11 +662,7 @@ def _word_costs(words: Sequence[Word], breaths: bool = True) -> list[float]:
     return costs
 
 
-# ===== Cutting =====
-
-
 def text_width(text: str) -> int:
-    """Columns a text takes: accents 0, Latin/Vietnamese 1, Chinese/Japanese/Korean 2."""
     total = 0
     for ch in text:
         if unicodedata.combining(ch):
@@ -764,33 +673,28 @@ def text_width(text: str) -> int:
 
 @dataclass
 class _Unit:
-    """A piece of the text to cut, with the time it is spoken and the source words it covers."""
-
     text: str
     space: bool
     start: float
     end: float
-    cost: float  # of breaking after it
+    cost: float
     ending: str
-    src: tuple[int, int] = (0, 0)  # range in the flat list of source words
-    silence: float = CUE_PAUSE  # a pause this long after it ends the cue
-    own_times: bool = False  # from an existing subtitle file: do not stretch it on screen
-    unmarked_end: bool = False  # the sentence is over, but no full stop says so: change rows here
+    src: tuple[int, int] = (0, 0)
+    silence: float = CUE_PAUSE
+    own_times: bool = False
+    unmarked_end: bool = False
 
 
 def _row_break_cost(cost: float) -> float:
-    """A row break is less of a cut than a new cue - except in the middle of a word."""
     return 0.6 * cost + max(0.0, cost - 5.0) * 1.5
 
 
 class _Cutter:
-    """Shortest-path cut of one stretch of speech (no long silence inside)."""
-
     def __init__(
         self,
         units: list[_Unit],
         style: CutStyle,
-        second: Optional["_Ruler"] = None,  # the original words, for bilingual cues
+        second: Optional["_Ruler"] = None,
         second_costs: Sequence[float] = (),
     ) -> None:
         self.units = units
@@ -800,11 +704,10 @@ class _Cutter:
         self.ruler = _Ruler([(u.text, u.space) for u in units])
 
     def _line_cost(self, i: int, j: int) -> Optional[float]:
-        """Extra cost of showing units i..j as a cue; None when it does not fit."""
         width = self.ruler.width(i, j)
         limit = self.style.width
         if j - i == 1:
-            return 0.0  # also for one endless word (a link): nothing to break
+            return 0.0
         unmarked = sum(u.unmarked_end for u in self.units[i : j - 1])
         if width <= limit and not unmarked:
             return 0.0
@@ -830,7 +733,7 @@ class _Cutter:
         if fit is None:
             return None
         after = units[j - 1].cost
-        cost = style.cue_cost + fit + after + max(0.0, after - 5.0) * 4.0  # a word torn over two cues is the worst
+        cost = style.cue_cost + fit + after + max(0.0, after - 5.0) * 4.0
         last = j == len(units)
 
         if self.second is not None:
@@ -841,12 +744,12 @@ class _Cutter:
                     return None
                 cost += 4.0 + over * 0.3
             if b <= a:
-                cost += 6.0  # a cue without its counterpart in the other language
+                cost += 6.0
             elif not last:
                 cost += 0.6 * self.second_costs[b - 1]
 
         width = self.ruler.width(i, j)
-        full = width / style.width - 1.0  # 0 = one full row, 1 = two
+        full = width / style.width - 1.0
         cost += style.fullness * (max(0.0, full) + 3.0 * max(0.0, full - 0.5))
         if width < 14 and not (i == 0 and last):
             cost += (14 - width) * 0.25
@@ -856,27 +759,25 @@ class _Cutter:
         if not last:
             shown = max(0.05, min(units[j].start, units[j - 1].end + LINGER_SEC) - units[i].start)
             cost += max(0.0, style.calm_sec - shown) * 2.0 + max(0.0, 1.0 - shown) * 6.0
-            cost += min(4.0, max(0.0, width / shown - 25.0) * 0.1)  # too fast to read
+            cost += min(4.0, max(0.0, width / shown - 25.0) * 0.1)
 
         over = i == 0 or units[i - 1].cost == 0.0 or units[i - 1].unmarked_end
         tail_from = clause_from = i
         for k in range(i, j - 1):
             silence = units[k + 1].start - units[k].end
             if silence > 0.35:
-                early = self.ruler.width(i, k + 1) <= 6  # "hay ... cách làm": show the phrase a little early
+                early = self.ruler.width(i, k + 1) <= 6
                 cost += min(6.0, silence * (2.5 if early else 5.0))
             if units[k].ending == "end" and units[k].cost == 0.0 or units[k].unmarked_end:
                 cost += 1.8
                 if tail_from == i and not over:
-                    # "không? Bạn có thể ...": the last words of a sentence at the head of the next cue
                     cost += max(0.0, 3.5 - self.ruler.width(i, k + 1) * 0.12)
                 tail_from = k + 1
             if units[k].ending or units[k].unmarked_end:
                 clause_from = k + 1
         if clause_from > i and not units[j - 1].ending and not last:
-            # "..., nhiều cái được |": a clause has just begun and is broken off; better to stop at the comma
             cost += max(0.0, after - 0.9) * max(0.0, 1.0 - self.ruler.width(clause_from, j) / 24.0)
-            if tail_from > i:  # "... xong rồi. Tôi |": the same with a whole sentence
+            if tail_from > i:
                 cost += max(0.0, 4.5 - self.ruler.width(tail_from, j) * 0.15)
         return cost
 
@@ -889,7 +790,7 @@ class _Cutter:
     def run(self) -> list[tuple[int, int]]:
         n = len(self.units)
         if self.units[0].own_times and self._fits_whole():
-            return [(0, n)]  # somebody made this cue: leave it alone
+            return [(0, n)]
         best: list[float] = [0.0] + [float("inf")] * n
         back = [0] * (n + 1)
         room = self.style.width * self.style.lines
@@ -912,8 +813,6 @@ class _Cutter:
 
 
 class _Ruler:
-    """Width of any run of pieces in O(1)."""
-
     def __init__(self, pieces: Sequence[tuple[str, bool]]) -> None:
         self._space = [1 if space else 0 for _, space in pieces]
         self._sum = [0]
@@ -925,7 +824,6 @@ class _Ruler:
 
 
 def break_lines(text: str, width: int, lines: int = 2) -> str:
-    """Put line breaks into one cue: balanced lines, broken at natural places."""
     pieces = split_text(text)
     return _set_rows(pieces, _break_costs(pieces), width, lines)
 
@@ -933,7 +831,6 @@ def break_lines(text: str, width: int, lines: int = 2) -> str:
 def _set_rows(
     pieces: Sequence[tuple[str, bool]], costs: Sequence[float], width: int, lines: int, turns: Sequence[int] = ()
 ) -> str:
-    """The pieces as rows of text. `turns`: pieces that should begin a row (a new speaker or sentence)."""
     n = len(pieces)
     ruler = _Ruler(pieces)
 
@@ -951,7 +848,7 @@ def _set_rows(
         return rows(turns)
     if n < 2 or ruler.width(0, n) <= width:
         return rows([0, n])
-    if ruler.width(0, n) > 8 * width:  # a whole page in one cue: just fill the rows
+    if ruler.width(0, n) > 8 * width:
         cuts = [0]
         for i in range(1, n):
             if ruler.width(cuts[-1], i + 1) > width:
@@ -959,7 +856,7 @@ def _set_rows(
         return rows([*cuts, n])
     best: Optional[tuple[float, list[int]]] = None
     count = 2
-    while best is None or count <= lines:  # more rows than wanted only if the text cannot fit otherwise
+    while best is None or count <= lines:
         found = _lay_out(ruler, costs, n, count, width)
         if found is not None and (best is None or found[0] + 2.0 * count < best[0]):
             best = (found[0] + 2.0 * count, found[1])
@@ -968,9 +865,7 @@ def _set_rows(
 
 
 def _lay_out(ruler: _Ruler, costs: Sequence[float], n: int, rows: int, width: int) -> Optional[tuple[float, list[int]]]:
-    """Cheapest way to set n pieces in exactly `rows` rows: (cost, row boundaries)."""
     target = ruler.width(0, n) / rows
-    # table[j] = cheapest layout of the first j pieces in the rows so far
     table: list[Optional[tuple[float, list[int]]]] = [(0.0, [0])] + [None] * n
     for row in range(1, rows + 1):
         nxt: list[Optional[tuple[float, list[int]]]] = [None] * (n + 1)
@@ -988,18 +883,15 @@ def _lay_out(ruler: _Ruler, costs: Sequence[float], n: int, rows: int, width: in
     return table[n]
 
 
-# ===== Timing =====
-
-CHAIN_GAP = 0.9  # neighbours closer than this touch, so the subtitle does not blink
-LINGER_SEC = 0.8  # stay a moment after the last word when nothing follows
-MAX_LINGER_SEC = 1.5  # ... longer if the text needs it, but not for ever
+CHAIN_GAP = 0.9
+LINGER_SEC = 0.8
+MAX_LINGER_SEC = 1.5
 READ_CHARS_PER_SEC = 18.0
 MIN_CUE_SEC = 1.0
-BLINK_SEC = 0.7  # nobody reads a cue shorter than this
+BLINK_SEC = 0.7
 
 
 def _finish_times(cues: list[dict[str, Any]], languages: int = 1) -> list[dict[str, Any]]:
-    """Close tiny gaps and leave enough time to read, without ever running into the next cue."""
     for k, cue in enumerate(cues):
         nxt = cues[k + 1]["start"] if k + 1 < len(cues) else float("inf")
         if not cue.pop("own_times", False):
@@ -1009,7 +901,6 @@ def _finish_times(cues: list[dict[str, Any]], languages: int = 1) -> list[dict[s
                 need = max(MIN_CUE_SEC, text_width(cue["text"]) / languages / READ_CHARS_PER_SEC)
                 stay = max(cue["end"] + LINGER_SEC, cue["start"] + need)
                 cue["end"] = min(nxt - 0.08, stay, cue["end"] + MAX_LINGER_SEC)
-    # A blink nobody can read keeps the screen a moment longer, at the cost of a longer neighbour
     for k, cue in enumerate(cues):
         need = BLINK_SEC - (cue["end"] - cue["start"])
         if need > 0 and k + 1 < len(cues) and cues[k + 1]["start"] - cue["end"] < 0.01:
@@ -1029,12 +920,6 @@ def _finish_times(cues: list[dict[str, Any]], languages: int = 1) -> list[dict[s
 
 
 def _align(pieces: Sequence[tuple[str, bool]], costs: Sequence[float], words: Sequence[Word]) -> list[int]:
-    """For each boundary between target pieces: the source word that starts there.
-
-    A translation has no times of its own. Its boundaries are matched, in order, to the
-    boundaries between the spoken words at the same relative position. Breaths and punctuation
-    of the original attract the natural breaks of the translation and repel the bad ones.
-    """
     m, n = len(pieces), len(words)
     if m < 2 or n < 1:
         return []
@@ -1050,14 +935,12 @@ def _align(pieces: Sequence[tuple[str, bool]], costs: Sequence[float], words: Se
         pause = max(0.0, words[k].start - words[k - 1].end)
         attract[k] = min(1.0, pause / 0.8) * 16.0 + (6.0 if _ending(words[k - 1].text) else 3.0 if words[k].opens else 0.0)
 
-    # row[k] = cheapest way to put the boundaries so far, the latest one at source boundary k.
-    # Only the first boundary to arrive at k takes the breath that lies there.
     prev = [0.0] + [float("inf")] * n
     trail: list[list[int]] = []
     pos = 0.0
     for j in range(m - 1):
         pos += dst_len[j] * scale
-        affinity = max(-0.5, 1.0 - costs[j] / 4.0)  # full stop 1 ... middle of a word -0.5
+        affinity = max(-0.5, 1.0 - costs[j] / 4.0)
         row = [0.0] * (n + 1)
         came = [0] * (n + 1)
         low, low_k = float("inf"), 0
@@ -1081,7 +964,6 @@ def _align(pieces: Sequence[tuple[str, bool]], costs: Sequence[float], words: Se
 
 
 def _units_for(sentence: Sentence, text: str, base: int) -> list[_Unit]:
-    """Pieces of `text` (the sentence itself or its translation) with the time they are spoken."""
     words = sentence.words
     if text == sentence.text:
         pieces = [(w.text, w.space) for w in words]
@@ -1105,13 +987,12 @@ def _units_for(sentence: Sentence, text: str, base: int) -> list[_Unit]:
             )
         )
     if units[-1].ending != "end" and not sentence.ready_made:
-        units[-1].cost = 1.2  # cut by a breath or by length, not by a full stop
+        units[-1].cost = 1.2
         units[-1].unmarked_end = sentence.unmarked_end
     return units
 
 
 def _stretches(sentences: Sequence[Sentence], texts: Sequence[str]) -> tuple[list[list[_Unit]], list[Word]]:
-    """Units grouped into stretches of speech without a long silence, plus all source words."""
     flat: list[Word] = []
     groups: list[list[_Unit]] = []
     after_ready_made = True
@@ -1173,7 +1054,6 @@ def cut_translation(
     style: str = DEFAULT_CUT_STYLE,
     layout: str = "landscape",
 ) -> list[dict[str, Any]]:
-    """Cues for `texts` (one per sentence), timed by the original words. texts=None: the original."""
     lines = _clean(sentences, texts)
     if normalize_style(style) == "full":
         return _whole_sentences(sentences, lines)
@@ -1196,12 +1076,10 @@ def cut_translation(
 def cut_original(
     sentences: Sequence[Sentence], style: str = DEFAULT_CUT_STYLE, layout: str = "landscape"
 ) -> list[dict[str, Any]]:
-    """Cues for the original speech."""
     return cut_translation(sentences, None, style, layout)
 
 
 def speech_lines(sentences: Sequence[Sentence], texts: Optional[Sequence[str]] = None) -> list[dict[str, Any]]:
-    """Phrases for the dubbing voice: exact speaking times, and never two sentences in one line."""
     rules = _STYLES[("youtube", "landscape")]
     out: list[dict[str, Any]] = []
     for sentence, text in zip(sentences, _clean(sentences, texts)):
@@ -1218,7 +1096,6 @@ def cut_bilingual(
     layout: str = "landscape",
     translation_on_top: bool = True,
 ) -> list[dict[str, Any]]:
-    """Cues with the translation and the matching original words, one line each where they fit."""
     lines = _clean(sentences, texts)
     if normalize_style(style) == "full":
         cues = _whole_sentences(sentences, lines)

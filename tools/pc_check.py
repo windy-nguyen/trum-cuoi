@@ -1,9 +1,3 @@
-"""Step 4, the view "Kiểm tra máy": what is in this PC, how old and how healthy its disks are, and how fast each drive is.
-
-Everything is asked from Windows itself, without administrator rights, and nothing is changed. Only the speed test writes: one file on
-the drive, which Windows deletes by itself as soon as it is closed, also if the app is ended meanwhile.
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -50,13 +44,10 @@ def _opened(path: str, access: int = 0, how: int = 3, flags: int = 0, share: int
 
 
 def _ask(handle: Any, code: int, question: bytes = b"", room: int = 4096) -> bytes:
-    """The answer of a device, b"" if it does not know this question."""
     answer, length = ctypes.create_string_buffer(room), wintypes.DWORD()
     done = _kernel32.DeviceIoControl(handle, code, question, len(question), answer, room, ctypes.byref(length), None)
     return answer.raw[: length.value] if done else b""
 
-
-# ===== Into which slot something is plugged =====
 
 _setup, _config = ctypes.WinDLL("setupapi", use_last_error=True), ctypes.WinDLL("cfgmgr32")
 _setup.SetupDiGetClassDevsW.restype = ctypes.c_void_p
@@ -65,7 +56,7 @@ _setup.SetupDiGetDeviceInterfaceDetailW.argtypes = [ctypes.c_void_p, ctypes.c_vo
 _setup.SetupDiDestroyDeviceInfoList.argtypes = [ctypes.c_void_p]
 
 
-class _Device(ctypes.Structure):  # SP_DEVINFO_DATA and SP_DEVICE_INTERFACE_DATA have the same shape
+class _Device(ctypes.Structure):
     _fields_ = [("cb", wintypes.DWORD), ("kind", ctypes.c_ubyte * 16), ("node", wintypes.DWORD), ("rest", ctypes.c_void_p)]
 
 
@@ -74,7 +65,6 @@ _DEVICE, _PCI = "a45c254e-df1c-4efd-8020-67d146a850e0", "3ab22e31-8264-4b4e-9af5
 
 
 def _plugged(kind: str) -> Iterator[tuple[int, str]]:
-    """(node in the tree of devices, path to open it) of everything of this kind."""
     guid = uuid.UUID(kind).bytes_le
     devices = _setup.SetupDiGetClassDevsW(guid, None, None, 0x12)
     try:
@@ -104,8 +94,7 @@ def _above(node: int) -> Iterator[int]:
 
 
 def _pci_slot(node: int, what: str) -> str:
-    """'Khe M.2 nối thẳng CPU · PCIe 4.0 ×4' for a device on PCI Express."""
-    chain = []  # (node, bus, device, function), from the device itself up to the processor
+    chain = []
     for one in (node, *_above(node)):
         bus, address = _property(one, _DEVICE, 23), _property(one, _DEVICE, 30)
         if bus is None or address is None:
@@ -113,7 +102,6 @@ def _pci_slot(node: int, what: str) -> str:
         chain.append((one, bus, address >> 16, address & 0xFFFF))
     if not chain:
         return what
-    # Some mainboards say how their slots are called. Many only repeat the names of a sample board (J6B2): those help nobody
     names = {(r[15], r[16] >> 3, r[16] & 7): text(4) for r, text in _firmware().get(9, []) if len(r) >= 17 and re.match(r"(?i)(m\.?2|pci|ssd|nvme)", text(4))}
     name = next((names[place[1:]] for place in chain if place[1:] in names), "")
     bridges = [place for place in chain[1:] if place[1:] != (0, 0, 0)]
@@ -123,9 +111,9 @@ def _pci_slot(node: int, what: str) -> str:
         maker = str(_value(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "VendorIdentifier") or "")
         if maker == "GenuineIntel" and bus == 0:
             way = "nối thẳng CPU" if device in (1, 6) else "qua chipset" if device >= 26 else ""
-        elif maker == "AuthenticAMD":  # the chipset stands in between as a row of bridges
+        elif maker == "AuthenticAMD":
             way = "nối thẳng CPU" if len(bridges) == 1 else "qua chipset"
-    speed, lanes = _property(node, _PCI, 11), _property(node, _PCI, 10)  # the present speed says little: a resting card slows down
+    speed, lanes = _property(node, _PCI, 11), _property(node, _PCI, 10)
     now = _property(node, _PCI, 9)
     if speed and now and what == "Khe M.2":
         speed = now
@@ -133,7 +121,6 @@ def _pci_slot(node: int, what: str) -> str:
 
 
 def _disk_slots() -> dict[int, str]:
-    """Number of the disk -> where it is plugged in."""
     out: dict[int, str] = {}
     for node, path in _plugged(_DISKS):
         with contextlib.suppress(OSError), _opened(path) as handle:
@@ -150,9 +137,7 @@ def _disk_slots() -> dict[int, str]:
     return out
 
 
-# ===== Disks =====
-
-_PROPERTY = 0x2D1400  # IOCTL_STORAGE_QUERY_PROPERTY
+_PROPERTY = 0x2D1400
 _BUS = {1: "SCSI", 3: "ATA", 7: "USB", 8: "RAID", 10: "SAS", 11: "SATA", 12: "Thẻ SD", 13: "Thẻ MMC", 14: "Ổ ảo", 15: "Ổ ảo", 16: "Storage Spaces", 17: "NVMe", 19: "UFS"}
 
 
@@ -175,8 +160,7 @@ def _nvme(handle: Any) -> dict[str, Any]:
 
 
 def _smart(handle: Any, spins: bool, name: str) -> dict[str, Any]:
-    """The table that SATA disks keep about themselves: number, value (100 = as new) and a count for each entry."""
-    said = _ask(handle, 0x2D1100, room=516)  # IOCTL_STORAGE_PREDICT_FAILURE
+    said = _ask(handle, 0x2D1100, room=516)
     rows = {said[at]: (said[at + 3], int.from_bytes(said[at + 5 : at + 11], "little")) for at in range(6, 6 + 30 * 12, 12) if len(said) >= 516 and said[at]}
     if not rows:
         return {}
@@ -185,15 +169,14 @@ def _smart(handle: Any, spins: bool, name: str) -> dict[str, Any]:
         "hours": count(9), "starts": count(12), "cut": count(192) if spins else count(174), "heat": (count(194, 190) or 0) & 0xFF or None,
         "lost": count(5) or 0, "weak": max(count(197) or 0, count(198) or 0), "errors": count(187) or 0, "alarm": any(said[:4]),
     }
-    if not spins:  # how much life a SATA SSD has left stands under another number with every maker
+    if not spins:
         out["left"] = next((rows[n][0] for n in (231, 202, 177, 233, 169, 173) if n in rows and rows[n][0] <= 100), None)
-    if 241 in rows and name.upper().startswith(("SAMSUNG", "ST", "WDC", "WD ")):  # the others count in units of their own
+    if 241 in rows and name.upper().startswith(("SAMSUNG", "ST", "WDC", "WD ")):
         out["written"] = (rows[241][1]) * 512
     return out
 
 
 def _verdict(disk: dict[str, Any]) -> tuple[str, str]:
-    """('ok' | 'warn' | 'bad' | '', what the user should know)."""
     if "hours" not in disk:
         return "", "Ổ này không cho đọc số liệu sức khỏe."
     copy = "Chép dữ liệu quan trọng sang ổ khác ngay."
@@ -214,11 +197,10 @@ def _verdict(disk: dict[str, Any]) -> tuple[str, str]:
     return "ok", ""
 
 
-_HDD_LASTS = 5 * 8760  # hours: a usual figure for hard disks, which unlike SSDs do not count how worn they are
+_HDD_LASTS = 5 * 8760
 
 
 def _remains(disk: dict[str, Any]) -> Optional[float]:
-    """How many more hours the disk can be expected to run, if it goes on being used as up to now. None: it cannot be said."""
     hours, left = disk.get("hours"), disk.get("left")
     if hours is None or disk["state"] == "bad":
         return None
@@ -263,17 +245,16 @@ def _disk(number: int) -> Optional[dict[str, Any]]:
 
 
 def _volumes() -> list[dict[str, Any]]:
-    """Every drive letter, also of sticks and of drives on the network."""
     found, letters = [], _kernel32.GetLogicalDrives()
     for i in range(26):
         root = f"{chr(65 + i)}:\\"
         kind = _kernel32.GetDriveTypeW(root) if letters >> i & 1 else 0
-        if kind not in (2, 3, 4, 6):  # stick, disk, network, RAM
+        if kind not in (2, 3, 4, 6):
             continue
         label, system = ctypes.create_unicode_buffer(261), ctypes.create_unicode_buffer(261)
         free, total = ctypes.c_uint64(), ctypes.c_uint64()
         if not _kernel32.GetDiskFreeSpaceExW(root, None, ctypes.byref(total), ctypes.byref(free)):
-            continue  # a card reader without a card, a drive on the network that is away
+            continue
         _kernel32.GetVolumeInformationW(root, label, 261, None, None, None, system, 261)
         disks: list[int] = []
         if kind != 4:
@@ -285,7 +266,6 @@ def _volumes() -> list[dict[str, Any]]:
 
 
 def look_at_disks() -> dict[str, Any]:
-    """The disks with the drives on them, and the drives that lie on none of them (network, virtual)."""
     disks = [disk for number in range(32) if (disk := _disk(number))]
     volumes, slots = _volumes(), _disk_slots()
     for disk in disks:
@@ -295,20 +275,17 @@ def look_at_disks() -> dict[str, Any]:
     return {"disks": disks, "others": [v for v in volumes if not known & set(v["disks"])]}
 
 
-# ===== How fast a drive is =====
-
-_TEST, _BLOCK, _SECONDS = 1024 * MB, 8 * MB, 4.0  # at most so much, in pieces of this size, for at most so long each way
+_TEST, _BLOCK, _SECONDS = 1024 * MB, 8 * MB, 4.0
 
 
 def measure(root: str, stopped: Callable[[], bool], tell: Callable[[str, float], None]) -> dict[str, float]:
-    """Write a file, read it back, then read small pieces here and there: MB a second each. The memory of Windows is passed by."""
     folder = tempfile.gettempdir() if Path(tempfile.gettempdir()).drive.upper() == root[:2].upper() else root
     free = ctypes.c_uint64()
     _kernel32.GetDiskFreeSpaceExW(root, ctypes.byref(free), None, None)
     size = min(_TEST, (free.value - 512 * MB) // _BLOCK * _BLOCK) if free.value > 512 * MB else 0
     if size < 64 * MB:
         raise RuntimeError("ổ gần đầy, cần trống ít nhất 600 MB để đo")
-    memory = _kernel32.VirtualAlloc(None, _BLOCK, 0x3000, 4)  # such reads and writes need memory that begins at a page
+    memory = _kernel32.VirtualAlloc(None, _BLOCK, 0x3000, 4)
     if not memory:
         raise RuntimeError("máy đang thiếu RAM")
     count = wintypes.DWORD()
@@ -329,11 +306,11 @@ def measure(root: str, stopped: Callable[[], bool], tell: Callable[[str, float],
         return done, done / MB / max(1e-6, time.perf_counter() - begun)
 
     try:
-        ctypes.memmove(memory, os.urandom(_BLOCK), _BLOCK)  # some disks squeeze zeros together and would look too fast
+        ctypes.memmove(memory, os.urandom(_BLOCK), _BLOCK)
         name = os.path.join(folder, f"TrumCuoi_do_{os.getpid()}.tmp")
-        with _opened(name, 0xC0000000, 1, 0x20000000 | 0x80000000 | 0x04000000, 7) as handle:  # past the memory of Windows, really written, gone when closed
+        with _opened(name, 0xC0000000, 1, 0x20000000 | 0x80000000 | 0x04000000, 7) as handle:
             _kernel32.SetFilePointerEx(handle, size, None, 0)
-            _kernel32.SetEndOfFile(wintypes.HANDLE(handle))  # the room is set aside before the clock runs
+            _kernel32.SetEndOfFile(wintypes.HANDLE(handle))
             written, write = run(_kernel32.WriteFile, handle, _BLOCK, iter(range(0, size, _BLOCK)), "ghi", _SECONDS)
             _, read = run(_kernel32.ReadFile, handle, _BLOCK, iter(range(0, written, _BLOCK)), "đọc", _SECONDS)
             spots = (int.from_bytes(os.urandom(6), "little") % (written // 4096) * 4096 for _ in range(1 << 30))
@@ -346,9 +323,6 @@ def measure(root: str, stopped: Callable[[], bool], tell: Callable[[str, float],
         raise RuntimeError({5: "Windows không cho ghi vào ổ này", 19: "ổ đang khóa ghi", 112: "ổ đã đầy", 21: "ổ không trả lời"}.get(code, f"ổ báo lỗi {code}")) from exc
     finally:
         _kernel32.VirtualFree(memory, 0, 0x8000)
-
-
-# ===== The rest of the PC =====
 
 
 def _value(path: str, name: str, hive: int = winreg.HKEY_LOCAL_MACHINE) -> Any:
@@ -368,8 +342,7 @@ def _subkeys(path: str) -> list[str]:
 
 
 def _firmware() -> dict[int, list[tuple[bytes, Callable[[int], str]]]]:
-    """What the mainboard says about itself (SMBIOS): kind -> [(record, text of the field at this place)]."""
-    provider = 0x52534D42  # "RSMB"
+    provider = 0x52534D42
     size = _kernel32.GetSystemFirmwareTable(provider, 0, None, 0)
     box = ctypes.create_string_buffer(size or 1)
     _kernel32.GetSystemFirmwareTable(provider, 0, box, size)
@@ -396,7 +369,6 @@ _MEMORY = {0x18: "DDR3", 0x1A: "DDR4", 0x1B: "LPDDR", 0x1C: "LPDDR2", 0x1D: "LPD
 
 
 def _sticks(records: list[tuple[bytes, Callable[[int], str]]]) -> tuple[list[dict[str, Any]], list[str]]:
-    """The memory sticks, and the names of the empty slots."""
     sticks, empty = [], []
     for record, text in records:
         number = lambda at, size=2: int.from_bytes(record[at : at + size], "little") if at + size <= len(record) else 0
@@ -412,7 +384,6 @@ def _sticks(records: list[tuple[bytes, Callable[[int], str]]]) -> tuple[list[dic
 
 
 def _date(text: str) -> str:
-    """'06/25/2025' (as mainboards write it) or '6-25-2025' (as drivers do) -> '25/06/2025'"""
     with contextlib.suppress(ValueError):
         month, day, year = (int(part) for part in text.replace("-", "/").split("/"))
         return f"{day:02}/{month:02}/{year}"
@@ -442,7 +413,7 @@ def _screens_and_cards() -> tuple[list[str], list[str]]:
     for card in _displays(None):
         if card.text and card.text not in cards and card.id.upper().startswith("PCI\\"):
             cards.append(card.text)
-        if not card.flags & 1:  # no part of the desktop
+        if not card.flags & 1:
             continue
         mode = _Mode(size=ctypes.sizeof(_Mode))
         if not _user32.EnumDisplaySettingsW(card.name, -1, ctypes.byref(mode)):
@@ -453,7 +424,7 @@ def _screens_and_cards() -> tuple[list[str], list[str]]:
         driver = screen.id.split("\\", 2)[2] if kind else ""
         base = rf"SYSTEM\CurrentControlSet\Enum\DISPLAY\{kind}"
         for one in _subkeys(base) if kind else []:
-            card_of = _value(rf"{base}\{one}\Device Parameters", "EDID")  # the screen's own description
+            card_of = _value(rf"{base}\{one}\Device Parameters", "EDID")
             if card_of and len(card_of) >= 128 and _value(rf"{base}\{one}", "Driver") == driver:
                 inches = (card_of[21] ** 2 + card_of[22] ** 2) ** 0.5 / 2.54
                 name = next((card_of[at + 5 : at + 18].split(b"\n")[0].decode("ascii", "replace").strip() for at in range(54, 126, 18) if card_of[at : at + 4] == b"\0\0\0\xfc"), "")
@@ -471,7 +442,7 @@ def _cards(names: list[str]) -> list[str]:
             if one.isdigit() and _value(path, "DriverDesc") == name:
                 memory = _value(path, "HardwareInformation.qwMemorySize") or 0
                 version = str(_value(path, "DriverVersion") or "")
-                if "nvidia" in name.lower():  # its own number is in the last five digits: 32.0.16.2147 -> 621.47
+                if "nvidia" in name.lower():
                     digits = version.replace(".", "")[-5:]
                     version = f"{digits[:3]}.{digits[3:]}"
                 room = f"{memory / 1024**3:.0f} GB" if isinstance(memory, int) and memory >= 1 << 29 else ""
@@ -496,13 +467,13 @@ _Adapter._fields_ = [
 
 def _networks() -> list[str]:
     base = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}"
-    real = {_value(rf"{base}\{one}", "NetCfgInstanceId") for one in _subkeys(base) if one.isdigit() and (_value(rf"{base}\{one}", "Characteristics") or 0) & 4}  # a device, not a program
+    real = {_value(rf"{base}\{one}", "NetCfgInstanceId") for one in _subkeys(base) if one.isdigit() and (_value(rf"{base}\{one}", "Characteristics") or 0) & 4}
     size = wintypes.ULONG(64 << 10)
     ask = ctypes.WinDLL("iphlpapi").GetAdaptersAddresses
     for _ in range(3):
         box = ctypes.create_string_buffer(size.value)
         code = ask(0, 0xE, None, box, ctypes.byref(size))
-        if code != 111:  # 111: more room is needed
+        if code != 111:
             break
     out, one = [], ctypes.cast(box, ctypes.POINTER(_Adapter)) if code == 0 else None
     while one:
@@ -531,7 +502,6 @@ def _span(seconds: float) -> str:
 
 
 def look_at_machine() -> list[dict[str, Any]]:
-    """[{name, lines}] for the page: every part of the PC with what is worth knowing about it."""
     table = _firmware()
     first = lambda kind: (table.get(kind) or [(b"", lambda _: "")])[0]
     number = lambda record, at, size=2: int.from_bytes(record[at : at + size], "little") if at + size <= len(record) else 0
@@ -555,7 +525,7 @@ def look_at_machine() -> list[dict[str, Any]]:
     laptop = (first(3)[0][5:6] or b"\0")[0] & 0x7F in (8, 9, 10, 14, 30, 31, 32)
     _, board = first(2)
     mainboard = " ".join(filter(None, [board(4), board(5)]))
-    if made(5) not in mainboard:  # a PC that was put together has no name of its own
+    if made(5) not in mainboard:
         part("Laptop" if laptop else "Máy", f"{made(4)} {made(5)}".strip())
 
     chip, chip_text = first(4)

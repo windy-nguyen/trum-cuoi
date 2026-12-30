@@ -1,22 +1,18 @@
-/* Step 4, the view "Kiểm tra máy": the disks with their age, health and speed, and what else is in this PC (tools/pc_check.py) */
-
 const pc = (moreSteps[4] = {
   page: "step4_sys_driver",
   options: {},
   kept: {},
-  machine: null, // [{name, lines}]; null = not looked yet
-  disks: [], // with their drives
-  others: [], // drives on no disk of this PC: network, virtual
-  speeds: {}, // drive -> {read, write, small} in MB a second, {state} while it is measured, {error}
+  machine: null,
+  disks: [],
+  others: [],
+  speeds: {},
 });
 
 const dots = (n, digits = 0) => n.toLocaleString("vi-VN", { maximumFractionDigits: digits });
-// Makers count in thousands: a disk of 1 TB is called so here, too
 const madeSize = (bytes) => (bytes >= 1e12 ? `${dots(bytes / 1e12, 1)} TB` : `${dots(bytes / 1e9)} GB`);
 const lived = (hours) => (hours >= 8760 ? `${dots(hours / 8760, 1)} năm` : hours >= 730 ? `${dots(hours / 730)} tháng` : `${dots(hours / 24)} ngày`);
 const diskKind = (d) => [d.spins ? "HDD" : d.bus === "USB" ? "Ổ cắm ngoài" : "SSD", d.bus === "USB" ? "" : d.bus, madeSize(d.size), d.turns ? `${dots(d.turns)} vòng/phút` : ""].filter(Boolean).join(" · ");
 
-// [label, value, explanation]
 function diskFacts(d) {
   return [
     d.hours != null && [`Đã chạy ${dots(d.hours)} giờ`, d.hours < 48 ? "mới" : lived(d.hours), `Tổng thời gian có điện, cộng dồn từ lúc ổ còn mới. Đây không phải ngày mua. Đã bật ${dots(d.starts || 0)} lần.`],
@@ -85,11 +81,10 @@ pc.heard = ({ root, speed }) => {
   pc.render();
 };
 pc.ended = () => {
-  Object.keys(pc.speeds).forEach((root) => pc.speeds[root].state && delete pc.speeds[root]); // stopped in the middle
-  pc.look(); // the disks are warmer now
+  Object.keys(pc.speeds).forEach((root) => pc.speeds[root].state && delete pc.speeds[root]);
+  pc.look();
 };
 
-// Everything as plain text, to be sent to somebody who helps
 function pcText() {
   const drive = (v) => {
     const s = pc.speeds[v.root];

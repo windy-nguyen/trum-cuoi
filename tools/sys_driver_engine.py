@@ -1,8 +1,3 @@
-"""Step 4: what is in this PC, backup and restore of its drivers (pnputil), and the installer of programs (winget).
-
-Uses ONLY official Microsoft/vendor mechanisms — never downloads untrusted 3rd-party driver packs.
-"""
-
 from __future__ import annotations
 
 import json
@@ -130,7 +125,6 @@ def _run_ps_json(script: str, timeout: int = 25) -> Any:
 
 
 def scan_system_hardware() -> dict[str, Any]:
-    """Scan OS, CPU, RAM, Mainboard, GPUs, Network, Audio & missing/broken driver devices."""
     ps_script = r"""
 $os = Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture
 $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1 Name, NumberOfCores, NumberOfLogicalProcessors
@@ -230,9 +224,9 @@ $driverCount = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.InfNa
     }
 
 
-PATIENCE = 3 * 3600  # seconds: a backup can hold 20 GB of graphics drivers, and a slow USB stick takes 10 MB of them a second
-WANTS_RESTART = (3010, 1641)  # pnputil: done, but the PC has to restart
-NOTHING_NEWER = 259  # pnputil: no device needs this package, or it runs one that is as new
+PATIENCE = 3 * 3600
+WANTS_RESTART = (3010, 1641)
+NOTHING_NEWER = 259
 _DISK = {39: "Ổ đĩa đã đầy.", 112: "Ổ đĩa đã đầy.", 5: "Windows không cho ghi vào thư mục đó.", 19: "Ổ đĩa đang bị khóa ghi.", 3: "Không thấy thư mục đó nữa."}
 
 
@@ -247,24 +241,20 @@ def _why_not(out: ElevatedResult, what: str) -> dict[str, Any]:
 
 
 def _for_task(folder: Path) -> str:
-    """The folder's name for the task with administrator rights: that one sees no mapped drive letter, and a backslash right
-    before the closing quote would swallow it."""
     name = os.path.realpath(folder)
     return name + "." if name.endswith("\\") and " " in name else name
 
 
 def _worth_reading(output: str) -> list[str]:
-    """What went well is the same line for every package, so that one is counted; the log gets the rest: faults and totals."""
     lines = [line.strip() for line in output.splitlines() if line.strip()]
     usual, times = Counter(lines).most_common(1)[0] if lines else ("", 0)
     if times < 3:
         return lines[-25:]
-    rest = [line for line, after in zip(lines, [*lines[1:], ""]) if usual not in (line, after)]  # a package's name stands before its line
+    rest = [line for line, after in zip(lines, [*lines[1:], ""]) if usual not in (line, after)]
     return [f"{times} × {usual}", *rest[-40:]]
 
 
 def backup_all_drivers(dest_dir: str | Path, log_cb: Optional[Callable[[str], None]] = None) -> dict[str, Any]:
-    """Export all installed 3rd-party Windows drivers cleanly using Microsoft pnputil."""
     dest = Path(dest_dir)
     dest.mkdir(parents=True, exist_ok=True)
     if log_cb:
@@ -273,10 +263,9 @@ def backup_all_drivers(dest_dir: str | Path, log_cb: Optional[Callable[[str], No
     out = run_elevated(f"& pnputil.exe /export-driver * {ps_quote(_for_task(dest))}\n$script:TaskCode = $LASTEXITCODE", timeout=PATIENCE)
     for line in _worth_reading(out.output) if log_cb else []:
         log_cb(f"  {line}")
-    # The folder may hold an older backup, so its files prove nothing. pnputil ends with two numbers: all packages, and those written
     counts = [int(number) for number in re.findall(r"^[^\d\n]+[ \t:：](\d+)[ \t]*$", out.output, re.MULTILINE)[-2:]]
     total, done = counts if len(counts) == 2 else (0, 0)
-    if out.ok and not total:  # a Windows that ends its report in another way
+    if out.ok and not total:
         total = done = len(list(dest.rglob("*.inf")))
     if out.refused or out.timed_out or not done:
         return _why_not(out, "Không sao lưu được driver")
@@ -296,11 +285,9 @@ def restore_drivers_from_folder(
     progress: Optional[Callable[[int, int], None]] = None,
     stop: Optional[threading.Event] = None,
 ) -> dict[str, Any]:
-    """Install backed-up .inf drivers with Microsoft's pnputil, one after the other: so it is known what became of each."""
     src = Path(src_dir)
     if not src.exists():
         return {"ok": False, "error": "Thư mục chứa driver không tồn tại."}
-    # Only what a backup looks like (nv_dispi.inf_amd64_0123456789abcdef\\nv_dispi.inf): any other .inf in that folder was never installed here
     src = Path(_for_task(src))
     inf_files = [inf for inf in sorted(src.rglob("*.inf")) if inf.is_file() and re.fullmatch(r".+\.inf_\w+_[0-9a-f]{16}", inf.parent.name, re.IGNORECASE)]
     if not inf_files:
@@ -335,7 +322,7 @@ def restore_drivers_from_folder(
     out = run_elevated(body, timeout=PATIENCE, stop=stop, on_line=heard)
     if stop is not None and stop.is_set() and not codes:
         return {"ok": False, "error": "Đã dừng."}
-    if log_cb and not codes and not said and out.output:  # it did not even begin: here is why
+    if log_cb and not codes and not said and out.output:
         log_cb(f"  {out.output}")
     kept = codes.count(NOTHING_NEWER)
     gone_in = sum(code in (0, *WANTS_RESTART) for code in codes)
@@ -345,7 +332,7 @@ def restore_drivers_from_folder(
     text = f"Đã cài lại {gone_in} gói driver."
     if kept and gone_in:
         text += f" {kept} gói còn lại giữ nguyên vì máy đang có bản bằng hoặc mới hơn, hoặc không dùng tới."
-    elif kept:  # who wants the older driver back is not helped by this
+    elif kept:
         text = "Driver đang dùng đều bằng hoặc mới hơn bản sao lưu nên Windows giữ nguyên. Muốn về bản cũ thì bấm Quay lại driver cũ."
     if turned_down:
         text += f" {turned_down} gói Windows không nhận, xem Nhật ký."
@@ -366,7 +353,6 @@ def open_external_url(url: str) -> bool:
 
 
 def _installed_programs(winget_path: str) -> str:
-    """What 'winget list' prints, in small letters. "" if it gives no answer, also not at the second try."""
     for attempt in (1, 2):
         try:
             res = subprocess.run(
@@ -383,7 +369,6 @@ def _installed_programs(winget_path: str) -> str:
 
 
 def get_winget_catalog_with_status(env: EnvInfo) -> list[dict[str, Any]]:
-    """Return curated winget package list annotated with whether each app is already installed. Empty if winget does not say."""
     installed_blob = _installed_programs(env.winget_path) if env.winget_path else ""
     if not installed_blob:
         return []
@@ -392,7 +377,6 @@ def get_winget_catalog_with_status(env: EnvInfo) -> list[dict[str, Any]]:
     for pkg in CURATED_WINGET_APPS:
         item = dict(pkg)
         pid_low = pkg["id"].lower()
-        # Check exact winget ID or fallback exe detection for ffmpeg
         inst = pid_low in installed_blob
         if not inst and pkg["id"] == "Gyan.FFmpeg" and env.has_ffmpeg:
             inst = True

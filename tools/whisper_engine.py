@@ -1,5 +1,3 @@
-"""Step 5 Engine: Offline AI Speech-to-Text & Subtitle Generator (Whisper GPU/CPU)."""
-
 from __future__ import annotations
 
 import json
@@ -62,8 +60,6 @@ def _locate_worker_script() -> Path:
 
 
 class WhisperRunner:
-    """Streams real-time transcription segments from system Python faster-whisper."""
-
     def __init__(self, env: EnvInfo) -> None:
         self.env = env
         self._lock = threading.Lock()
@@ -139,7 +135,7 @@ class WhisperRunner:
                 meta_info = ev
             elif etype == "segment":
                 if ev.get("index") == 1:
-                    segments.clear()  # the graphics card gave up half way: the worker starts over on the CPU
+                    segments.clear()
                 segments.append(ev)
             elif etype == "error":
                 err_msg = str(ev.get("error") or "Lỗi Whisper")
@@ -175,7 +171,6 @@ def embed_srt_into_video(
     env: EnvInfo,
     on_proc: Optional[Callable[[Optional[subprocess.Popen]], None]] = None,
 ) -> Path:
-    """Add an .srt to an MP4 as a subtitle track the player can switch on and off."""
     if not env.ffmpeg_path:
         raise RuntimeError(NO_FFMPEG)
     dest = Path(dest_path)

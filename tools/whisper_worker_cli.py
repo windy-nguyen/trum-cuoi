@@ -1,9 +1,3 @@
-"""Standalone subprocess CLI worker for faster-whisper (runs under system Python with GPU CUDA).
-
-Auto-registers pip-installed nvidia/cublas/bin & nvidia/cudnn/bin DLL directories on Windows
-so RTX CUDA acceleration works cleanly out of the box, with automatic CPU fallback.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -20,7 +14,6 @@ def emit(obj: dict) -> None:
 
 
 def _register_nvidia_cuda_dlls() -> None:
-    """Register pip-installed NVIDIA cuBLAS / cuDNN / cuNVRT bin folders on Windows."""
     if os.name != "nt":
         return
     roots: list[Path] = []
@@ -48,7 +41,6 @@ def _register_nvidia_cuda_dlls() -> None:
 
 
 def _has_cublas() -> bool:
-    """NVIDIA's own library, without which a card cannot be used. It is not part of every Python."""
     return any(next(Path(folder).glob("cublas64_*.dll"), None) for folder in os.environ.get("PATH", "").split(";") if folder)
 
 
@@ -59,17 +51,12 @@ def _segment_event(index: int, seg, offset: float) -> dict:
         "start": round(float(seg.start) + offset, 3),
         "end": round(float(seg.end) + offset, 3),
         "text": (seg.text or "").strip(),
-        # [start, end, text]; the text keeps Whisper's leading space, which marks a new word
         "words": [[round(float(w.start) + offset, 3), round(float(w.end) + offset, 3), w.word] for w in (seg.words or [])],
     }
 
 
 def _sound_starts_at(src: Path) -> float:
-    """Seconds from the start of the clip to its first sound. Whisper counts from the first sound.
-
-    Raises ValueError with a sentence for the user when there is nothing to listen to.
-    """
-    import av  # comes with faster-whisper
+    import av
 
     try:
         clip = av.open(str(src), metadata_errors="ignore")
@@ -84,7 +71,6 @@ def _sound_starts_at(src: Path) -> float:
 
 
 def _hear(src: Path):
-    """The sound as Whisper wants it. A damaged piece is left out and the rest still counts; faster-whisper's own reader ends there."""
     import av
     import numpy as np
 
@@ -124,10 +110,9 @@ def _transcribe_with_device(
         task=task,
         vad_filter=True,
         beam_size=5,
-        word_timestamps=True,  # lets the subtitle cutter time short cues to the exact word
+        word_timestamps=True,
     )
 
-    # Pull first segment before emitting info so any lazy cuBLAS/cuDNN init error triggers clean CPU fallback
     seg_iter = iter(segments)
     first_seg = next(seg_iter, None)
 
@@ -169,7 +154,7 @@ def main() -> int:
 
     try:
         import ctranslate2
-        import faster_whisper  # noqa: F401
+        import faster_whisper
     except Exception as exc:
         emit({"event": "error", "error": f"Máy chưa có bộ nghe faster-whisper: {exc}"})
         return 2

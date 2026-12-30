@@ -1,5 +1,3 @@
-"""Step 1: the list of downloads on the disk, so that it is still there the next time the app opens."""
-
 from __future__ import annotations
 
 import json
@@ -10,10 +8,9 @@ from pathlib import Path
 
 from tools.youtube_engine import DownloadOptions, QueueItem
 
-_KEEP = 200  # cards; beyond that the oldest finished ones leave the list (never the disk)
-# What a page reader found is good for a few hours only, and the numbers of a running download mean nothing later
+_KEEP = 200
 _NOT_KEPT = {"options", "progress", "speed", "eta", "source_url", "page_info"}
-_OUR_FILE = re.compile(r"(.+) \[[^\[\]]+\]\.(mp4|mkv|webm|mp3|m4a)", re.IGNORECASE)  # "Title [id].mp4"
+_OUR_FILE = re.compile(r"(.+) \[[^\[\]]+\]\.(mp4|mkv|webm|mp3|m4a)", re.IGNORECASE)
 
 
 def save_list(path: Path, items: list[QueueItem], last_file: str) -> None:
@@ -25,7 +22,7 @@ def save_list(path: Path, items: list[QueueItem], last_file: str) -> None:
             continue
         card = {f.name: getattr(item, f.name) for f in fields(item) if f.name not in _NOT_KEPT}
         if item.source_url and item.status != "done":
-            card["title"] = ""  # without a title "Thử lại" reads the page again
+            card["title"] = ""
         kept.append({**card, "options": asdict(item.options)})
     part = path.with_name(path.name + ".tmp")
     part.write_text(json.dumps({"last_file": last_file, "items": kept[::-1]}, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -33,7 +30,6 @@ def save_list(path: Path, items: list[QueueItem], last_file: str) -> None:
 
 
 def load_list(path: Path, folder: Path) -> tuple[list[QueueItem], str]:
-    """The cards of the last time and the file that came in last. Without a list yet: the clips that lie in `folder`."""
     if not path.exists():
         return _clips_in(folder)
     try:
@@ -51,9 +47,9 @@ def load_list(path: Path, folder: Path) -> tuple[list[QueueItem], str]:
                 **{k: v for k, v in row.items() if k in known},
             )
         except (KeyError, TypeError, AttributeError):
-            continue  # one damaged card does not take the others with it
+            continue
         if item.status not in ("done", "error"):
-            item.status = "cancelled"  # the app was closed before it was finished: nothing starts by itself
+            item.status = "cancelled"
         items.append(item)
     return items, last_file
 

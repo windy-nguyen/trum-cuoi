@@ -1,5 +1,3 @@
-"""Step 7 Engine: Offline Image Background Removal (AI ONNX + Instant Color Flood) & Batch Resize/Compress."""
-
 from __future__ import annotations
 
 import base64
@@ -46,29 +44,25 @@ def remove_bg_uniform_color(
     tolerance: int = 26,
     feather: float = 1.2,
 ) -> Path:
-    """Fast edge-connected background removal for solid/studio/white/black/green-screen backgrounds."""
     with Image.open(src_path) as raw:
         im = ImageOps.exif_transpose(raw).convert("RGBA")
         arr = np.asarray(im, dtype=np.float32)
         h, w, _ = arr.shape
         rgb = arr[..., :3]
 
-        # Sample average color from the 4 border corners (8x8 patches)
         corners = [
             rgb[:8, :8].reshape(-1, 3),
             rgb[:8, max(0, w - 8) :].reshape(-1, 3),
             rgb[max(0, h - 8) :, :8].reshape(-1, 3),
             rgb[max(0, h - 8) :, max(0, w - 8) :].reshape(-1, 3),
         ]
-        # Pick the median corner color so an object touching 1 corner doesn't skew background estimate
         medians = np.array([np.median(c, axis=0) for c in corners])
         bg_color = np.median(medians, axis=0)
 
         dist = np.sqrt(np.sum((rgb - bg_color) ** 2, axis=-1))
-        tol = max(4.0, float(tolerance)) * 1.732  # scale 0..100 into RGB Euclidean space
+        tol = max(4.0, float(tolerance)) * 1.732
         candidate = dist <= tol
 
-        # Edge-connected flood fill so interior pixels matching BG color stay preserved!
         visited = np.zeros((h, w), dtype=bool)
         q: deque[tuple[int, int]] = deque()
         for x in range(w):
@@ -102,7 +96,6 @@ def remove_bg_uniform_color(
                 q.append((cy, cx + 1))
 
         fg_alpha = (~visited).astype(np.float32)
-        # Soft ramp along the edge only: eyes or teeth in the colour of the background stay whole
         near = np.asarray(Image.fromarray(visited).convert("L").filter(ImageFilter.MaxFilter(5))) > 0
         soft_band = (~visited) & near & (dist <= tol * 1.45)
         if soft_band.any():
@@ -115,7 +108,7 @@ def remove_bg_uniform_color(
             alpha_img = alpha_img.filter(ImageFilter.GaussianBlur(radius=float(feather)))
 
         out = im.copy()
-        out.putalpha(ImageChops.multiply(alpha_img, im.getchannel("A")))  # what was see-through before stays so
+        out.putalpha(ImageChops.multiply(alpha_img, im.getchannel("A")))
         dest = Path(dest_path)
         dest.parent.mkdir(parents=True, exist_ok=True)
         out.save(dest, format="PNG", optimize=True)
@@ -137,7 +130,6 @@ def remove_bg_ai_onnx(
     feather: float = 0.6,
     on_status: Optional[Callable[[str], None]] = None,
 ) -> Path:
-    """Run AI Silueta ONNX background removal via a Python outside the EXE (zero EXE bloat)."""
     if not env.has_onnxruntime:
         raise RuntimeError(f"{NO_CUTTER} Hoặc dùng Nền một màu.")
     script = _locate_onnx_rembg_script()
@@ -179,7 +171,7 @@ def remove_bg_ai_onnx(
 def remove_bg_preview_or_save(
     src_path: str | Path,
     env: EnvInfo,
-    mode: str = "ai",       # "ai" | "uniform"
+    mode: str = "ai",
     tolerance: int = 26,
     feather: float = 0.8,
     dest_path: Optional[str | Path] = None,
@@ -222,7 +214,6 @@ def remove_bg_preview_or_save(
 
 
 def picture_problem(exc: Exception) -> str:
-    """What went wrong with a picture, in words for the user."""
     return "không đọc được, file có thể đã hỏng" if any(w in str(exc) for w in ("cannot identify image", "truncated", "broken")) else str(exc)
 
 
@@ -231,8 +222,8 @@ def batch_resize_images(
     out_dir: str | Path,
     width: int = 1280,
     height: int = 720,
-    fit_mode: str = "cover",   # "cover" | "contain" | "width_only" | "exact"
-    out_format: str = "same",  # "same" | "png" | "jpg" | "webp"
+    fit_mode: str = "cover",
+    out_format: str = "same",
     quality: int = 90,
 ) -> dict[str, Any]:
     out_root = Path(out_dir)

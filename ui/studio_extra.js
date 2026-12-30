@@ -1,99 +1,92 @@
-/* Steps 4 to 8: drivers and programs, speech to subtitles, cut and join, cut out and resize, Vietsub and voice-over */
-
 const extraState = {
-  // Step 4
   sysMode: "driver",
   sysBackupDir: "",
   sysLastPath: "",
-  sysTask: "", // backup | restore | drivers | apps: what is running now
+  sysTask: "",
   sysScanning: false,
   sysHardware: null,
-  care: { // what the app has found by looking
+  care: {
     auto: true,
     drivers: { at: "", checking: false, error: "", updates: [], notes: [], skipped: 0 },
     apps: { at: "", checking: false, error: "", note: "", updates: [], apps: [] },
   },
-  sysRows: {}, // how far a row is: key -> {part, state, percent, text}
-  drvOff: new Set(), // unticked drivers
+  sysRows: {},
+  drvOff: new Set(),
   wingetSelected: new Set(),
 
-  // Step 5 (Whisper)
   whisperOutDir: "",
   whisperPath: "",
   whisperName: "",
   whisperTask: "transcribe",
   whisperView: "srt",
-  whisperSegments: [],  // what is shown: live segments, then the short cues
-  whisperRaw: [],       // Whisper's own segments with word times (Step 8 translates these)
-  whisperTxt: "",       // plain text, one sentence per line
-  whisperHeard: "",     // the language that was heard...
-  whisperInto: "",      // ...and "en" when it was translated on the way
-  whisperLength: 0,     // seconds of sound in the file that is running
-  whisperFollow: true,  // the box stays at the newest line, until someone scrolls up to read
-  whisperKept: null,    // what was written down of the file that was chosen before this one
-  whisperAside: null,   // the last text while a new run has written nothing yet
+  whisperSegments: [],
+  whisperRaw: [],
+  whisperTxt: "",
+  whisperHeard: "",
+  whisperInto: "",
+  whisperLength: 0,
+  whisperFollow: true,
+  whisperKept: null,
+  whisperAside: null,
   whisperRunning: false,
 
-  // Step 6 (Cut, Join, Pictures)
-  msMode: "cut", // cut | merge | frames
+  msMode: "cut",
   msOutDir: "",
   msVideo: null,
   msCurTime: 0,
-  msFrameTime: 0,    // the second of the picture on show: msCurTime, or a little earlier at the very end
-  msCutMode: "copy", // copy | target_mb | crf
+  msFrameTime: 0,
+  msCutMode: "copy",
   msMaxHeight: 0,
-  msFrameOne: false, // one picture (the one on show) instead of several
+  msFrameOne: false,
   msFrameFps: 1,
   msFrameFmt: "png",
   msMergeClips: [],
   msFastMerge: false,
   msRunning: false,
-  msStripTab: "",    // the tab whose work the line on top speaks of
+  msStripTab: "",
   msLastOut: "",
 
-  // Step 7 (Image Studio)
-  ipMode: "rembg", // rembg | resize
+  ipMode: "rembg",
   ipOutDir: "",
   ipFiles: [],
   ipActiveIdx: -1,
-  ipRembgMode: "ai", // ai | uniform
+  ipRembgMode: "ai",
   ipTolerance: 26,
   ipFeather: 0.8,
   ipFit: "cover",
   ipFmt: "same",
   ipQuality: 90,
-  ipJob: null,     // what runs now: { kind: preview | save | batch | resize, path, key, text }
-  ipLastOut: {},   // what the last run made: { file } or { dir }
+  ipJob: null,
+  ipLastOut: {},
   resizePresets: [],
 
-  // Step 8 (Vietnamese Translator, Auto-Vietsub & Live Web Video Vietsub)
-  vsMode: "live", // live | vietsub | text | quick
+  vsMode: "live",
   vsOutDir: "",
   vsVideoPath: "",
   vsVideoName: "",
   vsSrtPath: "",
   vsSrtName: "",
-  vsSourceSegments: [], // loaded from .srt/.vtt or sent from Step 5
-  vsResult: null,       // { vi_srt, bilingual_srt, vi_vtt, vi_txt, orig_srt, rows, count }
-  vsView: "vi_srt",     // vi_srt | bilingual_srt | vi_txt | orig_srt
-  vsBiOrder: "vi_top",  // vi_top | orig_top
-  vsBurnSub: "vi",      // vi | bilingual
-  vsEdits: {},          // tracks the user typed in, as typed (re-cutting starts from these)
-  vsCarried: {},        // the last typed Vietnamese track whose words were put into the other tracks
-  vsKept: null,         // the finished result of the clip that was chosen before this one
-  vsTypedNo: 0,         // counts key presses in the box...
-  vsRecutNo: 0,         // ...and requests for another cut: only the last answer counts
-  vsResultFor: "",      // the clip the result was made from ("" = an .srt without a clip)
-  vsResultLang: "",     // the language it was translated into
-  vsAskedLang: "",      // the language of the translation that is running
-  vsAside: null,        // the last finished result while a new one is being made
-  vsSubScale: 100,      // burned-in text size, % of YouTube's default
+  vsSourceSegments: [],
+  vsResult: null,
+  vsView: "vi_srt",
+  vsBiOrder: "vi_top",
+  vsBurnSub: "vi",
+  vsEdits: {},
+  vsCarried: {},
+  vsKept: null,
+  vsTypedNo: 0,
+  vsRecutNo: 0,
+  vsResultFor: "",
+  vsResultLang: "",
+  vsAskedLang: "",
+  vsAside: null,
+  vsSubScale: 100,
   vsBoxStyle: true,
-  vsDubVoice: "female", // female | male | google
-  vsDubOrig: 15,        // % tiếng gốc còn lại lúc giọng lồng đang đọc (0 = tắt hẳn)
-  vsDubDuck: true,      // tiếng gốc trở lại đủ âm lượng ở đoạn nghỉ
-  vsDubSub: false,      // ghi cứng luôn phụ đề lên video lồng tiếng
-  vsDubVoices: {},      // { vi: [{id, label}], en: [...] } từ backend
+  vsDubVoice: "female",
+  vsDubOrig: 15,
+  vsDubDuck: true,
+  vsDubSub: false,
+  vsDubVoices: {},
   vsDubPreviewBusy: false,
   vsRunning: false,
   vsLastOut: "",
@@ -101,7 +94,6 @@ const extraState = {
   vsTwoWay: true,
   vsClipHistory: [],
 
-  // Step 8 Live Web Video Vietsub
   liveRunning: false,
   livePaused: false,
   liveSpeed: "balanced",
@@ -132,15 +124,12 @@ function _buildWhisperText(view, segments) {
   return segments.map((s, i) => `${i + 1}\n${_fmtSrt(s.start)} --> ${_fmtSrt(s.end)}\n${s.text}`).join("\n\n") + "\n";
 }
 
-/* =====================================================================
-   STEP 4 — DRIVERS & SOFTWARE
-   ===================================================================== */
 const SYS_TABS = {
   driver: { panel: "sysDriverPanel", part: "drivers", desc: "Tự dò driver mới, không dùng Windows Update." },
   winget: { panel: "sysWingetPanel", part: "apps", desc: "Tìm phần mềm có bản mới, cập nhật một lượt." },
   check: { panel: "sysCheckPanel", desc: "Cấu hình máy, tuổi và tốc độ từng ổ." },
 };
-const OWN_DOWNLOADER = "@yt-dlp"; // the app's own video downloader among the programs
+const OWN_DOWNLOADER = "@yt-dlp";
 
 function switchSysMode(mode) {
   extraState.sysMode = mode;
@@ -150,7 +139,6 @@ function switchSysMode(mode) {
   lookAtStep4();
 }
 
-// What the open tab shows is looked up when it is seen for the first time
 function lookAtStep4() {
   if (!api() || state.activePage !== "step4_sys_driver") return;
   const part = SYS_TABS[extraState.sysMode].part;
@@ -161,7 +149,6 @@ function lookAtStep4() {
   api().step4_look(part);
 }
 
-// A pane without rows says why: sign ("" = none, "spinner" = busy), then one sentence
 function sysNote(sign, text) {
   return `<div class="empty-state says-${sign}">${sign === "spinner" ? `<span class="spinner"></span>` : sign && icon(sign)}<p>${escapeHtml(text)}</p></div>`;
 }
@@ -171,15 +158,14 @@ const roomText = (bytes) => {
   const [n, unit] = gb >= 1000 ? [gb / 1024, "TB"] : gb >= 1 ? [gb, "GB"] : bytes >= 1024 ** 2 ? [bytes / 1024 ** 2, "MB"] : [bytes && Math.max(1, bytes / 1024), "KB"];
   return `${n.toLocaleString("vi-VN", { maximumFractionDigits: (unit === "GB" && n < 100) || unit === "TB" ? 1 : 0 })} ${unit}`;
 };
-const cleanPartName = (name) => String(name || "").replace(/\((R|TM)\)/g, "").trim(); // "Intel(R) Core(TM)" -> "Intel Core"
+const cleanPartName = (name) => String(name || "").replace(/\((R|TM)\)/g, "").trim();
 const dayFirst = (date) => String(date || "").split("-").reverse().join("/");
 
-/* ----- One row: ticked or not, and how far it is ----- */
 const sysRow = (key) => extraState.sysRows[key] || {};
 const isDone = (key) => sysRow(key).state === "done";
 const keepRows = (wanted) => (extraState.sysRows = Object.fromEntries(Object.entries(extraState.sysRows).filter(([, r]) => wanted(r))));
 const isPicked = {
-  drivers: (key) => !extraState.drvOff.has(key) && !isDone(key), // new drivers come ticked
+  drivers: (key) => !extraState.drvOff.has(key) && !isDone(key),
   apps: (key) => extraState.wingetSelected.has(key) && !isDone(key),
 };
 
@@ -190,7 +176,6 @@ function rowMark(key) {
   return ["download", "check", "install", "wait", "working"].includes(now) ? `<span class="spinner"></span>` : "";
 }
 
-// name, line below it and the size on the right. `more`: what stands at the very end
 function sysTickRow(part, key, name, about, side = "", more = "") {
   const { state: now, text } = sysRow(key);
   return `
@@ -203,13 +188,11 @@ function sysTickRow(part, key, name, about, side = "", more = "") {
     </label>`;
 }
 
-// Programs of the app's own list that this PC does not have
 function absentApps() {
   const { updates, apps } = extraState.care.apps;
   return apps.filter((a) => !a.installed && !updates.some((u) => u.id === a.id));
 }
 
-/* ----- The line above the page and the buttons ----- */
 function renderSysButtons() {
   const { drivers, apps } = extraState.care;
   const busy = !!extraState.sysTask;
@@ -221,7 +204,7 @@ function renderSysButtons() {
   });
 
   const drv = drivers.updates.filter((r) => isPicked.drivers(r.key)).length;
-  $("btnSysInstall").disabled = busy || drivers.checking || !drv; // the list may change in a moment
+  $("btnSysInstall").disabled = busy || drivers.checking || !drv;
   $("btnSysInstall").textContent = drv ? `Cài ${drv} driver` : "Cài driver đã chọn";
 
   const newer = apps.updates.filter((a) => isPicked.apps(a.id)).length;
@@ -247,14 +230,14 @@ function renderSysButtons() {
 async function startSysTask(task, call) {
   if (!api() || extraState.sysTask) return;
   extraState.sysTask = task;
-  keepRows((r) => r.state === "done"); // an old fault is forgotten
+  keepRows((r) => r.state === "done");
   renderStep4();
   let res = null;
   try {
     res = await call(api());
     if (res && res.error) showToast(res.error, "warn");
   } finally {
-    if (!res || !res.ok) { // refused, or the folder window was closed
+    if (!res || !res.ok) {
       extraState.sysTask = "";
       renderStep4();
     }
@@ -279,7 +262,7 @@ function showSysTask(text, { running = false, ok = false, path = "", percent = n
 }
 
 function renderStep4() {
-  const at = document.activeElement || document.body; // the lists are drawn anew, the keyboard stays where it was
+  const at = document.activeElement || document.body;
   const row = at.closest("#page-step4_sys_driver [data-row]");
   const kind = !row || at.matches("input") ? "input" : "[data-skip]";
   renderDrivers();
@@ -289,7 +272,6 @@ function renderStep4() {
   if (again) (again.querySelector(kind) || again.querySelector("input")).focus({ preventScroll: true });
 }
 
-/* ----- 4A: the machine and its drivers ----- */
 async function runHardwareScan() {
   if (!api() || extraState.sysScanning) return;
   extraState.sysScanning = true;
@@ -299,7 +281,7 @@ async function runHardwareScan() {
     if (res && res.ok) renderHardware(res.data);
     else {
       showToast((res && res.error) || "Không xem được cấu hình máy.", "err");
-      if (!extraState.sysHardware) { // the search for drivers, backup and the other tabs work without it
+      if (!extraState.sysHardware) {
         $("hwOs").textContent = "Không xem được cấu hình máy";
         $("hwOsSub").textContent = "Bấm Dò lại để thử lần nữa.";
       }
@@ -314,7 +296,6 @@ function renderHardware(d) {
   extraState.sysHardware = d;
   const part = (value, more) => `${escapeHtml(value || "Không rõ")}${more ? `<span>${escapeHtml(more)}</span>` : ""}`;
   const fact = (label, ...parts) => `<div><dt>${label}</dt><dd>${parts.map((p) => `<div>${p}</div>`).join("")}</dd></div>`;
-  // NVIDIA's own number is in the last five digits: 32.0.16.2147 -> 621.47
   const version = (g) => (/nvidia/i.test(g.name) && g.driver_version.replace(/\D/g, "").slice(-5).replace(/^(\d{3})(\d\d)$/, "$1.$2")) || g.driver_version;
   const driver = (g) => (g.driver_version ? `Driver ${version(g)}${g.driver_date ? ` · ${dayFirst(g.driver_date)}` : ""}` : "");
   const gpus = (d.gpus || []).length ? d.gpus : [{}];
@@ -344,11 +325,10 @@ function renderDrivers() {
   $("btnSysUnskip").classList.toggle("hidden", !d.skipped);
   $("btnSysUnskip").textContent = `Hiện lại ${d.skipped} bản đã bỏ qua`;
 
-  // Devices with a fault come first. One for which a driver was found is a row to tick like the others.
   const helped = new Set(d.updates.flatMap((r) => r.devices || []).map((id) => id.toUpperCase()));
-  const lost = new Set((d.missing || []).map((id) => id.toUpperCase())); // asked about, and nothing was found
+  const lost = new Set((d.missing || []).map((id) => id.toUpperCase()));
   const faults = ((extraState.sysHardware || {}).problems || []).filter((p) => !helped.has(String(p.device_id).toUpperCase()));
-  if (first && faults.length) $("sysDrvMeta").textContent = "Đang dò…"; // the sentence about it has no room then
+  if (first && faults.length) $("sysDrvMeta").textContent = "Đang dò…";
   const rows = faults.map((p) => {
     const why = p.error_desc || "";
     const advice = lost.has(String(p.device_id).toUpperCase()) ? ". Chưa tìm được driver hợp với nó, xem ở trang hỗ trợ của hãng máy." : "";
@@ -361,7 +341,7 @@ function renderDrivers() {
   [...d.updates].sort((a, b) => (b.kind === "missing") - (a.kind === "missing")).forEach((r) => {
     const now = escapeHtml(r.current);
     const from = r.kind !== "missing" ? `${now} →` : now ? `Đang lỗi, ${now} →` : "Đang thiếu driver, có bản";
-    const about = [escapeHtml(r.maker), `${from} <b>${escapeHtml(r.version)}</b>`, /^(19|200)/.test(r.date) ? "" : dayFirst(r.date)].filter(Boolean).join(" · "); // Intel dates its chipset files 1968
+    const about = [escapeHtml(r.maker), `${from} <b>${escapeHtml(r.version)}</b>`, /^(19|200)/.test(r.date) ? "" : dayFirst(r.date)].filter(Boolean).join(" · ");
     const skip = isDone(r.key) || extraState.sysTask ? "" : `<button class="icon-btn" data-skip="${escapeHtml(r.key)}" title="Bỏ qua bản này" aria-label="Bỏ qua bản này">${icon("close")}</button>`;
     rows.push(sysTickRow("drivers", r.key, cleanPartName(r.name) + (r.count > 1 ? ` (${r.count} thiết bị)` : ""), about, r.size ? roomText(r.size) : "", skip));
   });
@@ -374,7 +354,6 @@ function renderDrivers() {
     : sysNote("", "Bấm Dò lại để tìm driver mới.");
 }
 
-/* ----- 4B: programs ----- */
 function renderApps() {
   const c = extraState.care.apps;
   const group = (title, rows, link = "") => (rows.length ? `<div class="list-group">${title}${link}</div>${rows.join("")}` : "");
@@ -392,9 +371,6 @@ function renderApps() {
       : sysNote("check", none);
 }
 
-/* =====================================================================
-   STEP 5 — SPEECH TO SUBTITLES
-   ===================================================================== */
 function _toastSaved(r) {
   if (r && r.ok) showToast(`Đã lưu ${r.output_name}`, "ok");
   else showToast((r && r.error) || "Không lưu được file.", "err");
@@ -410,7 +386,6 @@ function renderWhisperView() {
 const noEars = () => (lacks("has_whisper") ? state.env.no.ears : "");
 const hearsWith = () => noEars() || ((state.env || {}).cuda_devices ? "Đang nghe bằng card đồ họa của máy." : "Đang nghe bằng CPU, chậm hơn card đồ họa.");
 
-// The page shows what can be done now: choose a file, listen to it, or use the text
 function updateWhisperPage() {
   const { whisperPath: path, whisperRunning: running, whisperHeard: heard } = extraState;
   const count = extraState.whisperSegments.length;
@@ -425,16 +400,15 @@ function updateWhisperPage() {
   const missing = noEars();
   start.disabled = running || !!missing;
   $("whisperGpuBadge").textContent = hearsWith();
-  const ended = !running && !$("whisperStrip").classList.contains("hidden"); // stopped, refused or nothing found: the strip says which
+  const ended = !running && !$("whisperStrip").classList.contains("hidden");
   $("lblWhisperHint").textContent = missing || (ended
     ? "Đổi file, hoặc chọn lại tiếng trong file rồi bấm Bắt đầu."
     : `${running ? "Lời nói" : "Bấm Bắt đầu, lời nói"} sẽ hiện thành chữ ở đây, từng câu một.`);
 
   $("lblWhisperSegCount").textContent = running ? `${count} câu` : `${count} phụ đề${heard ? ` · nghe ra ${langNameOf(heard)}` : ""}`;
   $("btnWhisperSave").textContent = `Lưu .${extraState.whisperView.toUpperCase()}`;
-  $("txtWhisperOutput").readOnly = running; // the next line that is heard writes the box anew
+  $("txtWhisperOutput").readOnly = running;
 
-  // A sound file has no picture to put the text on
   const sound = /\.(mp3|wav|m4a|ogg|opus|flac|aac|wma)$/i.test(path);
   const video = /\.(mp4|mov|mkv|webm|avi|m4v)$/i.test(path);
   $("icoWhisperFile").setAttribute("href", sound ? "#i-music" : "#i-film");
@@ -442,7 +416,6 @@ function updateWhisperPage() {
   $("lblWhisperNoPicture").classList.toggle("hidden", video);
   $("btnWhisperEmbedSoft").classList.toggle("hidden", !video);
 
-  // Next comes the translation in Step 8, or the video itself when the text is in that language already
   const goal = $("selVsDstLang").value;
   const same = (extraState.whisperInto || heard) === goal.split("-")[0];
   $("btnWhisperEmbedHard").className = `btn ${same ? "btn-primary" : "btn-secondary"}${video ? "" : " hidden"}`;
@@ -457,7 +430,6 @@ function renderWhisperOutDir() {
   $("btnWhisperChooseDir").title = `${extraState.whisperOutDir}\nBấm để đổi thư mục lưu`;
 }
 
-// The line under the file: what is running (with a bar and "Dừng"), or how it ended
 function whisperStrip(text, { running = false, progress = -1, file = "" } = {}) {
   $("whisperStrip").classList.remove("hidden");
   $("whisperStrip").classList.toggle("ended", !running);
@@ -467,8 +439,8 @@ function whisperStrip(text, { running = false, progress = -1, file = "" } = {}) 
   $("btnWhisperOpenOut").classList.toggle("hidden", !file);
   $("btnWhisperRevealOut").classList.toggle("hidden", !file);
   $("lblWhisperProgress").textContent = text;
-  $("lblWhisperProgress").title = running ? "" : text; // a long one ends in "…"
-  $("whisperProgressFill").classList.toggle("processing", progress < 0); // the model is loading: no telling how long
+  $("lblWhisperProgress").title = running ? "" : text;
+  $("whisperProgressFill").classList.toggle("processing", progress < 0);
   $("whisperProgressFill").style.width = `${Math.max(0, Math.min(100, progress))}%`;
   $("btnWhisperStop").classList.toggle("hidden", !running);
   $("btnWhisperStripClose").classList.toggle("hidden", running);
@@ -481,7 +453,6 @@ function showWhisperProgress(seconds) {
   else whisperStrip(`${what} · ${formatTimeSec(Math.min(seconds, length))} / ${formatTimeSec(length)}`, { running: true, progress: (seconds / length) * 100 });
 }
 
-// Takes away what was written down, in one piece that can be put back. null: there was nothing.
 function takeWhisperText() {
   const { whisperSegments, whisperRaw, whisperTxt, whisperHeard, whisperInto } = extraState;
   Object.assign(extraState, { whisperSegments: [], whisperRaw: [], whisperTxt: "", whisperHeard: "", whisperInto: "" });
@@ -491,10 +462,10 @@ function takeWhisperText() {
 function setWhisperMedia(res) {
   if (!res || !res.ok || extraState.whisperRunning) return;
   const { whisperPath, whisperSegments, whisperKept } = extraState;
-  if (res.path !== whisperPath && whisperSegments.length) { // this text belongs to another clip
+  if (res.path !== whisperPath && whisperSegments.length) {
     extraState.whisperKept = { path: whisperPath, text: takeWhisperText() };
     showToast("Phụ đề của file trước đã được cất đi. Chọn lại file đó là có lại.");
-  } else if (!whisperSegments.length && whisperKept && whisperKept.path === res.path) { // the other file was a mistake
+  } else if (!whisperSegments.length && whisperKept && whisperKept.path === res.path) {
     Object.assign(extraState, whisperKept.text, { whisperKept: null });
   }
   extraState.whisperPath = res.path;
@@ -502,43 +473,38 @@ function setWhisperMedia(res) {
   $("lblWhisperFile").textContent = res.name;
   $("lblWhisperFile").title = res.path;
   $("lblWhisperFileMeta").textContent = formatBytes(res.size_bytes);
-  $("whisperStrip").classList.add("hidden"); // it spoke of the file before
+  $("whisperStrip").classList.add("hidden");
   renderWhisperView();
 }
 
-// A run is over. Refused, or ended before the first line: the text from before comes back.
 function endWhisperRun(text) {
   extraState.whisperRunning = false;
   if (!extraState.whisperSegments.length) Object.assign(extraState, extraState.whisperAside);
   extraState.whisperAside = null;
-  if (extraState.whisperExporting) { // the line goes on with the export
+  if (extraState.whisperExporting) {
     if (text) showToast(text, "warn");
     whisperStrip("Đang gắn phụ đề vào video…", { running: true });
   } else if (text) whisperStrip(text);
-  else $("whisperStrip").classList.add("hidden"); // the subtitles themselves are the answer
+  else $("whisperStrip").classList.add("hidden");
   renderWhisperView();
-  $("txtWhisperOutput").scrollTop = 0; // it is read from the start
+  $("txtWhisperOutput").scrollTop = 0;
 }
 
-// The cues in the .srt box, with what the user has corrected in it
 function _readSrt(text) {
   const seconds = (t) => t.replace(/;/g, ":").replace(",", ".").split(":").reduce((sum, part) => sum * 60 + parseFloat(part), 0);
   const rows = text.split(/\r?\n/).map((row) => row.trim());
-  const arrow = /^(\d[\d:;.,]*)\s*[-–—]+\s*>\s*(\d[\d:;.,]*)(?:\s+\w+:\S+)*$/; // as Step 8 reads it: a cue goes on until the next time line. YouTube writes "align:start" behind the time
+  const arrow = /^(\d[\d:;.,]*)\s*[-–—]+\s*>\s*(\d[\d:;.,]*)(?:\s+\w+:\S+)*$/;
   const at = rows.flatMap((row, i) => (arrow.test(row) ? [i] : []));
   return at
     .map((i, k) => {
       const [start, end] = rows[i].match(arrow).slice(1).map(seconds);
       const body = rows.slice(i + 1, at[k + 1]);
-      if (k + 1 < at.length && /^\d+$/.test(body[body.length - 1])) body.pop(); // the number of the next cue
+      if (k + 1 < at.length && /^\d+$/.test(body[body.length - 1])) body.pop();
       return { start, end, text: body.filter(Boolean).join("\n") };
     })
     .filter((cue) => cue.text && !Number.isNaN(cue.start) && !Number.isNaN(cue.end));
 }
 
-/* =====================================================================
-   STEP 6 — CUT & COMPRESS, JOIN, PICTURES FROM A VIDEO
-   ===================================================================== */
 const MS_TABS = {
   cut: {
     desc: "Lấy một đoạn của video, hoặc nén cho nhẹ đi.",
@@ -567,13 +533,12 @@ const MS_TABS = {
 };
 let _msSeekTimer = null;
 
-// The page shows what can be done now: choose a file, or work on it
 function renderMs() {
   const { msMode: mode, msVideo: video, msMergeClips: clips, msRunning: running } = extraState;
   $("msPanel").dataset.mode = mode;
   $("msPanel").dataset.state = (mode === "merge" ? clips.length : video) ? "ready" : "empty";
   $("msProgressBox").classList.toggle("hidden", !running && extraState.msStripTab !== mode);
-  const noEnd = !!video && !video.duration && !parseFloat($("inpMsEnd").value); // a recording that does not say how long it is
+  const noEnd = !!video && !video.duration && !parseFloat($("inpMsEnd").value);
   $("btnMsRunCut").disabled = running || noEnd;
   $("btnMsRunFrames").disabled = running || (noEnd && !extraState.msFrameOne);
   $("btnMsRunMerge").disabled = running || clips.length < 2;
@@ -594,7 +559,6 @@ function switchMsMode(mode) {
   renderMs();
 }
 
-// 62.54 -> "1:02.5"
 function _msClock(sec) {
   const t = Math.round(Math.max(0, sec) * 10) / 10;
   const [h, m] = [Math.floor(t / 3600), Math.floor(t / 60) % 60];
@@ -605,7 +569,7 @@ function setMsVideo(info) {
   if (!info) return;
   extraState.msVideo = info;
   extraState.msCurTime = extraState.msFrameTime = info.preview_time || 0;
-  if (extraState.msStripTab !== "merge" && !extraState.msRunning) extraState.msStripTab = ""; // it spoke of the clip before
+  if (extraState.msStripTab !== "merge" && !extraState.msRunning) extraState.msStripTab = "";
   $("lblMsName").textContent = info.name;
   $("lblMsName").title = info.path;
   $("lblMsInfo").textContent = `${info.width}×${info.height} · ${info.duration ? info.duration_text : "không rõ độ dài"} · ${formatBytes(info.size_bytes)}`;
@@ -619,8 +583,6 @@ function setMsVideo(info) {
   renderMs();
 }
 
-// What the page says about the chosen moment and the part to take. The two fields are read the way
-// core reads them: an end that is not after the start means "to the end of the video".
 function renderMsClip(video) {
   const total = video.duration;
   const one = extraState.msMode === "frames" && extraState.msFrameOne;
@@ -642,28 +604,27 @@ function renderMsClip(video) {
   say("lblMsRangeHint", !asked ? "Video này không ghi độ dài. Bạn nhập giây cuối của đoạn cần lấy."
     : asked <= start ? "Điểm cuối chưa nằm sau điểm đầu, app sẽ lấy đến hết video." : "");
   const most = parseFloat($("rngMsTime").max);
-  const at = (sec) => `calc(11px + ${Math.min(1, sec / most)} * (100% - 22px))`; // where the 22px knob stands at that second
+  const at = (sec) => `calc(11px + ${Math.min(1, sec / most)} * (100% - 22px))`;
   $("rngMsTime").style.setProperty("--from", start > 0 ? at(start) : "0%");
   $("rngMsTime").style.setProperty("--to", one || !asked ? "0%" : end < (total || most) ? at(end) : "100%");
 
   const mb = parseFloat($("inpMsTargetMb").value) || 8;
   const now = (video.size_bytes / 1048576) * (total ? Math.min(1, length / total) : 1);
   document.querySelectorAll("#msMbPresets .seg-btn").forEach((b) => b.classList.toggle("active", parseFloat(b.dataset.mb) === mb));
-  const least = (length * (video.has_audio ? 256 : 160)) / 8192; // core never goes below 160 kbit/s for the picture and 96 for the sound
+  const least = (length * (video.has_audio ? 256 : 160)) / 8192;
   const size = (n) => `${n < 10 ? n.toFixed(1) : Math.round(n)} MB`;
   say("lblMsMbHint", extraState.msCutMode !== "target_mb" ? ""
     : now <= Math.max(mb, least) ? `Đoạn này chỉ khoảng ${size(now)}, nén theo mức ${mb} MB sẽ không nhẹ đi.`
     : mb < least ? `Đoạn dài thế này nhẹ nhất cũng khoảng ${size(least)}, không xuống được ${mb} MB.` : "");
 }
 
-// The picture at the chosen second. The sound may run a little longer than the picture: then the last picture counts.
 async function showMsFrame() {
   const { msVideo: video, msCurTime: t } = extraState;
   $("msPreviewImg").classList.add("old");
   for (const back of [0, 0.3, 1]) {
     const at = Math.max(0, +(t - back).toFixed(2));
     const r = await api().get_video_frame(video.path, at);
-    if (extraState.msVideo !== video || extraState.msCurTime !== t) return; // wound on in the meantime
+    if (extraState.msVideo !== video || extraState.msCurTime !== t) return;
     if (r && r.ok && r.preview_url) {
       $("msPreviewImg").src = r.preview_url;
       extraState.msFrameTime = at;
@@ -714,7 +675,6 @@ function renderMsMergeList() {
   renderMs();
 }
 
-// The line on top: what is running (with a bar and "Dừng"), how it ended, and what came out of it
 function msStrip(text, { progress = 0, file = "" } = {}) {
   const running = extraState.msRunning;
   const failed = !running && !file && !/^Đã dừng/.test(text) ? MS_TABS[extraState.msStripTab || extraState.msMode].failed : "";
@@ -724,13 +684,12 @@ function msStrip(text, { progress = 0, file = "" } = {}) {
   box.classList.toggle("ended", !running);
   $("lblMsFailed").textContent = failed;
   $("lblMsFailed").classList.toggle("hidden", !failed);
-  if (!running) setStatus(failed || text); // core leaves the status line at "Đang ghép…"
+  if (!running) setStatus(failed || text);
   $("lblMsProgress").textContent = text;
-  $("lblMsProgress").title = running ? "" : text; // what ffmpeg says can be longer than the line
+  $("lblMsProgress").title = running ? "" : text;
   $("msProgressFill").style.width = `${Math.max(0, Math.min(100, progress))}%`;
   $("btnMsStop").classList.toggle("hidden", !running);
   $("btnMsProgressClose").classList.toggle("hidden", running);
-  // Many pictures lie in a folder of their own: opening that one is all there is to do
   const kind = /\.mp4$/i.test(file) ? "video" : /\.(png|jpg)$/i.test(file) ? "ảnh" : "";
   if (file) extraState.msLastOut = file;
   $("btnMsOpenOut").textContent = kind ? `Xem ${kind}` : "Mở thư mục";
@@ -739,9 +698,6 @@ function msStrip(text, { progress = 0, file = "" } = {}) {
   renderMs();
 }
 
-/* =====================================================================
-   STEP 7 — IMAGE STUDIO (REMOVE BG & BATCH RESIZE)
-   ===================================================================== */
 const IP_MODE_DESC = {
   rembg: "Xóa phông nền, lưu ảnh thành PNG trong suốt.",
   resize: "Đổi kích thước, loại file và độ nén của ảnh.",
@@ -759,7 +715,7 @@ function switchIpMode(mode) {
   });
   $("lblIpModeDesc").textContent = IP_MODE_DESC[mode];
   $("ipPanel").dataset.mode = mode;
-  if (!extraState.ipJob) ipStrip(""); // it told how the other kind of work ended
+  if (!extraState.ipJob) ipStrip("");
   renderIpStage();
 }
 
@@ -800,7 +756,6 @@ function renderIpFiles() {
   renderIpResize();
 }
 
-// The settings a picture is cut out with. A result made with other settings is out of date.
 function ipCutoutKey() {
   const { ipRembgMode, ipTolerance, ipFeather } = extraState;
   return [ipRembgMode, ipRembgMode === "uniform" ? ipTolerance : "", ipFeather].join(" ");
@@ -811,8 +766,6 @@ function _setIpImg(id, url) {
   else if ($(id).getAttribute("src") !== url) $(id).src = url;
 }
 
-// The chosen picture, and beside it the one without its background or what to press to see it.
-// A running preview is reported right there; other work, or a preview of a picture that is not on the screen, in the strip.
 function renderIpStage() {
   const f = currentIpFile();
   if (!f) return;
@@ -834,7 +787,6 @@ function renderIpStage() {
     ? job.kind === "preview" ? job.text : "Đang tách nền…"
     : old ? "Cài đặt đã đổi, bấm Xem trước" : "Bấm Xem trước để xem kết quả";
 
-  // Resizing: the new size, and the part that is cropped to get there
   const { size, cropX, cropY } = ipNewSize(f);
   const crops = Math.max(cropX, cropY) > 0.001;
   $("lblIpOrig").textContent = extraState.ipMode === "rembg" ? "Ảnh gốc" : `Cỡ mới: ${size.join(" × ")}${crops ? " · phần tối bị cắt" : ""}`;
@@ -846,7 +798,6 @@ function ipWantedSize() {
   return [["inpIpW", 1280], ["inpIpH", 720]].map(([id, usual]) => Math.max(16, Math.min(8192, parseInt($(id).value, 10) || usual)));
 }
 
-// What becomes of one picture, by the rules of batch_resize_images: its size, and the share of width and height that is lost
 function ipNewSize(f) {
   const [w, h] = ipWantedSize();
   const has = f.width / f.height;
@@ -856,7 +807,6 @@ function ipNewSize(f) {
   return { size, cropX: 0, cropY: 0 };
 }
 
-// The settings of "Đổi cỡ ảnh"; those that mean nothing for the chosen pictures are left out
 function renderIpResize() {
   const { ipFit, ipFmt, ipFiles } = extraState;
   document.querySelectorAll("#segIpFit .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.value === ipFit));
@@ -866,7 +816,6 @@ function renderIpResize() {
   $("lblIpHAuto").classList.toggle("hidden", ipFit !== "width_only");
   $("ipOrig").classList.toggle("on-white", ipFmt === "jpg");
   $("lblIpNoAlpha").classList.toggle("hidden", ipFmt !== "jpg" || !ipFiles.some((f) => /a$/i.test(f.mode || "")));
-  // PNG keeps every pixel as it is: there is no quality to choose
   $("ipQualSection").classList.toggle("hidden", ipFmt === "png" || (ipFmt === "same" && !ipFiles.some((f) => /\.(jpe?g|webp)$/i.test(f.name))));
   renderIpStage();
 }
@@ -877,13 +826,12 @@ async function selectIpImage(idx) {
   extraState.ipActiveIdx = idx;
   renderIpFiles();
   if (f.preview_url || !api()) return;
-  const loaded = await api().load_image_info(f.path); // only the first of several comes with its picture
+  const loaded = await api().load_image_info(f.path);
   if (loaded && loaded.ok) Object.assign(f, loaded.image);
   f.unread = !f.preview_url;
   if (currentIpFile() === f) renderIpFiles();
 }
 
-// The line above the buttons: files being made, how it ended, and the file or folder that came out
 function ipStrip(text, { running = false, ok = false, file = "", dir = "" } = {}) {
   const box = $("ipStrip");
   box.classList.toggle("hidden", !text);
@@ -891,7 +839,7 @@ function ipStrip(text, { running = false, ok = false, file = "", dir = "" } = {}
   box.classList.toggle("done", ok);
   box.classList.toggle("failed", !running && !ok);
   $("lblIpStrip").textContent = $("lblIpStrip").title = text;
-  const nth = /(\d+)\/(\d+):/.exec(text); // "2/5: name": the second of five pictures
+  const nth = /(\d+)\/(\d+):/.exec(text);
   $("ipStripFill").classList.toggle("processing", !nth);
   $("ipStripFill").style.width = nth ? `${((nth[1] - 0.5) / nth[2]) * 100}%` : "";
   extraState.ipLastOut = { file, dir };
@@ -900,7 +848,6 @@ function ipStrip(text, { running = false, ok = false, file = "", dir = "" } = {}
   $("btnIpStripClose").classList.toggle("hidden", running);
 }
 
-// One piece of work at a time
 function startIpJob(job) {
   extraState.ipJob = job;
   renderIpFiles();
@@ -912,9 +859,6 @@ function endIpJob(text, how) {
   renderIpFiles();
 }
 
-/* =====================================================================
-   STEP 8 — VIETSUB & VOICE-OVER
-   ===================================================================== */
 const VS_MODE_DESC = {
   live: "Phụ đề nổi cho video đang phát trong trình duyệt.",
   vietsub: "Tạo phụ đề tiếng Việt và lồng tiếng cho video có trong máy.",
@@ -1030,7 +974,6 @@ function updateVsActionButtons() {
   const hasRes = !!extraState.vsResult;
   const isVideoFile = isVsVideoFile();
 
-  // The page shows what can be done now: choose a file, make the subtitles, or use them
   $("vsVietsubPanel").dataset.state = hasRes ? "done" : hasVid || hasSrt ? "ready" : "empty";
   $("vsExport").dataset.picture = isVideoFile ? "yes" : "no";
 
@@ -1064,7 +1007,6 @@ function updateVsActionButtons() {
   $("btnVsDub").disabled = running || !isVideoFile || !hasRes;
 }
 
-// The line under the file: what is running (with a bar and "Dừng"), how it ended, and the video that was made
 function vsStrip(text, { running = false, progress = 0, ok = false, file = "" } = {}) {
   const box = $("vsProgressBox");
   box.classList.remove("hidden");
@@ -1080,8 +1022,6 @@ function vsStrip(text, { running = false, progress = 0, ok = false, file = "" } 
   $("btnVsRevealOut").classList.toggle("hidden", !file);
 }
 
-// Voice menu follows the "Dịch sang" language (Hoài My / Nam Minh for Vietnamese, Aria / Guy for English...)
-// The voices that this PC can use: Microsoft's need a helper of their own
 const voicesFor = (lang) => (extraState.vsDubVoices[lang] || []).filter((v) => v.id === "google" || !lacks("has_edge_voices"));
 
 function renderVsDubVoices() {
@@ -1098,7 +1038,6 @@ function renderVsDubOptions() {
   $("rngVsDubOrig").value = String(extraState.vsDubOrig);
   $("lblVsDubOrig").textContent = extraState.vsDubOrig > 0 ? `${extraState.vsDubOrig}%` : "Tắt";
   $("togVsDubDuck").classList.toggle("active", extraState.vsDubDuck);
-  // Ducking only means something while part of the original is kept
   $("togVsDubDuck").disabled = extraState.vsDubOrig <= 0 || extraState.vsDubOrig >= 100;
   $("togVsDubSub").classList.toggle("active", extraState.vsDubSub);
 }
@@ -1115,7 +1054,6 @@ function vsTranslatePayload() {
   };
 }
 
-// Another cutting style or bilingual order: cut what we have again, keeping the user's own edits
 async function recutVs() {
   if (!api() || extraState.vsRunning) return;
   const no = ++extraState.vsRecutNo;
@@ -1127,8 +1065,8 @@ async function recutVs() {
     edited: extraState.vsEdits,
   });
   if (no === extraState.vsRecutNo && r && !r.ok && r.error) showToast(r.error, "err");
-  if (no !== extraState.vsRecutNo || !extraState.vsResult || !r || !r.ok) return; // a later choice counts
-  if (typed !== extraState.vsTypedNo) { // words typed while the answer was on its way
+  if (no !== extraState.vsRecutNo || !extraState.vsResult || !r || !r.ok) return;
+  if (typed !== extraState.vsTypedNo) {
     recutVs();
     return;
   }
@@ -1138,8 +1076,6 @@ async function recutVs() {
   if (extraState.vsEdits.bilingual_srt) showToast("Bản song ngữ bạn đã sửa tay nên được giữ nguyên.", "warn");
 }
 
-// Words corrected in the translated track belong into the bilingual track and the plain text as well.
-// The translated track itself stays exactly as typed. False: cues were moved, the others keep the old words.
 async function carryVsEdits() {
   const result = extraState.vsResult;
   result[extraState.vsView] = $("txtVsOutput").value;
@@ -1153,7 +1089,7 @@ async function carryVsEdits() {
     edited: { vi_srt: typed },
   });
   if (r && !r.ok && r.error) {
-    showToast(r.error, "err"); // a mistyped time line
+    showToast(r.error, "err");
     return null;
   }
   if (!r || !r.ok || extraState.vsResult !== result) return true;
@@ -1178,7 +1114,6 @@ function renderVsOutput() {
   updateVsActionButtons();
 }
 
-// "en" -> "tiếng Anh", from the menu of languages
 function langNameOf(code) {
   const wanted = String(code).toLowerCase();
   const found = [...$("selVsSrcLang").options].find((o) => o.value.toLowerCase() === wanted || o.value.toLowerCase().split("-")[0] === wanted);
@@ -1191,11 +1126,10 @@ function clearVsResult() {
   extraState.vsCarried = {};
   extraState.vsRecutNo++;
   extraState.vsResultFor = "";
-  extraState.vsAside = null; // another source: nothing old may come back
+  extraState.vsAside = null;
   $("txtVsOutput").value = "";
 }
 
-// A new run that is refused, stopped or fails gives the finished (and corrected) text back
 function putVsAside() {
   const { vsResult, vsEdits, vsResultFor, vsResultLang } = extraState;
   if (vsResult) vsResult[extraState.vsView] = $("txtVsOutput").value;
@@ -1210,14 +1144,12 @@ function bringVsBack() {
   renderVsOutput();
 }
 
-// Text made from a sound file goes with its video, and the text of a clip with Step 2's cleaned copy of it
 function _sameSpeech(was, now) {
   const [a, b] = [was, now].map((path) => path.replace(/^.*[\\/]/, "").replace(/( \(\d+\))?\.\w+$/, ""));
-  const cleaned = (x, y) => x === `${y}_clean` || (x.length > 150 && x.endsWith("_clean") && y.startsWith(x.slice(0, -6))); // a long name was cut to make room for the ending
+  const cleaned = (x, y) => x === `${y}_clean` || (x.length > 150 && x.endsWith("_clean") && y.startsWith(x.slice(0, -6)));
   return /\.(mp3|wav|m4a|ogg|opus|flac|aac)$/i.test(was) || cleaned(a, b) || cleaned(b, a);
 }
 
-// The file the page works on: its name, and what is known about it
 function renderVsSource(meta) {
   const video = extraState.vsVideoName;
   $("lblVsSource").textContent = video || extraState.vsSrtName;
@@ -1226,7 +1158,6 @@ function renderVsSource(meta) {
   $("icoVsSource").setAttribute("href", isVsVideoFile() ? "#i-film" : video ? "#i-music" : "#i-file-text");
 }
 
-// What was corrected by hand goes into the save folder before another clip or .srt takes its place
 async function saveVsEdits() {
   const { vsEdits, vsResultFor, vsSrtPath, vsOutDir } = extraState;
   const saved = [], lost = [];
@@ -1246,19 +1177,19 @@ async function saveVsEdits() {
 function setVsVideoSource(res) {
   if (!res || !res.ok || extraState.vsRunning) return;
   const { vsResultFor, vsKept } = extraState;
-  if (vsResultFor && vsResultFor !== res.path && !_sameSpeech(vsResultFor, res.path)) { // these lines belong to another clip
+  if (vsResultFor && vsResultFor !== res.path && !_sameSpeech(vsResultFor, res.path)) {
     saveVsEdits();
     putVsAside();
     extraState.vsKept = extraState.vsAside;
     extraState.vsAside = null;
     if (extraState.vsKept) showToast("Phụ đề của clip trước đã được cất đi. Chọn lại clip đó là có lại.");
-  } else if (!extraState.vsResult && vsKept && vsKept.vsResultFor === res.path) { // the other clip was a mistake
+  } else if (!extraState.vsResult && vsKept && vsKept.vsResultFor === res.path) {
     Object.assign(extraState, vsKept);
     extraState.vsKept = null;
   }
-  $("vsProgressBox").classList.add("hidden"); // it spoke of the clip before
+  $("vsProgressBox").classList.add("hidden");
   if (extraState.vsResult) extraState.vsResultFor = res.path;
-  if (!extraState.vsResult && !extraState.vsVideoPath && extraState.vsSrtPath) { // the .srt was opened first, now its clip
+  if (!extraState.vsResult && !extraState.vsVideoPath && extraState.vsSrtPath) {
     extraState.vsVideoPath = res.path;
     extraState.vsVideoName = res.name;
     setVsSrtSource(extraState.vsSrtName, extraState.vsSrtPath, extraState.vsSourceSegments, true);
@@ -1271,7 +1202,7 @@ function setVsVideoSource(res) {
   extraState.vsSourceSegments = [];
   renderVsSource(formatBytes(res.size_bytes));
   renderVsOutput();
-  if (extraState.vsResult) recutVs(); // a tall clip needs shorter lines than a wide one
+  if (extraState.vsResult) recutVs();
 }
 
 function setVsSrtSource(name, path, segments, keepVideo = false, count = segments.length) {
@@ -1317,9 +1248,6 @@ function renderVsClipHistory() {
         .join("");
 }
 
-/* =====================================================================
-   EVENT RECEIVER & INITIALIZATION FOR STEPS 4-7
-   ===================================================================== */
 window.__onExtraEvent = function (event) {
   switch (event.type) {
     case "sys_task_state": {
@@ -1328,16 +1256,16 @@ window.__onExtraEvent = function (event) {
       showSysTask(event.text || "", { running: !!event.running, ok: !!event.ok, path: event.path || "", percent: event.percent });
       if (!event.running) {
         extraState.sysTask = "";
-        keepRows((r) => r.state === "done" || r.state === "failed"); // no row goes on turning
+        keepRows((r) => r.state === "done" || r.state === "failed");
       }
       if (before !== extraState.sysTask) renderStep4();
-      if (!event.running && ["drivers", "restore"].includes(event.task)) runHardwareScan(); // the machine now shows another version
+      if (!event.running && ["drivers", "restore"].includes(event.task)) runHardwareScan();
       break;
     }
     case "care": {
       const looked = extraState.care[event.part].checking && !event.data.checking;
       extraState.care[event.part] = event.data;
-      if (event.part === "apps" && looked) { // a program that is not offered any more is not picked either
+      if (event.part === "apps" && looked) {
         const offered = [...event.data.updates, ...absentApps()].map((a) => a.id);
         extraState.wingetSelected.forEach((id) => offered.includes(id) || extraState.wingetSelected.delete(id));
       }
@@ -1371,7 +1299,7 @@ window.__onExtraEvent = function (event) {
         extraState.whisperLength = ev.duration || 0;
         showWhisperProgress(0);
       } else if (ev.event === "segment") {
-        if (ev.index === 1) extraState.whisperSegments = []; // started over on the CPU
+        if (ev.index === 1) extraState.whisperSegments = [];
         extraState.whisperSegments.push(ev);
         showWhisperProgress(ev.end);
         renderWhisperView();
@@ -1380,13 +1308,13 @@ window.__onExtraEvent = function (event) {
     }
     case "whisper_done": {
       const r = event.result || {};
-      if (r.cues) { // a stopped run keeps what it has so far
+      if (r.cues) {
         extraState.whisperRaw = r.segments || [];
         extraState.whisperTxt = r.txt || "";
         extraState.whisperSegments = r.cues;
       }
       const count = extraState.whisperSegments.length;
-      if (count) extraState.whisperKept = null; // "Cắt câu" now works on this one
+      if (count) extraState.whisperKept = null;
       if (event.ok && count) endWhisperRun("");
       else endWhisperRun(r.cancelled && count ? `Đã dừng. Giữ lại ${count} phụ đề đã chép.` : event.error || event.text || "Đã dừng.");
       break;
@@ -1397,7 +1325,7 @@ window.__onExtraEvent = function (event) {
       break;
     case "whisper_embed_done":
       extraState.whisperExporting = !!event.more;
-      if (!extraState.whisperRunning && !event.more) whisperStrip(event.text, { file: event.output_path || "" }); // else the line belongs to what still runs
+      if (!extraState.whisperRunning && !event.more) whisperStrip(event.text, { file: event.output_path || "" });
       break;
     case "media_studio_state":
       extraState.msRunning = !!event.running;
@@ -1421,7 +1349,7 @@ window.__onExtraEvent = function (event) {
       if (job.kind === "batch") endIpJob(event.text, { ok: event.ok, dir: event.output_path });
       else if (!event.ok) endIpJob(event.error || "Không tách được nền.");
       else if (event.saved) endIpJob(`Đã lưu ${event.output_name}`, { ok: true, file: event.output_path });
-      else endIpJob(""); // the picture itself is the answer
+      else endIpJob("");
       break;
     }
     case "vietsub_state":
@@ -1436,16 +1364,15 @@ window.__onExtraEvent = function (event) {
         extraState.vsResult = event.result;
         extraState.vsResultFor = extraState.vsVideoPath;
         extraState.vsAside = null;
-        extraState.vsKept = null; // the voice now has the sentences of this translation
+        extraState.vsKept = null;
         extraState.vsResultLang = extraState.vsAskedLang || $("selVsDstLang").value;
         extraState.vsEdits = {};
         extraState.vsCarried = {};
-        $("vsProgressBox").classList.add("hidden"); // the subtitles themselves are the answer
+        $("vsProgressBox").classList.add("hidden");
         renderVsOutput();
       } else {
         vsStrip(event.error || "Đã dừng.");
         if (event.segments && event.segments.length) {
-          // The speech is already written down, only the translation is missing
           const aside = extraState.vsAside;
           setVsSrtSource("bản nghe được, chưa dịch", "", event.segments, true);
           extraState.vsAside = aside;
@@ -1567,7 +1494,6 @@ window.__initStudioExtra = function (boot) {
   switchIpMode(extraState.ipMode);
   renderIpFiles();
 
-  // Step 8 boot state
   if (boot.vietsub) {
     if (boot.vietsub.output_dir) extraState.vsOutDir = boot.vietsub.output_dir;
     if (boot.vietsub.whisper_model) $("selVsModel").value = boot.vietsub.whisper_model;
@@ -1618,7 +1544,6 @@ window.__initStudioExtra = function (boot) {
   renderLiveSubFeed();
   refreshLiveAudioDevices();
 
-  // --- Bind Step 4 Events ---
   $("sysModeTabs").addEventListener("click", (e) => {
     const btn = e.target.closest(".mode-tab");
     if (btn) switchSysMode(btn.dataset.mode);
@@ -1640,8 +1565,8 @@ window.__initStudioExtra = function (boot) {
   $("sysDrvList").addEventListener("click", (e) => {
     const skip = e.target.closest("[data-skip]");
     if (!skip || !api()) return;
-    e.preventDefault(); // it stands inside the row's label
-    if (e.detail < 2) api().step4_skip_driver(skip.dataset.skip); // the second press of a double click would hit the next row
+    e.preventDefault();
+    if (e.detail < 2) api().step4_skip_driver(skip.dataset.skip);
   });
   const onTick = (list, change) =>
     $(list).addEventListener("change", (e) => {
@@ -1702,7 +1627,6 @@ window.__initStudioExtra = function (boot) {
     startSysTask("apps", (a) => a.step4_install_apps(ids));
   });
 
-  // --- Bind Step 5 (Whisper) Events ---
   $("btnWhisperChooseDir").addEventListener("click", async () => {
     if (!api()) return;
     const d = await api().choose_folder("whisper");
@@ -1712,7 +1636,6 @@ window.__initStudioExtra = function (boot) {
     }
   });
   $("btnWhisperOpenDir").addEventListener("click", () => api() && api().open_output_dir(extraState.whisperOutDir));
-  // Where the file comes from. The start page and the "Đổi file" menu offer the same three ways.
   const _pickWhisper = {
     media: async (paths) => setWhisperMedia(await api().step5_pick_media(paths)),
     yt: async () => {
@@ -1749,7 +1672,7 @@ window.__initStudioExtra = function (boot) {
     if (!api() || !extraState.whisperPath || extraState.whisperRunning) return;
     extraState.whisperAside = takeWhisperText();
     extraState.whisperInto = extraState.whisperTask === "translate" ? "en" : "";
-    extraState.whisperRunning = true; // at once: the second half of a double click must not start it again
+    extraState.whisperRunning = true;
     extraState.whisperFollow = true;
     whisperStrip("Đang mở bộ nghe…", { running: true });
     renderWhisperView();
@@ -1787,13 +1710,13 @@ window.__initStudioExtra = function (boot) {
   });
   $("txtWhisperOutput").addEventListener("input", () => {
     if (extraState.whisperView === "txt") {
-      extraState.whisperTxt = $("txtWhisperOutput").value; // still there after a look at another view
+      extraState.whisperTxt = $("txtWhisperOutput").value;
       return;
     }
     const cues = _readSrt($("txtWhisperOutput").value);
     if (!cues.length) return;
     extraState.whisperSegments = cues;
-    extraState.whisperRaw = []; // Step 8 and the other views take the corrected lines
+    extraState.whisperRaw = [];
     extraState.whisperTxt = "";
     updateWhisperPage();
   });
@@ -1805,8 +1728,7 @@ window.__initStudioExtra = function (boot) {
     await api().write_clipboard($("txtWhisperOutput").value);
     showToast("Đã copy.", "ok");
   });
-  // A time line typed wrong takes its whole subtitle away: say so instead of writing the file without it
-  const twoClocks = /^\s*\d{1,3}\s*:\s*\d{2}\s*:\s*\d{2}\S*\W{1,8}\d{1,3}\s*:\s*\d{2}\s*:\s*\d{2}/; // as Step 8 finds them
+  const twoClocks = /^\s*\d{1,3}\s*:\s*\d{2}\s*:\s*\d{2}\S*\W{1,8}\d{1,3}\s*:\s*\d{2}\s*:\s*\d{2}/;
   const _wrongTime = () => {
     const row = extraState.whisperView !== "txt" && $("txtWhisperOutput").value.split("\n").find((r) => (r.includes("-->") || twoClocks.test(r)) && !_readSrt(`${r}\nx`).length);
     if (row) showToast(`Dòng thời gian “${row.trim().slice(0, 60)}” bị sai. Đúng dạng là 00:00:04,000 --> 00:00:06,000. Sửa lại rồi bấm lần nữa.`, "warn");
@@ -1845,9 +1767,8 @@ window.__initStudioExtra = function (boot) {
     if (r && !r.ok && r.error) showToast(r.error, "err");
   });
 
-  $("selVsDstLang").addEventListener("change", updateWhisperPage); // the main button names it
+  $("selVsDstLang").addEventListener("change", updateWhisperPage);
 
-  // --- Bind Step 6 (Cut, Join, Pictures) Events ---
   $("mediaStudioTabs").addEventListener("click", (e) => {
     const b = e.target.closest(".mode-tab");
     if (b) switchMsMode(b.dataset.mode);
@@ -1862,7 +1783,6 @@ window.__initStudioExtra = function (boot) {
   });
   $("btnMsOpenDir").addEventListener("click", () => api() && api().open_output_dir(extraState.msOutDir));
 
-  // Where clips come from. The start page, the "Đổi video" menu and the head of the list offer the same two ways.
   const _openMs = async (how, paths = []) => {
     if (!api()) return;
     const mode = extraState.msMode;
@@ -1892,7 +1812,7 @@ window.__initStudioExtra = function (boot) {
   };
   $("rngMsTime").addEventListener("input", (e) => _seekMs(parseFloat(e.target.value)));
   const _markMs = (id, sec) => {
-    const most = (extraState.msVideo.duration || Infinity) - (id === "inpMsStart" ? 0.2 : 0); // core takes at least 0.2 seconds
+    const most = (extraState.msVideo.duration || Infinity) - (id === "inpMsStart" ? 0.2 : 0);
     $(id).value = String(+Math.max(0, Math.min(sec, most)).toFixed(2));
     renderMs();
   };
@@ -1900,10 +1820,10 @@ window.__initStudioExtra = function (boot) {
   $("btnMsSetEnd").addEventListener("click", () => _markMs("inpMsEnd", Math.round(extraState.msCurTime * 10) / 10));
   ["inpMsStart", "inpMsEnd"].forEach((id) => {
     $(id).addEventListener("input", renderMs);
-    $(id).addEventListener("change", () => { // a typed second: the picture shows where it cuts
+    $(id).addEventListener("change", () => {
       _markMs(id, parseFloat($(id).value) || (id === "inpMsEnd" ? extraState.msVideo.duration : 0));
       const sec = parseFloat($(id).value);
-      if (!extraState.msVideo.duration) $("rngMsTime").max = String(Math.max(1, sec, parseFloat($("inpMsEnd").value))); // now there is a length to wind through
+      if (!extraState.msVideo.duration) $("rngMsTime").max = String(Math.max(1, sec, parseFloat($("inpMsEnd").value)));
       $("rngMsTime").value = String(sec);
       _seekMs(sec);
     });
@@ -1915,10 +1835,10 @@ window.__initStudioExtra = function (boot) {
     extraState.msCutMode = b.dataset.cmode;
     document.querySelectorAll("#msCutModeGroup .choice").forEach((x) => x.classList.toggle("active", x === b));
     const mb = extraState.msCutMode === "target_mb";
-    b.after($("msCutFields")); // the settings stand under the way they belong to
+    b.after($("msCutFields"));
     $("msCutFields").classList.toggle("hidden", extraState.msCutMode === "copy");
     $("msTargetMbBox").classList.toggle("hidden", !mb);
-    $("selMsMaxHeight").options[0].text = mb ? "Tự chọn" : "Giữ nguyên"; // core goes down to 720p when the MB are few
+    $("selMsMaxHeight").options[0].text = mb ? "Tự chọn" : "Giữ nguyên";
     renderMs();
     $("msCutFields").scrollIntoView({ block: "nearest" });
   });
@@ -1930,7 +1850,7 @@ window.__initStudioExtra = function (boot) {
   });
   $("inpMsTargetMb").addEventListener("input", renderMs);
   $("inpMsTargetMb").addEventListener("change", (e) => {
-    e.target.value = String(Math.min(2000, Math.max(1, parseFloat(e.target.value) || 8))); // core takes at least 1 MB
+    e.target.value = String(Math.min(2000, Math.max(1, parseFloat(e.target.value) || 8)));
     renderMs();
   });
   $("selMsMaxHeight").addEventListener("change", (e) => {
@@ -1959,14 +1879,13 @@ window.__initStudioExtra = function (boot) {
     document.querySelectorAll("#segMsFrameFmt .seg-btn").forEach((x) => x.classList.toggle("active", x === b));
   });
 
-  // One job at a time for the three tabs
   const _runMs = async (start) => {
     if (!api() || extraState.msRunning) return;
     extraState.msRunning = true;
     extraState.msStripTab = extraState.msMode;
     msStrip("Đang chuẩn bị…");
     const r = await start().catch((e) => ({ ok: false, error: e.message || String(e) }));
-    if (r && !r.ok) { // refused before it began
+    if (r && !r.ok) {
       extraState.msRunning = false;
       msStrip(r.error || "Chưa làm được.");
     }
@@ -2011,7 +1930,6 @@ window.__initStudioExtra = function (boot) {
     else if (act === "up" && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
     else if (act === "down" && i < arr.length - 1) [arr[i], arr[i + 1]] = [arr[i + 1], arr[i]];
     renderMsMergeList();
-    // The keyboard stays with the clip that was moved, or with the one that took the place of the removed one
     const at = act === "up" ? i - 1 : act === "down" ? i + 1 : Math.min(i, arr.length - 1);
     const button = (which) => $("msMergeList").querySelector(`${which}[data-idx="${at}"]:enabled`);
     (button(`[data-mact="${act}"]`) || button(""))?.focus();
@@ -2024,7 +1942,6 @@ window.__initStudioExtra = function (boot) {
   $("btnMsOpenOut").addEventListener("click", () => api() && extraState.msLastOut && api().open_file_path(extraState.msLastOut));
   $("btnMsRevealOut").addEventListener("click", () => api() && extraState.msLastOut && api().reveal_file_path(extraState.msLastOut));
 
-  // --- Bind Step 7 (Image Studio) Events ---
   $("imgProTabs").addEventListener("click", (e) => {
     const b = e.target.closest(".mode-tab");
     if (b) switchIpMode(b.dataset.mode);
@@ -2036,11 +1953,10 @@ window.__initStudioExtra = function (boot) {
   });
   $("btnIpOpenDir").addEventListener("click", () => api() && api().open_output_dir(extraState.ipOutDir));
 
-  // Where the pictures come from. The start page and the "Đổi ảnh" menu offer the same ways.
   const _loadIp = async (res) => {
     if (!res || !res.ok || !res.files || !res.files.length) return;
     extraState.ipFiles = res.files;
-    if (!extraState.ipJob) ipStrip(""); // it was about the pictures before
+    if (!extraState.ipJob) ipStrip("");
     await selectIpImage(0);
   };
   const _pasteIp = async () => {
@@ -2089,7 +2005,6 @@ window.__initStudioExtra = function (boot) {
     renderIpStage();
   });
 
-  // Python answers at once whether it can begin; the rest comes as rembg_state and rembg_done
   const _cutoutIp = async (kind, begin) => {
     const f = currentIpFile();
     if (!f || !api() || extraState.ipJob) return;
@@ -2123,7 +2038,7 @@ window.__initStudioExtra = function (boot) {
       $("selIpPreset").value = preset ? preset.id : "custom";
       renderIpStage();
     });
-    $(id).addEventListener("change", () => { $(id).value = String(ipWantedSize()[i]); }); // left empty or too large: what is really used
+    $(id).addEventListener("change", () => { $(id).value = String(ipWantedSize()[i]); });
   });
   $("segIpFit").addEventListener("click", (e) => {
     const b = e.target.closest(".seg-btn");
@@ -2168,13 +2083,11 @@ window.__initStudioExtra = function (boot) {
   $("btnIpOpenOut").addEventListener("click", () => api() && api().open_file_path(extraState.ipLastOut.file));
   $("btnIpStripClose").addEventListener("click", () => ipStrip(""));
 
-  // --- Bind Step 8 (Live Web Video Vietsub, Auto-Vietsub, Text & Clipboard) Events ---
   $("vsModeTabs").addEventListener("click", (e) => {
     const b = e.target.closest(".mode-tab");
     if (b) switchVsMode(b.dataset.mode);
   });
 
-  // 8A: Live Web Video Vietsub
   $("btnLiveRefreshDevs").addEventListener("click", async () => {
     await refreshLiveAudioDevices();
     showToast("Đã làm mới danh sách loa / tai nghe.", "info");
@@ -2218,7 +2131,7 @@ window.__initStudioExtra = function (boot) {
       "info"
     );
   });
-  let asked = false; // the answer is on its way: the app may still be looking for its tools
+  let asked = false;
   $("btnLiveToggle").addEventListener("click", async () => {
     if (!api() || asked) return;
     if (extraState.liveRunning) {
@@ -2304,7 +2217,6 @@ window.__initStudioExtra = function (boot) {
   });
   $("btnVsOpenDir").addEventListener("click", () => api() && api().open_output_dir(extraState.vsOutDir));
 
-  // Where the file comes from. The start page and the "Đổi file" menu offer the same four ways.
   const _pickVs = {
     media: async (paths = []) => {
       const r = await api().step5_pick_media(paths);
@@ -2326,7 +2238,7 @@ window.__initStudioExtra = function (boot) {
   FILE_OPENERS[8] = async (files) => {
     switchVsMode("vietsub");
     if (extraState.vsRunning) return showToast("Bước 8 đang chạy. Đợi xong hoặc bấm Dừng rồi thả lại.", "warn");
-    const subtitles = files.find((f) => f.kind.endsWith("subtitle")); // a clip and its .srt may come together
+    const subtitles = files.find((f) => f.kind.endsWith("subtitle"));
     const media = files.find((f) => !f.kind.endsWith("subtitle"));
     if (media) await _pickVs.media([media.path]);
     if (subtitles) await _pickVs.srt(subtitles.path);
@@ -2359,7 +2271,6 @@ window.__initStudioExtra = function (boot) {
   $("segVsView").addEventListener("click", async (e) => {
     const b = e.target.closest(".mini-seg-btn");
     if (!b) return;
-    // Keeps what is in the box in its own track before the view changes
     const carrying = extraState.vsResult ? carryVsEdits() : null;
     extraState.vsView = b.dataset.view;
     document.querySelectorAll("#segVsView .mini-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
@@ -2472,7 +2383,6 @@ window.__initStudioExtra = function (boot) {
   $("btnVsBurnSoft").addEventListener("click", () => _runVsBurn("soft"));
   $("btnVsBurnHard").addEventListener("click", () => _runVsBurn("hardsub"));
 
-  // 8B: AI voice-over (lồng tiếng)
   let _vsDubAudio = null;
   const _stopVsDubPreview = () => {
     if (_vsDubAudio) {
@@ -2570,7 +2480,6 @@ window.__initStudioExtra = function (boot) {
     if (r && !r.ok && r.error) showToast(r.error, "err");
   });
 
-  // 8B: Instant Text Translator
   const _runVsTextTranslate = async () => {
     if (!api()) return;
     const raw = $("txtVsRawInput").value;
@@ -2659,7 +2568,6 @@ window.__initStudioExtra = function (boot) {
     _toastSaved(await api().step8_save_file($("txtVsTranslated").value, "txt", "ban_dich", "_vi", extraState.vsOutDir));
   });
 
-  // 8C: Clipboard Quick Translate & Floating Overlay
   $("btnVsToggleClip").addEventListener("click", async () => {
     if (!api()) return;
     const res = await api().step8_toggle_clip_translate(!extraState.vsClipEnabled, extraState.vsTwoWay);
@@ -2695,11 +2603,10 @@ window.__initStudioExtra = function (boot) {
     }
   });
 
-  // Ctrl+V paste shortcuts for Steps 5, 6, 7, 8
   document.addEventListener("keydown", (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "v") return;
     const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
-    if ((tag === "input" && document.activeElement.type !== "range") || tag === "textarea") return; // nothing can be pasted into a slider
+    if ((tag === "input" && document.activeElement.type !== "range") || tag === "textarea") return;
     if (state.activePage === "step5_whisper") {
       e.preventDefault();
       $("btnWhisperPaste").click();

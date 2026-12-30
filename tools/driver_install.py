@@ -1,10 +1,3 @@
-"""Step 4: fetch the chosen drivers, look at them closely, install them after one question, and say what came of it.
-
-Packages from Microsoft's driver catalogue (.cab with an .inf in it) go to Windows' own pnputil. NVIDIA's package is a
-program of its own, which the user follows by hand. What counts at the end is the version that the device runs, not
-what a program printed. Windows keeps the package that was in use before, so the user can go back (way_back).
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -39,20 +32,19 @@ except ImportError:
 
 _SYSTEM32 = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
 PNPUTIL = os.path.join(_SYSTEM32, "pnputil.exe")
-# https only. An entry with a scheme ("http://127.0.0.1:8123") stands for exactly that server; only the tests have one.
-ALLOWED_HOSTS = ("*.download.windowsupdate.com", "*.delivery.mp.microsoft.com", "*.nvidia.com")  # as driver_sources.py lets them through
+ALLOWED_HOSTS = ("*.download.windowsupdate.com", "*.delivery.mp.microsoft.com", "*.nvidia.com")
 
 MB = 1024 * 1024
-SPARE = 200 * MB  # room that is left over for Windows itself
-LINE_TIMEOUT = 20  # seconds without a byte: the line counts as broken
-PAUSE = 1.5  # seconds before the next try, longer each time
-SETTLE = 10  # seconds that a device gets to show its new version
+SPARE = 200 * MB
+LINE_TIMEOUT = 20
+PAUSE = 1.5
+SETTLE = 10
 NVIDIA_PATIENCE = 3600
-_RESTART = (3010, 1641)  # pnputil: done, but the PC has to restart
-_CHANGED = -1  # not pnputil's: the files are no longer the ones that were looked at
-_WORK = "tai-driver-"  # our sub-folders begin with this, so that the next run finds a kept NVIDIA file
+_RESTART = (3010, 1641)
+_CHANGED = -1
+_WORK = "tai-driver-"
 
-NVIDIA = "NVIDIA Corporation"  # the name in its signature
+NVIDIA = "NVIDIA Corporation"
 
 FOREIGN = "Link tải không nằm trên máy chủ của Microsoft hoặc NVIDIA nên app không tải."
 DAMAGED = "File tải về không khớp với file gốc của hãng nên app không cài. Bấm lại để tải lần nữa."
@@ -64,22 +56,22 @@ NVIDIA_OPEN = "Bộ cài của NVIDIA vẫn mở, bạn cứ làm tiếp ở đ�
 
 
 class Problem(Exception):
-    """Something that goes wrong in real life. Its text is the sentence for the user."""
+    pass
 
 
 class Stopped(Exception):
-    """The user pressed stop."""
+    pass
 
 
 class InUse(NamedTuple):
-    version: str  # "2540.8.7.0"
-    date: str  # "2025-10-03"
-    restart: bool = False  # Windows waits for a restart to finish this device
+    version: str
+    date: str
+    restart: bool = False
 
 
 class Part(NamedTuple):
     inf: Path
-    inf_print: str  # SHA-256: the task with administrator rights compares it again, right before it installs
+    inf_print: str
     cat: Path
     cat_print: str
 
@@ -87,11 +79,8 @@ class Part(NamedTuple):
 class Package(NamedTuple):
     row: dict
     version: str
-    targets: list[str]  # the devices it is newer for
-    parts: list[Part]  # the driver itself comes last, after the pieces that belong to it
-
-
-# ---------------------------------------------------------------- what Windows knows
+    targets: list[str]
+    parts: list[Part]
 
 
 class _PropertyKey(ctypes.Structure):
@@ -103,10 +92,6 @@ _DEVICE_KEYS = "540b947e-8b40-45bc-a8a2-6a0b894cbda2"
 
 
 def drivers_in_use(devices: list[str]) -> dict[str, InUse]:
-    """DEVPKEY_Device_DriverVersion, _DriverDate and _IsRebootRequired of these devices; one that is not there is left out.
-
-    The same values as Get-PnpDeviceProperty gives, asked for directly: that needs 5 ms for 60 devices, PowerShell 17 s.
-    """
     manager = ctypes.WinDLL("cfgmgr32")
 
     def value(node: wintypes.DWORD, group: str, number: int) -> bytes:
@@ -122,7 +107,7 @@ def drivers_in_use(devices: list[str]) -> dict[str, InUse]:
         if manager.CM_Locate_DevNodeW(ctypes.byref(node), ctypes.c_wchar_p(device), 0):
             continue
         version = value(node, _DRIVER_KEYS, 3).decode("utf-16-le", "replace").rstrip("\0")
-        days = int.from_bytes(value(node, _DRIVER_KEYS, 2), "little") // 864_000_000_000  # it counts 100 ns since 1601
+        days = int.from_bytes(value(node, _DRIVER_KEYS, 2), "little") // 864_000_000_000
         date = (datetime.date(1601, 1, 1) + datetime.timedelta(days=days)).isoformat() if days else ""
         found[device] = InUse(version, date, value(node, _DEVICE_KEYS, 16) == b"\xff")
     return found
@@ -137,10 +122,6 @@ class _ProcessEntry(ctypes.Structure):
 
 
 def processes() -> list[tuple[int, int, str]]:
-    """(number, number of its parent, program name) of all that runs. Needs no rights, also for programs that have more.
-
-    A program that has ended stays listed while somebody holds on to it; it has no threads any more.
-    """
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
     kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
@@ -159,9 +140,6 @@ def processes() -> list[tuple[int, int, str]]:
 
 def free_space(path: Path) -> int:
     return shutil.disk_usage(path).free
-
-
-# ---------------------------------------------------------------- signatures
 
 
 class _Guid(ctypes.Structure):
@@ -190,10 +168,6 @@ class _InfSigner(ctypes.Structure):
 
 
 def signer_of(path: Path, handle: Optional[int] = None) -> str:
-    """Who signed the file, or "" when the signature is missing, wrong or not trusted.
-
-    For an .inf Windows looks into the .cat that the .inf names: that one must be signed and must list this very .inf.
-    """
     if path.suffix.lower() == ".inf":
         setupapi = ctypes.WinDLL("setupapi", use_last_error=True)
         setupapi.SetupVerifyInfFileW.argtypes = [wintypes.LPCWSTR, ctypes.c_void_p, ctypes.POINTER(_InfSigner)]
@@ -211,9 +185,9 @@ def signer_of(path: Path, handle: Optional[int] = None) -> str:
     trust.WTHelperGetProvCertFromChain.restype = ctypes.POINTER(_ProviderCert)
     crypt.CertGetNameStringW.argtypes = [ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p, wintypes.LPWSTR, wintypes.DWORD]
 
-    verify = _Guid.from_buffer_copy(uuid.UUID("00AAC56B-CD44-11D0-8CC2-00C04FC295EE").bytes_le)  # WINTRUST_ACTION_GENERIC_VERIFY_V2
+    verify = _Guid.from_buffer_copy(uuid.UUID("00AAC56B-CD44-11D0-8CC2-00C04FC295EE").bytes_le)
     about_file = _TrustFile(ctypes.sizeof(_TrustFile), str(path), handle, None)
-    data = _TrustData(cbStruct=ctypes.sizeof(_TrustData), ui=2, choice=1, file=ctypes.pointer(about_file), action=1, flags=0x1000)  # no window, no network
+    data = _TrustData(cbStruct=ctypes.sizeof(_TrustData), ui=2, choice=1, file=ctypes.pointer(about_file), action=1, flags=0x1000)
     try:
         if trust.WinVerifyTrust(None, ctypes.byref(verify), ctypes.byref(data)):
             return ""
@@ -224,18 +198,17 @@ def signer_of(path: Path, handle: Optional[int] = None) -> str:
             crypt.CertGetNameStringW(owner.contents.certificate, 4, 0, None, name, 300)
         return name.value
     finally:
-        data.action = 2  # let go of what the first call has kept
+        data.action = 2
         trust.WinVerifyTrust(None, ctypes.byref(verify), ctypes.byref(data))
 
 
 @contextlib.contextmanager
 def _held(path: Path) -> Iterator[int]:
-    """Keep the file open so that no other program can change or replace it between the look and the use."""
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
     kernel32.CreateFileW.restype = wintypes.HANDLE
     kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
-    handle = kernel32.CreateFileW(str(path), 0x80000000, 0x1, None, 3, 0x80, None)  # reading, others may only read as well
+    handle = kernel32.CreateFileW(str(path), 0x80000000, 0x1, None, 3, 0x80, None)
     if handle == wintypes.HANDLE(-1).value:
         raise ctypes.WinError(ctypes.get_last_error())
     try:
@@ -244,11 +217,7 @@ def _held(path: Path) -> Iterator[int]:
         kernel32.CloseHandle(handle)
 
 
-# ---------------------------------------------------------------- loading
-
-
 def _permitted(url: str, hosts: tuple[str, ...]) -> str:
-    """The address to use: https where the catalogue gives http. Any other server than the allowed ones is refused."""
     for address in (url, re.sub(r"(?i)^http:", "https:", url)):
         with contextlib.suppress(ValueError):
             parts = urlsplit(address)
@@ -265,16 +234,11 @@ class _Redirects(urllib.request.HTTPRedirectHandler):
     def __init__(self, hosts: tuple[str, ...]) -> None:
         self.hosts = hosts
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001 - the signature is urllib's
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
         return super().redirect_request(req, fp, code, msg, headers, _permitted(newurl, self.hosts))
 
 
 def _read_web(url: str, headers: dict[str, str], hosts: tuple[str, ...], out: queue.Queue, gone: threading.Event) -> None:
-    """Hand over the answer's head, its bytes, and b"" at the end; or the exception.
-
-    Runs in a thread of its own: a silent server can hold a call for long, and stop has to work at once. It never
-    touches the file, so whoever stops can delete that right away.
-    """
     def put(item: object) -> None:
         while not gone.is_set():
             with contextlib.suppress(queue.Full):
@@ -289,7 +253,7 @@ def _read_web(url: str, headers: dict[str, str], hosts: tuple[str, ...], out: qu
                 put(data)
                 if not data:
                     break
-    except Exception as exc:  # noqa: BLE001 - whatever it is, the caller waits for an answer
+    except Exception as exc:
         put(exc)
 
 
@@ -304,7 +268,6 @@ def _line_problem(exc: Optional[Exception], have: int) -> str:
 
 
 def _load(url: str, part: Path, hosts: tuple[str, ...], stop: threading.Event, on_bytes: Callable[[int, int], None]) -> tuple[int, str]:
-    """Load the file and give its length and SHA-256. A broken line is taken up where it broke, up to three tries."""
     url = _permitted(url, hosts)
     have, total, tag, tries, digest = 0, 0, "", 0, hashlib.sha256()
     with open(part, "wb") as f:
@@ -314,7 +277,7 @@ def _load(url: str, part: Path, hosts: tuple[str, ...], stop: threading.Event, o
             if have:
                 headers["Range"] = f"bytes={have}-"
                 if tag:
-                    headers["If-Range"] = tag  # the rest only if it is still the same file
+                    headers["If-Range"] = tag
             out: queue.Queue = queue.Queue(32)
             gone = threading.Event()
             threading.Thread(target=_read_web, args=(url, headers, hosts, out, gone), daemon=True).start()
@@ -334,7 +297,7 @@ def _load(url: str, part: Path, hosts: tuple[str, ...], stop: threading.Event, o
                     if isinstance(item, tuple):
                         status, about, length = item
                         if have and not (status == 206 and str(about.get("Content-Range")).startswith(f"bytes {have}-")):
-                            have, digest = 0, hashlib.sha256()  # this server sends the file from its beginning
+                            have, digest = 0, hashlib.sha256()
                             f.seek(0)
                             f.truncate()
                         total = have + length if length else 0
@@ -354,14 +317,14 @@ def _load(url: str, part: Path, hosts: tuple[str, ...], stop: threading.Event, o
             if isinstance(problem, Problem):
                 raise problem
             if isinstance(problem, urllib.error.HTTPError):
-                if problem.code == 416:  # the file there has become shorter
+                if problem.code == 416:
                     have, digest = 0, hashlib.sha256()
                     f.seek(0)
                     f.truncate()
                 elif problem.code < 500 and problem.code not in (408, 429):
                     raise Problem(_line_problem(problem, have))
             if have - start > 32 * MB:
-                tries = 0  # a poor line that still brings a good piece each time gets there in the end
+                tries = 0
             if tries >= 3:
                 raise Problem(_line_problem(problem, have))
             if stop.wait(PAUSE * tries):
@@ -369,7 +332,6 @@ def _load(url: str, part: Path, hosts: tuple[str, ...], stop: threading.Event, o
 
 
 def _put_in_place(part: Path, dest: Path, stop: threading.Event) -> None:
-    """A virus scanner may hold a new file for a moment."""
     end = time.monotonic() + 10
     while True:
         try:
@@ -381,11 +343,7 @@ def _put_in_place(part: Path, dest: Path, stop: threading.Event) -> None:
                 raise Stopped from None
 
 
-# ---------------------------------------------------------------- the package
-
-
 def _files_in_cab(cab: Path) -> dict[str, int]:
-    """Names and sizes from the header, known before anything is unpacked. A name that leads out of the folder is refused."""
     found: dict[str, int] = {}
     try:
         with open(cab, "rb") as f:
@@ -412,7 +370,6 @@ def _unpack(cab: Path, into: Path, stop: threading.Event) -> None:
     files = _files_in_cab(cab)
     _need_room(into.parent, sum(files.values()))
     into.mkdir()
-    # Started inside the folder, with short names: expand.exe reads "Tải về" in a path as "T?i v?" and finds nothing.
     child = subprocess.Popen([os.path.join(_SYSTEM32, "expand.exe"), "-F:*", cab.name, into.name], cwd=into.parent, stdin=subprocess.DEVNULL,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=CREATE_NO_WINDOW)
     while child.poll() is None:
@@ -420,7 +377,6 @@ def _unpack(cab: Path, into: Path, stop: threading.Event) -> None:
             child.kill()
             child.wait()
             raise Stopped
-    # expand.exe also ends with 0 when it has left something out, so the files themselves are looked at.
     if child.returncode or any(not (into / name).is_file() or (into / name).stat().st_size != size for name, size in files.items()):
         raise Problem(NOT_A_PACKAGE)
 
@@ -430,7 +386,6 @@ def _items(value: str) -> list[str]:
 
 
 def read_inf(path: Path) -> dict:
-    """What matters in a driver's .inf: {"class", "date": "2026-08-01", "version", "catalog", "ids": hardware ids in capitals}."""
     raw = path.read_bytes()
     if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
         text = raw.decode("utf-16", "replace")
@@ -443,12 +398,12 @@ def read_inf(path: Path) -> dict:
     current: list[tuple[str, str]] = []
     before = ""
     for line in text.splitlines():
-        line = before + re.match(r'(?:[^";]+|"[^"]*(?:"|$))*', line).group(0).strip()  # without the remark behind ;
+        line = before + re.match(r'(?:[^";]+|"[^"]*(?:"|$))*', line).group(0).strip()
         before = ""
         if line.startswith("[") and "]" in line:
             current = sections.setdefault(line[1:line.index("]")].strip().lower(), [])
         elif line.endswith("\\"):
-            before = line[:-1]  # the line goes on in the next one
+            before = line[:-1]
         elif line:
             key, _, value = line.partition("=")
             current.append((key.strip().strip('"'), value.strip()))
@@ -460,10 +415,10 @@ def read_inf(path: Path) -> dict:
 
     version = {key.lower(): plain(value) for key, value in sections.get("version", [])}
     ids: set[str] = set()
-    for key, value in sections.get("manufacturer", []):  # %Intel% = Intel, NTamd64.10.0  ->  [Intel], [Intel.NTamd64.10.0]
+    for key, value in sections.get("manufacturer", []):
         name, *systems = map(plain, _items(value) or [key])
-        for section in (name, *(f"{name}.{system}" for system in systems if not re.match("(?i)nt(x86|arm|ia64)", system))):  # not for other processors
-            for _, model in sections.get(section.lower(), []):  # %Device% = Install section, id, id…
+        for section in (name, *(f"{name}.{system}" for system in systems if not re.match("(?i)nt(x86|arm|ia64)", system))):
+            for _, model in sections.get(section.lower(), []):
                 ids.update(plain(item).upper() for item in _items(model)[1:])
     day = re.match(r"(\d{1,2})[/-](\d{1,2})[/-](\d{4})\s*(?:,\s*([\d.]+))?", version.get("driverver", ""))
     return {
@@ -480,7 +435,6 @@ def _numbers(version: str) -> tuple[int, ...]:
 
 
 def _newer(info: dict, used: InUse) -> bool:
-    """Windows' own order: the later date wins, then the higher version."""
     mine, theirs = _numbers(info["version"]), _numbers(used.version)
     if info["date"] and used.date:
         return (info["date"], mine) > (used.date, theirs)
@@ -492,7 +446,6 @@ def _fingerprint(path: Path) -> str:
 
 
 def _examine(folder: Path, row: dict, used: dict[str, InUse], signer: Callable[..., str]) -> Package:
-    """Find the row's driver in the unpacked package and look at it before anybody is asked for rights."""
     def sealed(inf: Path, catalog: str) -> Optional[Part]:
         cat = inf.with_name(PureWindowsPath(catalog).name) if catalog else inf
         if cat == inf or not cat.is_file():
@@ -501,9 +454,9 @@ def _examine(folder: Path, row: dict, used: dict[str, InUse], signer: Callable[.
             return Part(inf, _fingerprint(inf), cat, _fingerprint(cat)) if signer(inf).startswith("Microsoft Windows") else None
 
     kind, wanted = str(row.get("device_class") or "").lower(), {str(item).upper() for item in row.get("match_ids") or []}
-    kind = "" if kind == "unknown" else kind  # a device that never had a driver
-    kinds = {"camera", "image"} if kind in ("camera", "image") else {kind}  # cameras got a class of their own in 2018
-    fault = (0, "Gói tải về không có driver bên trong.")  # of several .inf the one that came furthest gives the reason
+    kind = "" if kind == "unknown" else kind
+    kinds = {"camera", "image"} if kind in ("camera", "image") else {kind}
+    fault = (0, "Gói tải về không có driver bên trong.")
     drivers: list[tuple] = []
     pieces: list[Part] = []
     for inf in sorted(folder.rglob("*.inf")):
@@ -525,12 +478,9 @@ def _examine(folder: Path, row: dict, used: dict[str, InUse], signer: Callable[.
             drivers.append((info["date"], _numbers(info["version"]), part, info["version"], targets))
     if not drivers:
         raise Problem(fault[1])
-    drivers.sort(key=lambda driver: driver[:2])  # the newest comes last; one package can hold an .inf for each of several devices
+    drivers.sort(key=lambda driver: driver[:2])
     *_, version, targets = drivers[-1]
     return Package(row, version, targets, [*pieces, *(driver[2] for driver in drivers)])
-
-
-# ---------------------------------------------------------------- room and folders
 
 
 def _amount(size: int) -> str:
@@ -548,21 +498,17 @@ def _need_room(path: Path, size: int) -> None:
 
 
 def _workplace(folder: Path) -> Path:
-    """A new sub-folder of `folder`, or of the temp folder when that one cannot be written or lies too deep.
-
-    Windows' own tools end at paths of 260 characters, and the files inside a package need their share of them.
-    """
     problem: Optional[OSError] = None
     temp = Path(tempfile.gettempdir())
     for base in (folder, temp) if len(os.path.abspath(folder)) <= 160 else (temp,):
         try:
             base.mkdir(parents=True, exist_ok=True)
-            base = Path(os.path.realpath(base))  # the task with administrator rights does not see a mapped drive letter
+            base = Path(os.path.realpath(base))
             if str(base).startswith("\\\\"):
                 continue
             place = base / f"{_WORK}{uuid.uuid4().hex[:8]}"
             place.mkdir()
-            (place / "thu").write_bytes(b"")  # Windows' ransomware protection lets a folder be made, but no file in it
+            (place / "thu").write_bytes(b"")
             (place / "thu").unlink()
             return place
         except OSError as exc:
@@ -571,10 +517,6 @@ def _workplace(folder: Path) -> Path:
 
 
 def _tidy(place: Path, wanted: set[str]) -> None:
-    """Clear away what earlier runs left: files half loaded when the app was closed, and NVIDIA's packages nobody will use any more.
-
-    Only folders that carry our own kind of name, and none of the last day: a second window of the app may be at work in it.
-    """
     for old in place.parent.glob(f"{_WORK}*"):
         with contextlib.suppress(OSError):
             if old == place or not re.fullmatch(rf"{_WORK}[0-9a-f]{{8}}", old.name) or os.path.realpath(old) != str(old):
@@ -587,7 +529,6 @@ def _tidy(place: Path, wanted: set[str]) -> None:
 
 
 def _remove(path: Path) -> None:
-    """Delete one of our own files or folders. Files from a package may be write-protected."""
     def again(function: Callable, name: str, _: object) -> None:
         with contextlib.suppress(OSError):
             os.chmod(name, stat.S_IWRITE)
@@ -608,10 +549,6 @@ def _file_problem(exc: OSError) -> str:
     return f"Không đọc ghi được file tải về (mã {getattr(exc, 'winerror', None) or exc.errno})."
 
 
-# ---------------------------------------------------------------- installing
-
-# Between the look at the files and the user's yes, another program could swap them. So they are held open, compared
-# with their fingerprints, and only then installed. All other files of a package are listed in its .cat, which Windows checks.
 _ADD_ONE = r"""
 function Add-One([int]$n, [string]$inf, [string]$infPrint, [string]$cat, [string]$catPrint) {
   if (Test-Stopped) { return }
@@ -632,7 +569,6 @@ function Add-One([int]$n, [string]$inf, [string]$infPrint, [string]$cat, [string
 
 
 def _refusal(code: Optional[int], version: str) -> str:
-    """Why the device does not run the new driver, by pnputil's exit code."""
     if code is None:
         return "Windows chưa làm được bước cài này. Bấm lại để thử lần nữa."
     if code == _CHANGED:
@@ -651,18 +587,15 @@ def _refusal(code: Optional[int], version: str) -> str:
 
 
 def _size(row: dict) -> int:
-    """0 when it is not known."""
     size = row.get("size")
     return int(size) if isinstance(size, (int, float)) else 0
 
 
 def _fits(row: dict, size: int) -> bool:
-    """NVIDIA's site calls its package "1.04 GB", so there it only has to be near; its signature covers the whole file."""
     return not _size(row) or abs(size - _size(row)) <= (_size(row) // 10 if row.get("how") == "exe" else 0)
 
 
 def _nvidia_number(version: str) -> str:
-    """'32.0.16.2147' and '621.47' are the same driver: NVIDIA's own number is the last five figures of Windows' one."""
     parts = re.findall(r"\d+", version)
     return f"{int(parts[2]) % 10}{int(parts[3]):04d}" if len(parts) == 4 else "".join(parts)
 
@@ -674,11 +607,6 @@ def _same_version(row: dict, wanted: str, version: str) -> bool:
 
 
 def _package_runs(name: str, family: set[int]) -> bool:
-    """Whether NVIDIA's package, or a setup.exe that came out of it, still runs.
-
-    `family` keeps their numbers: a setup.exe names its parent also after that one has ended. Other programs that the
-    setup starts (NVIDIA App stays open for good) do not count.
-    """
     alive = False
     for number, parent, program in processes():
         if program.lower() == name.lower() or (program.lower() == "setup.exe" and parent in family):
@@ -688,11 +616,6 @@ def _package_runs(name: str, family: set[int]) -> bool:
 
 
 def _follow_nvidia(file: Path, stop: threading.Event) -> Optional[int]:
-    """Start NVIDIA's own installer and wait for its end: the exit code, or None when the hour was over first.
-
-    The package unpacks itself and then starts its setup.exe. Its program knows both ways, to wait for setup.exe and to
-    leave at once, and which one it takes is up to the settings inside. So it is over when neither of them runs any more.
-    """
     program = ShellProcess(str(file), verb="open", show=True)
     family: set[int] = set()
     code: Optional[int] = None
@@ -727,11 +650,6 @@ def install_drivers(
     in_use: Callable[[list[str]], dict[str, InUse]] = drivers_in_use,
     signer: Callable[..., str] = signer_of,
 ) -> dict:
-    """Load, check and install the chosen drivers. A row that fails is reported and left out, the others go on.
-
-    Returns {"ok", "installed": [keys], "failed": {key: reason}, "stopped", "reboot", "message"}.
-    The names after the star are there for the tests.
-    """
     folder, rows = Path(folder), list({row["key"]: row for row in rows if row.get("key")}.values())
     log = on_log or (lambda line: None)
     installed: list[str] = []
@@ -764,7 +682,6 @@ def install_drivers(
 
     @contextlib.contextmanager
     def guarded(row: dict) -> Iterator[None]:
-        """What goes wrong with one row stays with that row."""
         if stop.is_set():
             raise Stopped
         try:
@@ -776,18 +693,17 @@ def install_drivers(
             fail(row, _file_problem(exc))
 
     def runs_it(row: dict, now: dict[str, InUse]) -> bool:
-        """Every device of the row that is there now runs the row's version."""
-        wanted = str(row.get("windows_version") or row.get("version"))  # "version" may be NVIDIA's own number, also for a .cab
+        wanted = str(row.get("windows_version") or row.get("version"))
         return bool(now) and all(_same_version(row, wanted, state.version) for state in now.values())
 
     def fetch(row: dict, dest: Path) -> None:
         name = name_of(row)
 
         def loading(have: int, total: int) -> None:
-            if max(have, total) > _size(row) and not _fits(row, max(have, total)):  # no use in loading all of it
+            if max(have, total) > _size(row) and not _fits(row, max(have, total)):
                 log(f"  Máy chủ gửi {max(have, total)} byte, phải là {_size(row)} byte")
                 raise Problem(DAMAGED)
-            _need_room(place, max(total - have, 0))  # the size may not have been known before, and others fill the disk as well
+            _need_room(place, max(total - have, 0))
             total = total or _size(row)
             percent = min(100, have * 100 // total) if total else None
             say(row["key"], "download", f"Đang tải {name}…" + (f" {percent}%" if total else ""), percent)
@@ -827,7 +743,7 @@ def install_drivers(
                 code = _CHANGED if mark[2] == "changed" else int(mark[3]) & 0xFFFFFFFF
                 if code in _RESTART:
                     restarts.add(package.row["key"])
-                if part is package.parts[-1]:  # the driver itself, not one of its pieces
+                if part is package.parts[-1]:
                     codes[package.row["key"]] = code
 
         if stop.is_set():
@@ -836,11 +752,11 @@ def install_drivers(
         lines = [f"Add-One {n} " + " ".join(map(ps_quote, part)) for n, (_, part) in enumerate(parts)]
         try:
             result = run(_ADD_ONE.replace("@PNPUTIL@", ps_quote(pnputil)) + "\n".join(lines), timeout=300 + 300 * len(parts), stop=stop, on_line=on_line)
-        except OSError as exc:  # its own files did not fit on the disk
+        except OSError as exc:
             for package in packages:
                 fail(package.row, _file_problem(exc))
             return
-        if result.refused:  # no means no: NVIDIA's installer does not come up with a second question
+        if result.refused:
             for row in [package.row for package in packages] + [row for row, _ in programs]:
                 fail(row, REFUSED)
             return
@@ -849,11 +765,11 @@ def install_drivers(
         end = time.monotonic() + SETTLE
         for package in packages:
             row, code = package.row, codes.get(package.row["key"])
-            while True:  # what the device runs now is what counts
+            while True:
                 now = in_use(package.targets)
                 new = [device for device in package.targets if device in now and _same_version(row, package.version, now[device].version)]
                 complete = bool(new) and all(device in new for device in package.targets if device in now)
-                if complete or code != 0 or time.monotonic() > end:  # also after a stop: this driver is in, and the row must say so
+                if complete or code != 0 or time.monotonic() > end:
                     break
                 time.sleep(0.5)
             waits = any(state.restart and not (device in before and before[device].restart) for device, state in now.items())
@@ -862,7 +778,7 @@ def install_drivers(
             elif code is None and result.timed_out:
                 fail(row, "Windows cài quá lâu nên app không chờ nữa. Khởi động lại máy rồi bấm Dò lại nhé.")
             elif code is None and stop.is_set():
-                continue  # its turn never came
+                continue
             elif not now:
                 fail(row, AWAY)
             elif new:
@@ -870,7 +786,7 @@ def install_drivers(
             else:
                 fail(row, _refusal(code, next((state.version for state in now.values()), "")))
         if result.timed_out:
-            keep.append(place)  # the task still reads from it
+            keep.append(place)
 
     def nvidia_name(row: dict) -> str:
         name = PureWindowsPath(str(row.get("file_name") or urlsplit(str(row.get("url") or "")).path)).name
@@ -879,7 +795,6 @@ def install_drivers(
         return name
 
     def kept_file(row: dict) -> Optional[Path]:
-        """NVIDIA's package from an earlier run in which its installer was closed, if it is still whole and signed."""
         for old in place.parent.glob(f"{_WORK}*/{glob.escape(nvidia_name(row))}"):
             if _fits(row, old.stat().st_size):
                 say(row["key"], "check", f"Đang kiểm tra {name_of(row)}…")
@@ -899,7 +814,7 @@ def install_drivers(
     def follow_nvidia(row: dict, file: Path) -> None:
         nonlocal nvidia_open
         devices = list(row.get("devices") or [])
-        if runs_it(row, in_use(devices)):  # the installer that came up for another card has served this one as well
+        if runs_it(row, in_use(devices)):
             return nvidia_done(row, file)
         say(row["key"], "check", f"Đang kiểm tra {name_of(row)}…")
         with _held(file) as handle:
@@ -921,11 +836,11 @@ def install_drivers(
                 raise Problem(REFUSED if exc.winerror == ERROR_CANCELLED else f"Windows không mở được bộ cài của NVIDIA (mã {exc.winerror}).") from None
         log(f"  Bộ cài của NVIDIA kết thúc với mã {code}.")
         end = time.monotonic() + SETTLE
-        while not (now := in_use(devices)) and time.monotonic() < end:  # the card is away while Windows starts its new driver
+        while not (now := in_use(devices)) and time.monotonic() < end:
             time.sleep(0.5)
         waits = any(state.restart and not (device in before and before[device].restart) for device, state in now.items())
         if runs_it(row, now) or (code is not None and waits):
-            nvidia_done(row, file, restart=waits or code == 1)  # NVIDIA's guide: 1 is "success, but reboot required"
+            nvidia_done(row, file, restart=waits or code == 1)
         elif code is None:
             raise Problem("Đã chờ một giờ mà bộ cài của NVIDIA chưa xong. Làm xong trong cửa sổ đó rồi bấm Dò lại nhé.")
         else:
@@ -940,12 +855,12 @@ def install_drivers(
     try:
         before = in_use([device for row in rows for device in row.get("devices") or []])
         waiting = []
-        for row in sorted(rows, key=lambda row: row.get("how") == "exe"):  # NVIDIA's own program comes last
+        for row in sorted(rows, key=lambda row: row.get("how") == "exe"):
             state = {device: before[device] for device in row.get("devices") or [] if device in before}
             if not state:
                 fail(row, "Không thấy thiết bị của driver này trên máy. Bấm Dò lại rồi thử nhé.")
             elif runs_it(row, state):
-                done(row, restart=any(one_device.restart for one_device in state.values()))  # finished after an earlier stop, or in NVIDIA's window
+                done(row, restart=any(one_device.restart for one_device in state.values()))
             else:
                 waiting.append(row)
         try:
@@ -958,7 +873,7 @@ def install_drivers(
             _tidy(place, {PureWindowsPath(str(row.get("file_name"))).name for row in waiting if row.get("how") == "exe"})
 
         system = Path(os.environ.get("SystemDrive", "C:") + "\\")
-        unpacks = 0  # both kinds unpack to about three times their size; Windows copies a .cab's files twice on the way into its store
+        unpacks = 0
         packages: list[Package] = []
         programs: list[tuple[dict, Path]] = []
         for number, row in enumerate(waiting, 1):
@@ -977,11 +892,11 @@ def install_drivers(
                         kept = place / nvidia_name(row)
                         fetch(row, kept)
                         say(row["key"], "check", f"Đã tải xong {name_of(row)}, chờ cài.")
-                    keep.append(kept)  # until its driver is in: nobody wants to load 1 GB twice
+                    keep.append(kept)
                     programs.append((row, kept))
                 else:
                     packages.append(prepare(row, number))
-                unpacks = there  # a package that failed needs none
+                unpacks = there
         if packages:
             add_packages(packages)
         for row, file in programs:
@@ -992,7 +907,7 @@ def install_drivers(
         pass
     finally:
         if place is not None and place not in keep:
-            with contextlib.suppress(OSError):  # not empty when NVIDIA's file stays for the next time
+            with contextlib.suppress(OSError):
                 for item in list(place.iterdir()):
                     if item in keep:
                         log(f"  Giữ lại file đã tải xong cho lần sau: {item}")
@@ -1022,9 +937,8 @@ def install_drivers(
 
 
 def way_back() -> bool:
-    """Open Device Manager, where a device's Driver tab has "Roll Back Driver"."""
     try:
-        ShellProcess(os.path.join(_SYSTEM32, "mmc.exe"), "devmgmt.msc", show=True).close()  # with rights: without them it only shows, and cannot change
+        ShellProcess(os.path.join(_SYSTEM32, "mmc.exe"), "devmgmt.msc", show=True).close()
         return True
     except OSError:
         return False

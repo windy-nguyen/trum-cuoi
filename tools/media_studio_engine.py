@@ -1,5 +1,3 @@
-"""Step 6 Engine: Video Trimmer, Target-MB Compressor, Multi-Clip Merger & Frame Extractor."""
-
 from __future__ import annotations
 
 import json
@@ -24,20 +22,16 @@ def _utf8_env() -> dict[str, str]:
     return e
 
 
-# Sound and picture that every player and phone takes
 _H264 = ["-c:v", "libx264", "-preset", "fast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart"]
-_ENCODE_AGAIN = 180  # seconds: a longer piece is copied even if it cannot begin exactly where it should
+_ENCODE_AGAIN = 180
 
 
 def _fit(side: int) -> str:
-    """At most `side` on the short side, so a tall clip stays as sharp as a wide one. H.264 needs even numbers."""
     size = f"'if(gt(iw,ih),-2,min({side},iw))':'if(gt(iw,ih),min({side},ih),-2)'" if side else "iw:ih"
     return f"scale={size},crop=trunc(iw/2)*2:trunc(ih/2)*2"
 
 
 class MediaStudioWorker:
-    """Runs ffmpeg cut/compress/merge/frame jobs with live progress and clean cancellation."""
-
     def __init__(self, env: EnvInfo) -> None:
         self.env = env
         self._lock = threading.Lock()
@@ -63,7 +57,6 @@ class MediaStudioWorker:
         return [self.env.ffmpeg_path, "-y", "-hide_banner", "-loglevel", "error", "-progress", "pipe:1", "-nostats", *map(str, args)]
 
     def _ask(self, src: str | Path, *args: str) -> dict[str, Any]:
-        """What ffprobe says about a clip; {} if it says nothing."""
         res = subprocess.run([self.env.ffprobe_path or "ffprobe", "-v", "error", *args, "-of", "json", str(src)], capture_output=True, creationflags=CREATE_NO_WINDOW)
         try:
             return json.loads(res.stdout or b"{}")
@@ -132,10 +125,10 @@ class MediaStudioWorker:
         start_sec: float,
         end_sec: float,
         total_duration: float,
-        mode: str = "copy",        # "copy" | "target_mb" | "crf"
+        mode: str = "copy",
         target_mb: float = 10.0,
         crf: int = 24,
-        max_height: int = 0,       # 0 = keep original, or 1080 / 720 / 480
+        max_height: int = 0,
         on_progress: Optional[Callable[[float, str], None]] = None,
     ) -> dict[str, Any]:
         src = Path(src_path)
@@ -148,12 +141,11 @@ class MediaStudioWorker:
         clip_dur = max(0.2, e_sec - s_sec)
         note = ""
         if mode == "copy" and s_sec:
-            # A copy can only begin at a key picture. ffmpeg hides what comes before the wanted moment, but Windows' own players show it
             found = self._ask(src, "-select_streams", "v:0", "-read_intervals", f"{s_sec}%+#1", "-show_entries", "packet=pts_time:stream=codec_name,pix_fmt")
             starts = [float(p["pts_time"]) for p in found.get("packets") or [] if p.get("pts_time")]
             stream = (found.get("streams") or [{}])[0]
             if starts and s_sec - starts[0] > 0.05:
-                if clip_dur <= _ENCODE_AGAIN and (stream.get("codec_name"), stream.get("pix_fmt")) == ("h264", "yuv420p"):  # else colours could change
+                if clip_dur <= _ENCODE_AGAIN and (stream.get("codec_name"), stream.get("pix_fmt")) == ("h264", "yuv420p"):
                     mode, crf = "crf", 18
                 else:
                     note = "Vài phần mềm sẽ phát sớm hơn vài giây vì đây là cắt nhanh. Cần đúng từng giây thì chọn Nén theo chất lượng."
@@ -166,7 +158,7 @@ class MediaStudioWorker:
             total_kbps = (max(1.0, float(target_mb)) * 8192.0 * 0.92) / clip_dur
             audio_kbps = 96 if total_kbps < 700 else 128
             video_kbps = max(160, int(total_kbps - audio_kbps))
-            if video_kbps < 900 and not side:  # with so little to spend a smaller picture stays sharper
+            if video_kbps < 900 and not side:
                 side = 720
             cmd += ["-vf", _fit(side), *_H264, "-b:v", f"{video_kbps}k", "-maxrate", f"{int(video_kbps * 1.25)}k", "-bufsize", f"{int(video_kbps * 2)}k", "-b:a", f"{audio_kbps}k"]
         else:
@@ -193,7 +185,6 @@ class MediaStudioWorker:
         }
 
     def _kind(self, src: str | Path) -> str:
-        """What must be the same in clips that are joined without encoding: size, speed and codec alone are not enough."""
         entries = "stream=codec_type,codec_name,profile,width,height,pix_fmt,time_base,sample_rate,channels:stream_side_data=rotation"
         streams = self._ask(src, "-show_entries", entries).get("streams") or []
         return json.dumps([s for s in streams if s.get("codec_type") in ("video", "audio")], sort_keys=True)
@@ -212,7 +203,7 @@ class MediaStudioWorker:
         dest.parent.mkdir(parents=True, exist_ok=True)
         self._stop.clear()
         infos = []
-        for p in clip_paths:  # about a second each
+        for p in clip_paths:
             if self._stop.is_set():
                 return {"ok": False, "cancelled": True, "error": "Đã dừng ghép clip."}
             infos.append(inspect_video_metadata(p, self.env))
@@ -234,7 +225,6 @@ class MediaStudioWorker:
             finally:
                 list_path.unlink(missing_ok=True)
         else:
-            # Universal normalized merge (handles mismatched resolutions, FPS, or silent clips!)
             shown_w, shown_h = probe_video_size(str(clip_paths[0]), self.env)
             w, h = max(2, int(shown_w) & ~1), max(2, int(shown_h) & ~1)
             rate = min(60, max(round(float(i.get("fps") or 30)) for i in infos))
@@ -287,8 +277,8 @@ class MediaStudioWorker:
         start_sec: float,
         end_sec: float,
         total_duration: float,
-        fps: float = 1.0,         # 0 = single frame at start_sec
-        img_format: str = "png",  # "png" | "jpg"
+        fps: float = 1.0,
+        img_format: str = "png",
         on_progress: Optional[Callable[[float, str], None]] = None,
     ) -> dict[str, Any]:
         src = Path(src_path)
@@ -302,7 +292,7 @@ class MediaStudioWorker:
         if fps <= 0:
             dest_file = folder / f"{src.stem}_t{int(round(s_sec * 1000))}ms.{ext}"
             dest_file.unlink(missing_ok=True)
-            for back in (0.0, 0.5, 3.0):  # at the very end there may be no picture any more: then the last one, as the preview shows it
+            for back in (0.0, 0.5, 3.0):
                 rc, err = self._run_ffmpeg_progress(self._ffmpeg("-ss", f"{max(0.0, s_sec - back):.3f}", "-i", src, "-frames:v", "1", *sharp, "-update", "1", dest_file), 0)
                 if dest_file.exists():
                     return {"ok": True, "output_path": str(dest_file), "count": 1, "is_single": True}
@@ -311,7 +301,7 @@ class MediaStudioWorker:
         e_sec = float(end_sec) if end_sec and end_sec > s_sec else float(total_duration)
         clip_dur = max(0.2, e_sec - s_sec)
         pattern = str(folder).replace("%", "%%") + os.sep + f"frame_%04d.{ext}"
-        every = f"fps={max(0.1, min(30.0, float(fps)))}:round=up"  # the first picture at the very start
+        every = f"fps={max(0.1, min(30.0, float(fps)))}:round=up"
         cmd = self._ffmpeg("-ss", f"{s_sec:.3f}", "-i", src, "-t", f"{clip_dur:.3f}", "-vf", every, *sharp, pattern)
 
         rc, err = self._run_ffmpeg_progress(cmd, clip_dur, on_progress)

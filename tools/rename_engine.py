@@ -1,5 +1,3 @@
-"""Step 12 engine: new names for many files at once."""
-
 from __future__ import annotations
 
 import contextlib
@@ -16,24 +14,22 @@ from tools.export_file import free_name, output_name
 
 @dataclass
 class RenameOptions:
-    tidy: bool = True         # without "17K views ·", [id], #hashtags and emoji
+    tidy: bool = True
     no_accents: bool = False
     find: str = ""
     replace: str = ""
     before: str = ""
     after: str = ""
-    number: bool = False      # 01, 02, … in the order of the list
+    number: bool = False
 
 
-# "17K views · 194 reactions ｜ " in front of what Facebook calls the title
 _COUNTS = re.compile(
     r"^(?:[\d.,]+\s*(?:K|M|B|N|Tr|triệu|nghìn)?\s*(?:views?|reactions?|likes?|comments?|shares?|plays?|"
     r"lượt xem|lượt thích|lượt chia sẻ|bình luận|cảm xúc|chia sẻ)\s*[·•|｜]\s*)+",
     re.IGNORECASE,
 )
-_ID = re.compile(r"\s*\[(\d{8,}|[\w-]{11})\](?=(?:\.[a-z]{2,3})?\s*$)", re.ASCII)  # also in "clip [id].vi.srt"
+_ID = re.compile(r"\s*\[(\d{8,}|[\w-]{11})\](?=(?:\.[a-z]{2,3})?\s*$)", re.ASCII)
 _SMILEY = re.compile(r"[:：;；]\s?-?[()DP](?!\w)")
-# What downloaders write for the signs that Windows does not allow in a name
 _STAND_INS = str.maketrans({"｜": " - ", "|": " - ", "：": " - ", "⧸": "-", "⧹": "-", "？": "", "＊": "", "＂": "", "＜": "", "＞": ""})
 _FORBIDDEN = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _RESERVED = re.compile(r"(?:con|prn|aux|nul|com\d|lpt\d)(?:\..*)?", re.IGNORECASE)
@@ -41,7 +37,6 @@ _RESERVED = re.compile(r"(?:con|prn|aux|nul|com\d|lpt\d)(?:\..*)?", re.IGNORECAS
 
 def _tidy(stem: str) -> str:
     found = _ID.search(stem)
-    # An id has digits or letters of both sizes in a jumble; "[performance]" is a word that belongs to the title
     if found and not re.fullmatch(r"[A-Z]?[a-z]+|[A-Z]+", found[1]):
         stem = stem[: found.start()] + stem[found.end():]
     stem = re.sub(r"#\w+", " ", _SMILEY.sub(" ", _COUNTS.sub("", stem)))
@@ -57,7 +52,6 @@ def _plain_letters(text: str) -> str:
 
 
 def new_names(paths: Sequence[str], opts: RenameOptions) -> list[str]:
-    """The new file name for every path. A name that would end up empty stays as it was."""
     width = max(2, len(str(len(paths))))
     names: list[str] = []
     for position, path in enumerate(paths, 1):
@@ -79,10 +73,9 @@ def new_names(paths: Sequence[str], opts: RenameOptions) -> list[str]:
 
 
 def _apart(paths: Sequence[str], names: list[str]) -> list[str]:
-    """A name that is taken, on the disk or in this list, becomes 'name (2)'."""
     place = lambda path, name: os.path.normcase(os.path.join(os.path.dirname(path), name))
     changing = [name != os.path.basename(path) for path, name in zip(paths, names)]
-    leaving = {os.path.normcase(path) for path, change in zip(paths, changing) if change}  # these names become free
+    leaving = {os.path.normcase(path) for path, change in zip(paths, changing) if change}
     taken = {os.path.normcase(path) for path, change in zip(paths, changing) if not change}
     for i, path in enumerate(paths):
         if changing[i]:
@@ -96,15 +89,10 @@ def _apart(paths: Sequence[str], names: list[str]) -> list[str]:
 
 
 def rename(pairs: Sequence[tuple[str, str]]) -> dict[str, Any]:
-    """Give every path its new name. Nothing is overwritten: a name that is taken becomes 'name (2)'.
-
-    Returns {done: [(old path, new path)], failed: [(old path, why)]}.
-    """
     todo = [(Path(old), name) for old, name in pairs if name and name != Path(old).name]
     waiting: list[tuple[Path, Path, str]] = []
     done: list[tuple[str, str]] = []
     failed: list[tuple[str, str]] = []
-    # Two steps, so that files can swap names or move up by one number
     for old, name in todo:
         between = old.with_name(f"doi-ten-{uuid.uuid4().hex[:8]}{old.suffix}")
         try:

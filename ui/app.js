@@ -1,11 +1,8 @@
-/* Trùm Cuối: what all pages share, and Steps 1 to 3 */
-
 const state = {
   activePage: "home",
   env: null,
   envText: "Đang kiểm tra máy…",
 
-  // Step 1: YouTube Downloader
   options: {
     output_dir: "",
     quality: "1080p",
@@ -19,8 +16,7 @@ const state = {
   isDownloading: false,
   probingCount: 0,
 
-  // Step 2: AI Watermark & Format Cleaner
-  cleanerMode: "text", // "text" | "image" | "video"
+  cleanerMode: "text",
   cleanerOutDir: "",
   textOptions: {
     remove_invisible: true,
@@ -30,7 +26,7 @@ const state = {
     strip_markdown: false,
     clean_whitespace: true,
   },
-  textLeftView: "edit", // "edit" | "inspect"
+  textLeftView: "edit",
   textLastResult: null,
   textLoadedName: "",
 
@@ -44,14 +40,13 @@ const state = {
   },
   imageFiles: [],
   activeImageIdx: -1,
-  drawTool: "brush", // "brush" | "box"
+  drawTool: "brush",
   brushSize: 28,
-  maskStrokes: [], // {tool, size, points}, in parts of the picture (0 to 1)
+  maskStrokes: [],
   previewCleanUrl: "",
   compareMode: false,
-  imageBatchLast: "", // the last picture that a run over all of them has saved
+  imageBatchLast: "",
 
-  // Step 2C: Video Cleaner
   videoOptions: {
     removal_mode: "delogo",
     corner_preset: "none",
@@ -62,15 +57,14 @@ const state = {
   },
   videoFiles: [],
   activeVideoIdx: -1,
-  videoBoxes: [], // normalized {x, y, w, h}
+  videoBoxes: [],
   videoCurTime: 0.0,
   videoPreviewCleanUrl: "",
   videoCompareMode: false,
   videoRunning: false,
-  videoBatch: false, // the run goes over all videos
-  videoStopped: false, // it was ended by "Dừng"
+  videoBatch: false,
+  videoStopped: false,
 
-  // Step 3: Multi-format File Converter
   convFormats: {},
   convOptions: {
     output_dir: "",
@@ -82,7 +76,6 @@ const state = {
   convItems: [],
   isConverting: false,
 
-  // Logs
   logs: [],
   logOpen: false,
 };
@@ -105,12 +98,9 @@ function api() {
 
 const icon = (name) => `<svg class="i" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
 
-// What this PC lacks, for example lacks("has_whisper"). While the tools are still being looked for: nothing
 const lacks = (tool) => !!state.env && !state.env[tool];
-// What changes on the pages once the tools are known, and whenever they change. Every step adds its own
 const WHEN_TOOLS_KNOWN = [];
 
-// What a step does with files that were dropped or chosen on the home page: number of the step -> (files: [{path, name, kind}]). Every step adds its own
 const FILE_OPENERS = {};
 
 function escapeHtml(str) {
@@ -126,8 +116,7 @@ window.addEventListener("unhandledrejection", (e) => showToast(`Có lỗi: ${(e.
 
 function showToast(message, type = "info") {
   const stack = $("toastStack");
-  if ([...document.querySelectorAll(".strip-text")].some((t) => t.offsetParent && t.textContent === String(message))) return; // the page says so already
-  // The same message again: it stays longer instead of piling up
+  if ([...document.querySelectorAll(".strip-text")].some((t) => t.offsetParent && t.textContent === String(message))) return;
   let el = [...stack.children].find((t) => t.textContent === String(message));
   if (el) clearTimeout(el.timer);
   else {
@@ -139,10 +128,9 @@ function showToast(message, type = "info") {
   el.timer = setTimeout(() => el.remove(), type === "err" || type === "warn" ? 5000 : 2900);
 }
 
-// New content for a list that is being watched: it stays where it was scrolled to, the keyboard on the control where it was
 function refill(list, html) {
   const top = list.scrollTop;
-  const same = (el) => JSON.stringify({ id: el.id, ...el.dataset, size: "", force: "", folder: el.closest("[data-folder]")?.dataset.folder }); // which control it is, whatever it says now
+  const same = (el) => JSON.stringify({ id: el.id, ...el.dataset, size: "", force: "", folder: el.closest("[data-folder]")?.dataset.folder });
   const held = list.contains(document.activeElement) && same(document.activeElement);
   if (Array.isArray(html)) refillRows(list, html);
   else list.innerHTML = html;
@@ -151,10 +139,9 @@ function refill(list, html) {
   list.scrollTop = top;
 }
 
-// A long list, as [key, html] of every row: only the rows that look different now are drawn again
 function refillRows(list, rows) {
   const wanted = new Set(rows.map(([key]) => key));
-  [...list.children].forEach((el) => wanted.has(el.key) || el.remove()); // first of all: else every row behind them would be moved
+  [...list.children].forEach((el) => wanted.has(el.key) || el.remove());
   const there = new Map([...list.children].map((el) => [el.key, el]));
   let at = list.firstElementChild;
   rows.forEach(([key, html]) => {
@@ -171,17 +158,15 @@ function refillRows(list, rows) {
   });
 }
 
-// Several files for a page that works on one: it says which one it takes
 function onlyFirst(files, what) {
   if (files.length > 1) showToast(`Mỗi lần ${what} thôi. App lấy cái đầu tiên.`);
 }
 
-// Small panels that open from a button (data-pop="id of the panel"): one at a time, closed by a click elsewhere or Esc
 function closePops(except) {
   document.querySelectorAll(".pop:not(.hidden)").forEach((pop) => {
     if (pop === except) return;
     const button = document.querySelector(`[data-pop="${pop.id}"]`);
-    if (pop.contains(document.activeElement)) button.focus(); // else the keyboard would start again at the top
+    if (pop.contains(document.activeElement)) button.focus();
     pop.classList.add("hidden");
     button.setAttribute("aria-expanded", "false");
   });
@@ -196,7 +181,6 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePops(); });
 
-// What is running stands at the foot of the menu, where else the tools of the app are named
 function setStatus(text, busy = false) {
   $("btnEnv").classList.toggle("busy", busy);
   $("btnEnv").title = busy ? text : "";
@@ -219,16 +203,13 @@ function appendLog(ts, text) {
   box.scrollTop = box.scrollHeight;
 }
 
-/* =====================================================================
-   SIDEBAR NAVIGATION
-   ===================================================================== */
 function switchPage(pageId) {
   state.activePage = pageId;
   document.querySelectorAll("#sidebarNav .nav-item").forEach((btn, i) => {
     const open = btn.dataset.page === pageId;
     btn.classList.toggle("active", open);
     btn.toggleAttribute("aria-current", open);
-    if (open) document.body.dataset.t = i; // the colours of the page
+    if (open) document.body.dataset.t = i;
   });
   document.querySelectorAll("main.workspace").forEach((m) => {
     m.classList.toggle("hidden", m.id !== `page-${pageId}`);
@@ -243,9 +224,6 @@ function switchPage(pageId) {
   }
 }
 
-/* =====================================================================
-   ENVIRONMENT DISPLAY
-   ===================================================================== */
 function renderEnv(env) {
   state.env = env;
   const applyRow = (id, ok, text, warnIfMissing = false) => {
@@ -275,7 +253,6 @@ function renderEnv(env) {
   WHEN_TOOLS_KNOWN.forEach((change) => change());
 }
 
-// A new version of the app itself. ready: the one that lies there, coming and percent: the one on its way, failed: it did not start
 function renderUpdate({ ready, coming, percent, failed }) {
   const btn = $("btnUpdate");
   btn.classList.toggle("hidden", !ready && !coming);
@@ -296,7 +273,7 @@ async function applyUpdate() {
   const { classList, lastElementChild: label } = $("btnUpdate"), text = label.textContent, shell = document.querySelector(".app-shell");
   classList.remove("hidden");
   label.textContent = "Đang mở bản mới…";
-  shell.inert = true; // the new one closes this window in a moment
+  shell.inert = true;
   const answer = await api().apply_update();
   if (answer.ok) return;
   shell.inert = false;
@@ -304,9 +281,6 @@ async function applyUpdate() {
   showToast(answer.error, "warn");
 }
 
-/* =====================================================================
-   STEP 1 — YOUTUBE DOWNLOADER
-   ===================================================================== */
 const SUBTITLE_NAMES = { vi: "phụ đề Việt", en: "phụ đề Anh", vi_en: "phụ đề Việt + Anh" };
 
 function renderOptions() {
@@ -329,7 +303,6 @@ function renderOptions() {
   embedBtn.disabled = !canEmbed;
   embedBtn.classList.toggle("active", canEmbed && !!opts.embed_subs);
 
-  // What changes the result stays in sight while the panel is closed
   const set = [SUBTITLE_NAMES[opts.subtitle_mode], opts.include_playlist && "cả danh sách phát", !opts.prefer_original_audio && "không lấy tiếng gốc"];
   $("lblYtOpts").textContent = $("lblYtOpts").title = set.filter(Boolean).join(" · ");
 }
@@ -340,7 +313,6 @@ async function saveOptions() {
 }
 
 function countInputUrls(raw) {
-  // Same rules as parse_urls_from_text in tools/youtube_engine.py
   const lines = raw.replace(/(?<!\S)(\S{8,2000}?)\1+(?!\S)/g, "$1").replace(/([?&][^=&?\s]*=[^&?\s]+=)(?=https?:\/\/)/gi, "$1 ")
     .split(/\s+|(?<=[\w\/,;|?&#%).…!~-]|==|[,;|]["'])(?=https?:\/\/)/i).map((s) => s.trim()).filter(Boolean);
   const bare = /^([a-z0-9-]+\.)+(com|net|org|vn|tv|co|io|me|be|gg|cc|cn|jp|kr|tw|ru|uk|us|fr|de|it|in|ly|gl|ms|to|fm|xyz|app|live|video|watch|site|link|info|news|online|social)\/\S/i;
@@ -361,13 +333,11 @@ function updateInputMetrics() {
   } else {
     pill.classList.add("hidden");
   }
-  // Measured last: the clear button takes room from the text. Up to max-height in step1.css
   ta.style.height = "auto";
   ta.style.height = `${ta.scrollHeight}px`;
   markNextButton();
 }
 
-// One blue button at a time: "Tải ngay" as a rule, "Bắt đầu tải" when clips wait and the box is empty
 function markNextButton() {
   const startNext = !$("btnStartAll").classList.contains("hidden") && !$("urlInput").value.trim();
   [[$("btnStartAll"), startNext], [$("btnAddAndDownload"), !startNext]].forEach(([btn, next]) => {
@@ -411,11 +381,10 @@ function renderQueue() {
   $("queueList").classList.toggle("hidden", total === 0);
   $("emptyState").classList.toggle("hidden", total > 0 || reading);
 
-  if (total === 0) state.filter = "all"; // the filters are out of sight now
+  if (total === 0) state.filter = "all";
   document.querySelectorAll("#queueFilterTabs .mini-seg-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.filter === state.filter);
   });
-  // The same button clears what the open tab shows
   const [kind, name] = { error: ["error", "lỗi"], pending: ["pending", "chờ"] }[state.filter] || ["done", "xong"];
   const clear = $("btnClearDone");
   clear.dataset.kind = kind;
@@ -425,11 +394,10 @@ function renderQueue() {
   refill($("queueList"), rows.length ? rows : [["none", `<div class="empty-state"><p>Không có mục nào ở đây.</p></div>`]]);
 }
 
-// Numbers of a clip that is coming in
 function downloadNumbers(item) {
   const pct = Math.max(0, Math.min(100, item.progress || 0));
   const known = (text) => (text && !/unknown/i.test(text) ? text : "");
-  const speed = known(item.speed).replace(/ *([KMG]?)iB\/s/, " $1B/s"); // yt-dlp writes 5.21MiB/s
+  const speed = known(item.speed).replace(/ *([KMG]?)iB\/s/, " $1B/s");
   const eta = known(item.eta);
   const rate = [speed, eta && `còn ${eta}`].filter(Boolean).join(" · ");
   return { pct, percent: `${Math.floor(pct)}%`, rate: rate || (pct ? "" : "Đang bắt đầu…") };
@@ -442,7 +410,7 @@ function renderMediaCard(item) {
 
   const length = item.duration_text === "--:--" ? "" : item.duration_text;
   const kind = { mp3: "music", jpg: "image" }[item.quality] || "film";
-  const look = kind === "image" ? "image" : "play"; // the sign on what opens it
+  const look = kind === "image" ? "image" : "play";
   const thumb = `
       <div class="dl-thumb" ${ready ? `data-action="open" data-id="${item.id}" title="Mở file"` : ""}>
         ${item.status === "reading" ? `<span class="spinner"></span>` : icon(kind)}
@@ -451,7 +419,6 @@ function renderMediaCard(item) {
         ${length ? `<span class="dl-length">${escapeHtml(length)}</span>` : ""}
       </div>`;
 
-  // One line about the clip: how far it is, or its state and what is known. If it failed, the reason stands there instead
   let about;
   if (item.status === "downloading") {
     about = `<p class="dl-about"><b class="dl-percent">${now.percent}</b><i class="progress-track"><i class="progress-fill" style="width:${now.pct}%"></i></i><span class="dl-rate">${escapeHtml(now.rate)}</span></p>`;
@@ -462,7 +429,6 @@ function renderMediaCard(item) {
     const chip = `<span class="pill${look && ` pill-${look}`}">${sign && icon(sign)}${escapeHtml(STATUS_LABELS[item.status] || item.status)}</span>`;
     const parts = [];
     if (item.status === "error" && item.error_message) {
-      // "Sentence for the user. (original words of yt-dlp)": those are in the tooltip and in the log
       parts.push(`<span class="dl-error" title="${escapeHtml(item.error_message)}">${escapeHtml(item.error_message.replace(/([.!?…]) \(.*\)$/s, "$1"))}</span>`);
     } else {
       const facts = [{ best: "MP4 tốt nhất", mp3: "MP3", jpg: "Ảnh" }[item.quality] || `${escapeHtml(item.quality)} MP4`];
@@ -510,7 +476,6 @@ async function handlePaste() {
   ta.focus();
 }
 
-// Ctrl + V too often, or two links to one clip that do not look alike: Python knows
 async function dropSameLinks() {
   const ta = $("urlInput");
   const raw = ta.value;
@@ -522,8 +487,7 @@ async function dropSameLinks() {
   showToast(`Đã bỏ bớt ${tidy.same} link trùng.`, "ok");
 }
 
-// links: from the home page; without them it takes what stands in the box
-let adding = false; // the last links are still on their way: Python may be looking for its tools yet
+let adding = false;
 async function handleEnqueue(autoStart, links = "") {
   if (!api() || adding) return;
   const ta = $("urlInput");
@@ -539,18 +503,15 @@ async function handleEnqueue(autoStart, links = "") {
   if (res && res.ok) {
     if (ta.value.trim() === raw) ta.value = "";
     updateInputMetrics();
-    state.filter = "all"; // the new clips are to be seen
+    state.filter = "all";
     renderQueue();
   } else if (res && res.error) {
     showToast(res.error, "err");
-    if (links) ta.value = `${ta.value.trim()}\n${links}`.trim(); // links from the home page are not lost
+    if (links) ta.value = `${ta.value.trim()}\n${links}`.trim();
     updateInputMetrics();
   }
 }
 
-/* =====================================================================
-   STEP 2 — CLEANER FOR TEXT, PICTURES AND VIDEOS
-   ===================================================================== */
 const CLEANER_DESC = {
   text: "Dọn ký tự ẩn và kiểu chữ mà AI để lại.",
   image: "Xóa logo và thông tin ẩn trong ảnh AI.",
@@ -568,11 +529,9 @@ function switchCleanerMode(mode) {
   $("cleanerVideoPanel").classList.toggle("hidden", mode !== "video");
 }
 
-/* --- 2A: text --- */
 let _textDebounceTimer = null;
 let _textRunNo = 0;
 
-// What a text can hold: its category and count in the answer of Python, the switch that removes it, its name
 const TEXT_TRACES = [
   { cat: "invisible", stat: "invisible", opt: "remove_invisible", name: "ký tự ẩn" },
   { cat: "space", stat: "spaces", opt: "normalize_spaces", name: "khoảng trắng lạ" },
@@ -612,14 +571,13 @@ async function runTextClean() {
 
   if (!api()) return;
   const res = await api().clean_ai_text_api(raw, state.textOptions);
-  if (no !== _textRunNo) return; // typed on, or another switch
+  if (no !== _textRunNo) return;
   state.textLastResult = res;
 
   $("txtCleanOutput").value = res.cleaned_text || "";
   $("btnTxtCopy").disabled = !res.cleaned_text;
   $("btnTxtSaveFile").disabled = !res.cleaned_text;
 
-  // Traces whose switch is off are found as well, but stay in the text
   const found = TEXT_TRACES.map((t) => {
     const kinds = (res.details || []).filter((d) => d.category === t.cat);
     const count = kinds.reduce((n, d) => n + d.count, 0) || (res.stats || {})[t.stat] || 0;
@@ -658,7 +616,7 @@ async function openTextFile(path = "") {
 
 FILE_OPENERS[2] = (files) => {
   const [{ kind }] = files;
-  const paths = files.filter((f) => f.kind === kind).map((f) => f.path); // pictures or videos, not both at once
+  const paths = files.filter((f) => f.kind === kind).map((f) => f.path);
   const isText = kind === "text" || kind === "data";
   switchCleanerMode(isText ? "text" : kind);
   return isText ? openTextFile(paths[0]) : kind === "image" ? handlePickImages(paths) : handlePickVideos(paths);
@@ -673,7 +631,6 @@ function setTextLeftView(view) {
   $("txtInspectView").classList.toggle("hidden", view !== "inspect");
 }
 
-/* --- What pictures and videos share --- */
 function formatBytes(b) {
   if (!b) return "0 B";
   if (b < 1024) return `${b} B`;
@@ -681,7 +638,6 @@ function formatBytes(b) {
   return `${(b / 1024 / 1024).toFixed(2)} MB`;
 }
 
-// The line above the picture: what is running, how it ended, and the file that was made
 function cleanerStrip(id, text, { running = false, progress = 0, ok = false, file = "" } = {}) {
   const box = $(id);
   box.className = `strip${ok ? " done" : ""}${running ? "" : " ended"}${running || ok || /^Đã dừng/.test(text) ? "" : " failed"}`;
@@ -694,12 +650,10 @@ function cleanerStrip(id, text, { running = false, progress = 0, ok = false, fil
   box.querySelectorAll("[data-strip]").forEach((b) => b.classList.toggle("hidden", !shown[b.dataset.strip]));
 }
 
-// Another file: what the line said about the one before goes, unless it is still running
 function hideEndedStrip(id) {
   if ($(id).classList.contains("ended")) $(id).classList.add("hidden");
 }
 
-// Several files: one button for each below the picture, and one that cleans them all
 function renderFileChips(boxId, batchId, files, active, unit) {
   const many = files.length > 1;
   $(boxId).classList.toggle("hidden", !many);
@@ -713,7 +667,6 @@ function renderFileChips(boxId, batchId, files, active, unit) {
     .join(""));
 }
 
-// What is hidden in the file: its C2PA certificate first, then every other tag
 function renderHiddenInfo(id, info) {
   const c2pa = info.c2pa_summary;
   const rows = !c2pa ? [] : [
@@ -725,9 +678,9 @@ function renderHiddenInfo(id, info) {
     ["Chứng thư C2PA", c2pa.chunk],
   ].filter((r) => r[1]).map(([key, value]) => ({ key, value, source: "C2PA" }));
   const tags = (info.metadata_tags || []).filter((t) => !c2pa || t.source !== "C2PA");
-  const names = tags.filter((t) => t.source === "AI/Provenance").map((t) => t.key); // their value is only "found"
+  const names = tags.filter((t) => t.source === "AI/Provenance").map((t) => t.key);
   tags.filter((t) => t.source !== "AI/Provenance").forEach((t) => {
-    if (!rows.some((r) => r.key === t.key && r.value === t.value)) rows.push(t); // picture and sound often say the same
+    if (!rows.some((r) => r.key === t.key && r.value === t.value)) rows.push(t);
   });
   const count = rows.length + names.length;
   if (names.length) rows.push({ key: "Dấu hiệu của AI trong file", value: names.join(", "), source: "AI/Provenance" });
@@ -743,9 +696,8 @@ function renderHiddenInfo(id, info) {
     ${rows.map((r) => `<div class="wm-tag-row" title="${escapeHtml(`${r.source}: ${r.value}`)}"><span>${escapeHtml(r.key)}</span><p>${escapeHtml(r.value)}</p></div>`).join("")}`;
 }
 
-// The picture as large as its stage allows, never larger than it is, with the canvas exactly over it
 function fitToStage(img, canvas, stage) {
-  if (!img.naturalWidth || !stage.clientWidth) return false; // nothing loaded, or not on show
+  if (!img.naturalWidth || !stage.clientWidth) return false;
   const maxW = Math.max(120, stage.clientWidth - 28);
   const maxH = Math.max(120, stage.clientHeight - 28);
   const scale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight, 1);
@@ -756,7 +708,6 @@ function fitToStage(img, canvas, stage) {
   return true;
 }
 
-// Where the mouse is, in parts of the picture (0 to 1): this holds at every size
 function pointOnPicture(canvas, e) {
   const r = canvas.getBoundingClientRect();
   const part = (v) => Math.max(0, Math.min(1, v));
@@ -778,7 +729,6 @@ function cornerRegion(W, H, corner, bw, bh) {
   return [corner.endsWith("right") ? W - bw : 0, corner.startsWith("bottom") ? H - bh : 0, bw, bh];
 }
 
-// Before and after lie over each other: the line between them follows the mouse
 function bindCompare(overlay) {
   const move = (e) => {
     const r = overlay.getBoundingClientRect();
@@ -797,7 +747,6 @@ function setCompareSplit(overlay, pct) {
   overlay.style.setProperty("--split", `${Math.max(2, Math.min(98, pct))}%`);
 }
 
-// A button that waits for Python: it keeps its width and turns a wheel
 async function whileBusy(id, work) {
   const btn = $(id);
   btn.disabled = true;
@@ -810,11 +759,9 @@ async function whileBusy(id, work) {
   }
 }
 
-/* --- 2B: pictures --- */
-let _stroke = null; // what is being drawn right now
-let _imageEditNo = 0; // goes up with every change: a preview that arrives later is out of date
+let _stroke = null;
+let _imageEditNo = 0;
 
-// Word for word the summary that Python sends as a toast, so that it is not said twice
 const batchImagesText = (count, errors) => `Đã làm sạch ${count}/${count + errors} ảnh${errors ? `, ${errors} ảnh lỗi. Xem Nhật ký.` : "."}`;
 
 function renderImageOptions() {
@@ -841,7 +788,6 @@ function renderImageOptions() {
   renderImageTools();
 }
 
-// The row above the picture: the tools to draw with, or while comparing the way back to them
 function renderImageTools() {
   const comparing = state.compareMode;
   const painted = state.maskStrokes.length > 0;
@@ -864,7 +810,6 @@ async function saveImageOptions() {
   if (api()) await api().save_cleaner_options("image_options", state.imageOptions);
 }
 
-// Another region or another way to remove it: the preview made before no longer shows what will be saved
 function imageEdited() {
   _imageEditNo++;
   state.previewCleanUrl = "";
@@ -888,7 +833,6 @@ function syncCanvasSizeToImage() {
   if (fitToStage($("stageBaseImg"), $("maskCanvas"), $("stageViewport"))) drawMask();
 }
 
-// What was painted, or else the chosen corner
 function drawMask() {
   const canvas = $("maskCanvas");
   const ctx = canvas.getContext("2d");
@@ -915,7 +859,7 @@ function drawMask() {
     ctx.lineWidth = size * W;
     ctx.beginPath();
     ctx.moveTo(a.x * W, a.y * H);
-    points.forEach((p) => ctx.lineTo(p.x * W + 0.01, p.y * H)); // a mere click is a dot
+    points.forEach((p) => ctx.lineTo(p.x * W + 0.01, p.y * H));
     ctx.stroke();
   });
 }
@@ -926,7 +870,7 @@ function bindCanvasDrawing() {
   canvas.addEventListener("pointerdown", (e) => {
     if (!currentImage() || state.compareMode || e.button) return;
     canvas.setPointerCapture(e.pointerId);
-    state.imageOptions.corner_preset = "none"; // painted by hand instead
+    state.imageOptions.corner_preset = "none";
     renderImageOptions();
     _stroke = { tool: state.drawTool, size: state.brushSize / canvas.clientWidth, points: [pointOnPicture(canvas, e)] };
     state.maskStrokes.push(_stroke);
@@ -945,7 +889,7 @@ function bindCanvasDrawing() {
     if (!_stroke) return;
     const [a, b = a] = _stroke.points;
     const tiny = Math.abs(b.x - a.x) * canvas.width < 4 || Math.abs(b.y - a.y) * canvas.height < 4;
-    if (_stroke.tool === "box" && tiny) state.maskStrokes.pop(); // a click, not a frame
+    if (_stroke.tool === "box" && tiny) state.maskStrokes.pop();
     _stroke = null;
     renderImageTools();
     drawMask();
@@ -964,7 +908,7 @@ async function openImages(files) {
 async function selectActiveImage(idx) {
   if (idx < 0 || idx >= state.imageFiles.length) return;
   state.activeImageIdx = idx;
-  state.maskStrokes = []; // they belong to the picture before
+  state.maskStrokes = [];
   imageEdited();
   renderFileChips("imgFilmstrip", "btnBatchCleanImages", state.imageFiles, idx, "ảnh");
   let info = state.imageFiles[idx];
@@ -973,7 +917,7 @@ async function selectActiveImage(idx) {
     $("stageViewport").classList.add("wm-wait");
     const loaded = await api().load_image_info(info.path);
     setStatus("Sẵn sàng");
-    if (state.imageFiles[state.activeImageIdx] !== info) return; // another one was chosen meanwhile
+    if (state.imageFiles[state.activeImageIdx] !== info) return;
     if (loaded && loaded.ok) {
       info = loaded.image;
       state.imageFiles[idx] = info;
@@ -989,7 +933,7 @@ async function selectActiveImage(idx) {
   hideEndedStrip("imgStrip");
   renderHiddenInfo("imgHidden", info);
 
-  state.maskStrokes = []; // painted while the new picture was on its way
+  state.maskStrokes = [];
   imageEdited();
   $("stageViewport").classList.remove("wm-wait");
   $("stageBaseImg").src = info.preview_url || "";
@@ -1013,7 +957,6 @@ function buildImageProcessPayload() {
   };
 }
 
-// paths: files that were dropped; without them Windows asks for some
 async function handlePickImages(paths = []) {
   if (!api()) return;
   const res = await api().pick_images(paths);
@@ -1068,9 +1011,8 @@ async function handleSaveCleanImage() {
 async function handleBatchCleanImages() {
   if (!api() || state.imageFiles.length < 2) return;
   const paths = state.imageFiles.map((f) => f.path);
-  // What was painted by hand counts for the picture that is shown, the corner for all of them
   const payload = { ...buildImageProcessPayload(), mask_path: currentImage().path, corner_preset: state.imageOptions.corner_preset };
-  $("btnBatchCleanImages").disabled = true; // until "batch_image_done"
+  $("btnBatchCleanImages").disabled = true;
   cleanerStrip("imgStrip", `Đang làm sạch ${paths.length} ảnh…`, { running: true });
   const res = await api().batch_clean_images(paths, payload);
   if (res && res.ok) return;
@@ -1078,12 +1020,10 @@ async function handleBatchCleanImages() {
   cleanerStrip("imgStrip", (res && res.error) || "Không làm sạch được các ảnh này.");
 }
 
-/* --- 2C: videos --- */
-let _vidDrag = null; // the frame that is being pulled open
-let _videoEditNo = 0; // as with the pictures
+let _vidDrag = null;
+let _videoEditNo = 0;
 let _vidSeekTimer = null;
 
-// How a run ended. One video: word for word the toast that Python sends next, so that it is not said twice
 function videoDoneText(ok, event) {
   const { videoBatch: batch, videoStopped: stopped } = state;
   if (batch && !stopped && event.text) return event.text;
@@ -1139,7 +1079,6 @@ function renderVideoOptions() {
   redrawVidOverlay();
 }
 
-// The row above the picture: what to do or what was marked, and while comparing the way back
 function renderVideoTools() {
   const comparing = state.videoCompareMode;
   const boxes = state.videoBoxes.length;
@@ -1168,7 +1107,6 @@ async function saveVideoOptions() {
   if (api()) await api().save_cleaner_options("video_options", state.videoOptions);
 }
 
-// Another region, another way to remove it or another moment: the preview made before no longer fits
 function videoEdited() {
   _videoEditNo++;
   state.videoPreviewCleanUrl = "";
@@ -1216,7 +1154,7 @@ function bindVidCanvasDrawing() {
     if (!currentVideo() || state.videoCompareMode || e.button) return;
     canvas.setPointerCapture(e.pointerId);
     if (isVidCrop()) state.videoOptions.removal_mode = "delogo";
-    state.videoOptions.corner_preset = "none"; // marked by hand instead
+    state.videoOptions.corner_preset = "none";
     const at = pointOnPicture(canvas, e);
     _vidDrag = { a: at, b: at };
     videoEdited();
@@ -1258,7 +1196,7 @@ async function selectActiveVideo(idx) {
     $("vidStageViewport").classList.add("wm-wait");
     const loaded = await api().load_video_info(info.path);
     setStatus("Sẵn sàng");
-    if (state.videoFiles[state.activeVideoIdx] !== info) return; // another one was chosen meanwhile
+    if (state.videoFiles[state.activeVideoIdx] !== info) return;
     if (loaded && loaded.ok) {
       info = loaded.video;
       state.videoFiles[idx] = info;
@@ -1378,9 +1316,6 @@ async function handleBatchCleanVideos() {
   }
 }
 
-/* =====================================================================
-   STEP 3 — FILE CONVERTER
-   ===================================================================== */
 const CONV_STATUS_LABELS = {
   pending: "Chờ",
   converting: "Đang chuyển",
@@ -1428,18 +1363,16 @@ function renderConverterQueue() {
   $("convPanel").dataset.state = total ? "ready" : "empty";
   if (!total) $("convMergeStrip").classList.add("hidden");
 
-  // Head: how many files, and how far they are once something has been done
   $("lblConvCount").textContent = `${total} file`;
   $("lblConvMeta").textContent = [[done, "xong"], [failed, "lỗi"], [stopped, "đã dừng"], [done + failed + stopped ? waiting.length : 0, "chờ"]]
     .filter(([n]) => n)
     .map(([n, word]) => `${n} ${word}`)
     .join(" · ");
   $("btnConvClearDone").classList.toggle("hidden", !done || done === total);
-  $("btnConvClearAll").classList.toggle("hidden", running || total < 2); // one file has its own ×
+  $("btnConvClearAll").classList.toggle("hidden", running || total < 2);
 
-  // Foot: one main button, the next thing to do
-  const redo = !waiting.length && !failed && !stopped; // all done: the same files once more
-  const goOn = !!stopped || (!waiting.length && !!failed); // it takes up what was stopped or went wrong
+  const redo = !waiting.length && !failed && !stopped;
+  const goOn = !!stopped || (!waiting.length && !!failed);
   $("btnConvStop").classList.toggle("hidden", !running);
   if (!running) $("btnConvStop").disabled = false;
   $("btnConvStop").textContent = $("btnConvStop").disabled ? "Đang dừng…" : "Dừng";
@@ -1450,7 +1383,6 @@ function renderConverterQueue() {
   $("btnConvMergePdfs").classList.toggle("hidden", running || pdfs < 2);
   $("btnConvMergePdfs").textContent = `Gộp ${pdfs} PDF thành 1`;
 
-  // Only the settings that matter for the files that button will take
   const next = redo ? items : goOn ? items.filter((i) => i.status !== "done") : waiting;
   const pdf = (...targets) => next.some((i) => i.category === "pdf" && (!targets.length || targets.includes(i.target_format)));
   const asSlides = pdf("pptx");
@@ -1468,7 +1400,6 @@ function renderConverterQueue() {
   refill($("convList"), total ? renderConvertAll(items) + items.map(renderConvertRow).join("") : "");
 }
 
-// One choice for the whole list. It offers what at least two files can become; the others keep their own.
 function renderConvertAll(items) {
   const formats = new Map();
   items.forEach((it) => (state.convFormats[it.category] || []).forEach((f) => {
@@ -1487,7 +1418,6 @@ function renderConvertAll(items) {
     </div>`;
 }
 
-// Word and ffmpeg say nothing on the way: until there is a real number the bar only pulses
 function convProgress(it) {
   const pct = Math.max(0, Math.min(100, it.progress || 0));
   return pct > 15 ? { pct, text: `${pct.toFixed(0)}%`, unknown: false } : { pct: 100, text: "Đang chuyển", unknown: true };
@@ -1495,7 +1425,7 @@ function convProgress(it) {
 
 function renderConvertRow(it) {
   const type = (it.ext || "").replace(".", "").toUpperCase().slice(0, 4) || "FILE";
-  const known = (t) => t.replace("JPEG", "JPG"); // the type stands in front already
+  const known = (t) => t.replace("JPEG", "JPG");
   const facts = [...(it.detail_text || "").split(" • ").filter((t) => t && known(t) !== known(type)), formatBytes(it.size_bytes)];
   if (it.category === "pdf" && state.convOptions.page_range && it.status !== "done") facts.push(`chỉ lấy trang ${state.convOptions.page_range}`);
 
@@ -1516,7 +1446,7 @@ function renderConvertRow(it) {
         <span class="conv-pct">${p.text}</span>
       </div>`;
   } else {
-    const isFolder = !/\.\w{2,4}$/.test(it.output_name); // the pages of a PDF as pictures
+    const isFolder = !/\.\w{2,4}$/.test(it.output_name);
     end += `
       <div class="row-actions">
         ${it.status === "done" && it.output_path ? `
@@ -1546,7 +1476,6 @@ function syncConverter(event) {
   if (failed) failed.closest(".conv-row").scrollIntoView({ block: "nearest" });
 }
 
-// New rows speak for themselves, only what could not be added needs a word
 function tellConvAdded(res) {
   if (!res) return;
   if (res.error) showToast(res.error, "warn");
@@ -1571,7 +1500,6 @@ async function handleStartConvert() {
   }
 }
 
-// "Cắt trang" without page numbers would only copy the file: ask for them right away
 function askPageRange(target) {
   if (target !== "pdf_split" || state.convOptions.page_range || $("convOpts").classList.contains("hidden")) return;
   closePops();
@@ -1579,7 +1507,6 @@ function askPageRange(target) {
   $("inpConvPageRange").focus();
 }
 
-// All PDFs of the list in one file: the line above the foot says how it went
 async function handleMergePdfs() {
   if (!api()) return;
   const strip = $("convMergeStrip");
@@ -1601,14 +1528,11 @@ async function handleMergePdfs() {
     $("btnConvMergePdfs").disabled = false;
     if (res && res.ok) {
       tell(`Đã gộp thành ${res.output_name} · ${res.note.replace("Gộp ", "")}`, { file: res.output_path });
-      [...$("toastStack").children].filter((t) => t.textContent.includes(res.output_name)).forEach((t) => t.remove()); // the line says it
+      [...$("toastStack").children].filter((t) => t.textContent.includes(res.output_name)).forEach((t) => t.remove());
     } else tell((res && res.error) || "Không gộp được các file PDF.");
   }
 }
 
-/* =====================================================================
-   REAL-TIME EVENTS FROM PYTHON
-   ===================================================================== */
 window.__onAppEvent = function (event) {
   if (!event || !event.type) return;
   switch (event.type) {
@@ -1638,7 +1562,7 @@ window.__onAppEvent = function (event) {
       if (sameStatus && updated.status === "downloading") {
         const card = document.querySelector(`.media-card[data-id="${updated.id}"]`);
         if (card) {
-          card.style.setProperty("--v", `${now.pct}%`); // the row itself fills up
+          card.style.setProperty("--v", `${now.pct}%`);
           card.querySelector(".progress-fill").style.width = `${now.pct}%`;
           card.querySelector(".dl-percent").textContent = now.percent;
           card.querySelector(".dl-rate").textContent = now.rate;
@@ -1733,20 +1657,15 @@ function toggleLogDrawer(forceState) {
   }
 }
 
-/* =====================================================================
-   BIND ALL EVENTS
-   ===================================================================== */
 function bindEvents() {
-  // Sidebar page switch
   $("sidebarNav").addEventListener("click", (e) => {
     const btn = e.target.closest(".nav-item[data-page]");
     if (!btn) return;
     switchPage(btn.dataset.page);
   });
 
-  // --- Step 1 Events ---
   $("urlInput").addEventListener("input", updateInputMetrics);
-  $("urlInput").addEventListener("paste", () => setTimeout(dropSameLinks)); // once the text is in the box
+  $("urlInput").addEventListener("paste", () => setTimeout(dropSameLinks));
   $("urlInput").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
@@ -1823,17 +1742,14 @@ function bindEvents() {
       showToast("Đã copy link.", "ok");
     }
   });
-  // A picture that cannot be loaded leaves the sign behind it in sight (this event does not bubble)
   $("queueList").addEventListener("error", (e) => e.target.tagName === "IMG" && e.target.remove(), true);
 
-  // --- Step 2 Events ---
   $("cleanerModeTabs").addEventListener("click", (e) => {
     const btn = e.target.closest(".mode-tab");
     if (btn) switchCleanerMode(btn.dataset.mode);
   });
   switchCleanerMode(state.cleanerMode);
 
-  // Text cleaner options
   const txtToggleMap = [
     ["txtOptInvisible", "remove_invisible"],
     ["txtOptSpaces", "normalize_spaces"],
@@ -1898,18 +1814,16 @@ function bindEvents() {
     }
   });
 
-  // Image cleaner controls
   $("btnPickImages").addEventListener("click", () => handlePickImages());
   $("btnImgChange").addEventListener("click", () => handlePickImages());
   $("btnPasteImage").addEventListener("click", handlePasteImage);
   $("btnImgPasteNew").addEventListener("click", handlePasteImage);
 
-  // Global Ctrl+V support when in Step 2 (Image/Video) or Step 3 (File Converter)
   document.addEventListener("keydown", (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "v") return;
     const el = document.activeElement;
     const tag = (el && el.tagName || "").toLowerCase();
-    if ((tag === "input" && el.type !== "range") || tag === "textarea") return; // nothing can be pasted into a slider
+    if ((tag === "input" && el.type !== "range") || tag === "textarea") return;
     if (state.activePage === "step2_ai_cleaner") {
       if (state.cleanerMode === "image") {
         e.preventDefault();
@@ -1924,7 +1838,6 @@ function bindEvents() {
     }
   });
 
-  // The buttons in the line above the picture
   ["imgStrip", "vidStrip"].forEach((id) => {
     $(id).addEventListener("click", (e) => {
       const btn = e.target.closest("[data-strip]");
@@ -1941,13 +1854,11 @@ function bindEvents() {
     });
   });
 
-  // --- Step 2C: Video Cleaner Events ---
   $("btnPickVideos").addEventListener("click", () => handlePickVideos());
   $("btnVidChange").addEventListener("click", () => handlePickVideos());
   $("btnPasteVideo").addEventListener("click", handlePasteVideo);
   $("btnVidPasteNew").addEventListener("click", handlePasteVideo);
 
-  // Pictures and videos go into the same folder
   ["btnChooseImgDir", "btnChooseVidDir"].forEach((id) => {
     $(id).addEventListener("click", async () => {
       if (!api()) return;
@@ -2027,7 +1938,7 @@ function bindEvents() {
       const info = currentVideo();
       if (!info || !api()) return;
       const res = await api().get_video_frame(info.path, t);
-      if (currentVideo() !== info || state.videoCurTime !== t) return; // scrubbed on
+      if (currentVideo() !== info || state.videoCurTime !== t) return;
       $("vidStageViewport").classList.remove("wm-wait");
       if (res && res.ok && res.preview_url) {
         videoEdited();
@@ -2049,7 +1960,6 @@ function bindEvents() {
 
   bindVidCanvasDrawing();
 
-  // --- Step 3: Multi-Format File Converter Events ---
   $("btnPickConvFiles").addEventListener("click", () => handlePickConvFiles());
   $("btnEmptyPickConv").addEventListener("click", () => handlePickConvFiles());
   $("btnPasteConvFiles").addEventListener("click", handlePasteConvFiles);
@@ -2096,14 +2006,14 @@ function bindEvents() {
 
   $("btnConvStart").addEventListener("click", async () => {
     if (!api()) return;
-    if (!state.convItems.some((i) => i.status === "pending")) { // "Chuyển lại": put the finished files in line again
+    if (!state.convItems.some((i) => i.status === "pending")) {
       for (const it of [...state.convItems]) await api().set_convert_target_item(it.id, it.target_format);
     }
     handleStartConvert();
   });
   $("btnConvStop").addEventListener("click", () => {
     if (!api()) return;
-    $("btnConvStop").disabled = true; // a PDF or Word file is finished first
+    $("btnConvStop").disabled = true;
     renderConverterQueue();
     api().stop_convert_queue();
   });
@@ -2139,7 +2049,6 @@ function bindEvents() {
     else if (caction === "reveal" && it && it.output_path) await api().reveal_file_path(it.output_path);
   });
 
-  // --- Step 2B: Image Cleaner Events ---
   $("selImgFormat").addEventListener("change", (e) => {
     state.imageOptions.out_format = e.target.value;
     saveImageOptions();
@@ -2218,23 +2127,21 @@ function bindEvents() {
 
   bindCanvasDrawing();
 
-  // A new picture, or a stage of another size (window, log, the line above it, another tab): fit it again
   $("stageBaseImg").addEventListener("load", syncCanvasSizeToImage);
   $("vidStageBaseImg").addEventListener("load", syncVidCanvasSize);
   new ResizeObserver(syncCanvasSizeToImage).observe($("stageViewport"));
   new ResizeObserver(syncVidCanvasSize).observe($("vidStageViewport"));
 
-  // --- Shared Environment & Log Drawer ---
   $("btnRecheckEnv").addEventListener("click", async () => {
     if (!api()) return;
     setStatus("Đang kiểm tra…", true);
-    const [env, update] = await Promise.all([api().recheck_env(), api().look_for_update()]); // a tool may be there now, too
+    const [env, update] = await Promise.all([api().recheck_env(), api().look_for_update()]);
     renderEnv(env);
     setStatus("");
     showToast(update.text, update.ok ? "ok" : "warn");
   });
 
-  $("btnUpdate").addEventListener("click", (e) => e.detail < 2 && applyUpdate()); // a double click is one press, not a yes to the warning
+  $("btnUpdate").addEventListener("click", (e) => e.detail < 2 && applyUpdate());
 
   $("btnToggleLog").addEventListener("click", () => toggleLogDrawer());
   $("btnCloseLog").addEventListener("click", () => toggleLogDrawer(false));
@@ -2294,5 +2201,5 @@ async function initApp() {
   if (typeof window.__initMoreSteps === "function") {
     window.__initMoreSteps(boot);
   }
-  if (state.env) WHEN_TOOLS_KNOWN.forEach((change) => change()); // after the saved settings
+  if (state.env) WHEN_TOOLS_KNOWN.forEach((change) => change());
 }

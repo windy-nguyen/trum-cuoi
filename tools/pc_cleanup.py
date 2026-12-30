@@ -1,12 +1,3 @@
-"""Step 13: how full and how healthy the drives are, and what can be cleared away safely.
-
-Removing the wrong thing is the worst fault this module can have, so when in doubt a thing stays:
-- only a few folders are looked at, all named by Windows itself, and nothing that lies behind a link is ever touched;
-- a file goes through the very handle with which it was examined. Nobody else has the file open at that moment, so it is
-  not in use, and it cannot change between the last look and the removal;
-- driver packages are left to Windows' own pnputil, without /force, so that Windows refuses what it still needs.
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -38,7 +29,6 @@ CREATE_NO_WINDOW = 0x08000000
 KEEP_DAYS = 7
 _IN_USE = "file đang được dùng nên giữ lại."
 
-# id: name, what it is and what happens when it is gone, whether Windows asks for administrator rights
 GROUPS: dict[str, tuple[str, str, bool]] = {
     "old_drivers": ("Driver cũ", "Bản ngay trước bản đang dùng vẫn được giữ để bạn quay lại khi cần.", True),
     "shader_cache": ("Bộ nhớ đệm đồ họa", "Game tự tạo lại khi cần, lần mở đầu tiên sẽ chậm hơn một chút.", False),
@@ -47,7 +37,7 @@ GROUPS: dict[str, tuple[str, str, bool]] = {
     "crash_reports": ("Báo cáo lỗi cũ", "Bản ghi Windows để lại khi phần mềm bị lỗi, đã hơn 7 ngày.", False),
     "recycle_bin": ("Thùng rác", "File bạn đã xóa. Dọn rồi là mất hẳn, không lấy lại được nữa.", False),
 }
-SHOWN = 200  # so many files of a group are shown one by one, the biggest first
+SHOWN = 200
 
 
 def _stopped(stop: Optional[threading.Event]) -> bool:
@@ -55,7 +45,6 @@ def _stopped(stop: Optional[threading.Event]) -> bool:
 
 
 def _size(size: int) -> str:
-    """15784004813 -> '14,7 GB', counted the way Explorer counts."""
     for unit, name in ((1 << 40, "TB"), (1 << 30, "GB"), (1 << 20, "MB")):
         if size >= unit:
             value = size / unit
@@ -68,7 +57,6 @@ def _number(count: int) -> str:
 
 
 def _run(command: list[str], seconds: float, stop: Optional[threading.Event] = None) -> bytes:
-    """What a program prints; nothing if it fails, takes too long or the user presses stop."""
     try:
         proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=CREATE_NO_WINDOW)
     except OSError:
@@ -98,16 +86,16 @@ kernel32.GetFinalPathNameByHandleW.argtypes = [wintypes.HANDLE, wintypes.LPWSTR,
 _NO_HANDLE = ctypes.c_void_p(-1).value
 _READ_DATA, _WRITE_DATA, _READ_ATTRIBUTES, _WRITE_ATTRIBUTES, _DELETE = 0x1, 0x2, 0x80, 0x100, 0x10000
 _READ_ONLY, _FOLDER, _NORMAL, _LINK = 0x1, 0x10, 0x80, 0x400
-_AS_IT_IS = 0x02000000 | 0x00200000  # open folders as well, and a link itself instead of what it points to
+_AS_IT_IS = 0x02000000 | 0x00200000
 _ANY_AGE = 1 << 62
 
 
-class _Times(ctypes.Structure):  # FILE_BASIC_INFO
+class _Times(ctypes.Structure):
     _fields_ = [("created", ctypes.c_int64), ("read", ctypes.c_int64), ("written", ctypes.c_int64), ("changed", ctypes.c_int64),
                 ("attributes", wintypes.DWORD)]
 
 
-class _Room(ctypes.Structure):  # FILE_STANDARD_INFO
+class _Room(ctypes.Structure):
     _fields_ = [("on_disk", ctypes.c_int64), ("size", ctypes.c_int64), ("names", wintypes.DWORD), ("leaving", ctypes.c_byte), ("folder", ctypes.c_byte)]
 
 
@@ -117,14 +105,11 @@ def _ask(handle: int, times: _Times, room: _Room) -> bool:
 
 
 def _lies_at(handle: int, path: str) -> bool:
-    """Is this really the file of that name, or did a link on the way lead somewhere else?"""
-    real = ctypes.create_unicode_buffer(2 * len(path) + 2)  # an emoji takes two places
+    real = ctypes.create_unicode_buffer(2 * len(path) + 2)
     return 0 < kernel32.GetFinalPathNameByHandleW(handle, real, len(real), 0) < len(real) and real.value.lower() == path.lower()
 
 
 def _drop(handle: int, times: _Times, rehearse: bool = False) -> bool:
-    """Remove what this handle has open. Windows says no if a program still runs from it or has it mapped into memory.
-    A rehearsal takes it back at once: the file stays, and the answer tells whether it could go."""
     if times.attributes & _READ_ONLY:
         open_up = _Times(attributes=times.attributes & ~_READ_ONLY or _NORMAL)
         if not kernel32.SetFileInformationByHandle(handle, 0, ctypes.byref(open_up), ctypes.sizeof(open_up)):
@@ -133,12 +118,11 @@ def _drop(handle: int, times: _Times, rehearse: bool = False) -> bool:
     free = bool(kernel32.SetFileInformationByHandle(handle, 4, ctypes.byref(yes), 1))
     if free and rehearse:
         kernel32.SetFileInformationByHandle(handle, 4, ctypes.byref(no), 1)
-    if times.attributes & _READ_ONLY and (rehearse or not free):  # it stays, so everything becomes as it was
+    if times.attributes & _READ_ONLY and (rehearse or not free):
         kernel32.SetFileInformationByHandle(handle, 0, ctypes.byref(times), ctypes.sizeof(times))
     return free
 
 
-# Two looks at the same file at once would each find the other's handle and take the file for one in use.
 _TURNS = [threading.Lock() for _ in range(64)]
 
 
@@ -147,16 +131,10 @@ def _turn(path: str) -> threading.Lock:
 
 
 def _examine(path: str, limit: int, folder: bool = False, peek: bool = False, remove: bool = False, rehearse: bool = False) -> tuple[str, int]:
-    """Look at one file or folder through a handle that nobody shares, and remove it through the same handle if asked to.
-
-    Gives ("fits", the bytes on disk that it frees) or the reason why it stays: "used", "touched" (since the folder was
-    listed), "young", "work" (a person's, by its first bytes), "gone", "barred" (no rights, a link, ...).
-    """
-    # The right to write is asked for because Windows refuses it while a program runs from the file.
     access = _DELETE | _READ_ATTRIBUTES | _WRITE_ATTRIBUTES | (0 if folder else _WRITE_DATA) | (_READ_DATA if peek else 0)
     with _turn(path):
         handle = kernel32.CreateFileW(path, access, 0, None, 3, _AS_IT_IS, None)
-        if handle == _NO_HANDLE and not folder and ctypes.get_last_error() == 5:  # perhaps only read-only
+        if handle == _NO_HANDLE and not folder and ctypes.get_last_error() == 5:
             handle = kernel32.CreateFileW(path, access & ~_WRITE_DATA, 0, None, 3, _AS_IT_IS, None)
         if handle == _NO_HANDLE:
             error = ctypes.get_last_error()
@@ -173,31 +151,28 @@ def _examine(path: str, limit: int, folder: bool = False, peek: bool = False, re
                 head, got = ctypes.create_string_buffer(16), wintypes.DWORD()
                 if not kernel32.ReadFile(handle, head, 16, ctypes.byref(got), None) or _WORK_HEADS.match(head.raw[: got.value]):
                     return "work", 0
-                if path.lower().endswith("dmp") and head.raw[:4] not in (b"MDMP", b"PAGE"):  # no crash report, but perhaps an exported database
+                if path.lower().endswith("dmp") and head.raw[:4] not in (b"MDMP", b"PAGE"):
                     return "work", 0
             if (remove or rehearse) and not _drop(handle, times, rehearse):
                 return "used", 0
-            return "fits", room.on_disk if room.names == 1 and not folder else 0  # a second name elsewhere keeps the data
+            return "fits", room.on_disk if room.names == 1 and not folder else 0
         finally:
             kernel32.CloseHandle(handle)
 
 
 def _limit(name: str) -> int:
-    """What was touched after this moment stays; in Windows' own count of time. Copies that come back by themselves may be young."""
     return int((time.time() - (0 if name == "app_cache" else KEEP_DAYS * 86400) + 11644473600) * 10_000_000)
 
 
 def _moment(facts: os.stat_result) -> int:
-    """When a file in a listing was last made or written."""
     return max(facts.st_mtime_ns, facts.st_ctime_ns) // 100 + 116444736000000000
 
 
 def _root(base: str, *parts: str) -> str:
-    """A folder to look into, or "" if it is missing, too close to the drive's root, or reached through a link."""
     path = os.path.join(base, *parts) if base else ""
     if not re.fullmatch(r"[A-Za-z]:(\\[^\\/:*?\"<>|]+){2,}", path) or {".", ".."} & set(path.split("\\")):
         return ""
-    path = "\\\\?\\" + path  # names longer than 260 letters, and names that end in a dot or a space
+    path = "\\\\?\\" + path
     handle = kernel32.CreateFileW(path, _READ_ATTRIBUTES, 7, None, 3, _AS_IT_IS, None)
     if handle == _NO_HANDLE:
         return ""
@@ -220,8 +195,6 @@ def _entries(folder: str) -> list[os.DirEntry]:
 
 
 def _all_in(folder: str, limit: int, stop: Optional[threading.Event], names: Optional[re.Pattern[str]] = None) -> Optional[tuple[dict[str, int], list[str]]]:
-    """Every file in a folder with its last moment, and the folders with the deepest first. None if anything in it speaks
-    against removing it: a link, a part that cannot be read, something touched after `limit`, a name that `names` finds."""
     files: dict[str, int] = {}
     folders, waiting = [folder], [folder]
     while waiting:
@@ -230,11 +203,11 @@ def _all_in(folder: str, limit: int, stop: Optional[threading.Event], names: Opt
             with _turn(here), os.scandir(here) as entries:
                 for entry in entries:
                     facts = entry.stat(follow_symlinks=False)
-                    name = unicodedata.normalize("NFC", entry.name)  # a Mac writes 'bản nháp' with its marks apart
+                    name = unicodedata.normalize("NFC", entry.name)
                     if facts.st_file_attributes & _LINK or _moment(facts) >= limit or (names and names.search(name)) or _stopped(stop):
                         return None
                     if facts.st_file_attributes & _READ_ONLY and entry.name.lower().endswith(_PROGRAMS):
-                        return None  # with a read-only program there is no way to tell beforehand whether it is running
+                        return None
                     if facts.st_file_attributes & _FOLDER:
                         folders.append(entry.path)
                         waiting.append(entry.path)
@@ -247,14 +220,12 @@ def _all_in(folder: str, limit: int, stop: Optional[threading.Event], names: Opt
 
 @dataclass
 class _Lot:
-    """Files that go together or not at all."""
-
-    line: str  # under which line it is shown
+    line: str
     files: list[str]
     folders: list[str] = field(default_factory=list)
-    peek: bool = False  # look into the files whose ending tells nothing
-    running: int = 0  # their program is open: they stay, and this is how big they are
-    sizes: list[int] = field(default_factory=list)  # of the files, once they were weighed
+    peek: bool = False
+    running: int = 0
+    sizes: list[int] = field(default_factory=list)
 
 
 @dataclass
@@ -264,14 +235,12 @@ class _Tally:
     kept: int = 0
     reason: str = ""
     failed: bool = False
-    lines: dict[str, list[int]] = field(default_factory=dict)  # line: how many, how big
+    lines: dict[str, list[int]] = field(default_factory=dict)
     files: list[tuple[int, str]] = field(default_factory=list)
-    running: dict[str, int] = field(default_factory=dict)  # programs that must be closed first, and what that would free
+    running: dict[str, int] = field(default_factory=dict)
 
 
-# What a program running from a folder holds on to. It goes first: if Windows refuses it, the rest of the folder stays whole.
 _PROGRAMS = (".exe", ".dll", ".pyd", ".node", ".sys", ".ocx", ".tmp")
-# Endings that tell enough. A file with any other ending is looked into before it goes.
 _PLAIN = (".dll", ".exe", ".pyd", ".node", ".js", ".mjs", ".css", ".map", ".wasm", ".woff", ".woff2", ".riv", ".json")
 
 
@@ -280,10 +249,6 @@ def _step(lot: _Lot, path: str, limit: int, **more: bool) -> tuple[str, int]:
 
 
 def _weigh(lot: _Lot, limit: int, stop: Optional[threading.Event], rehearse: bool = False) -> tuple[str, int]:
-    """Does everything in it fit the rules at this moment, and what does it take on disk?
-
-    Right before a removal it is rehearsed: a file that a program holds in memory only, without a handle, shows in no other way.
-    """
     lot.sizes.clear()
     for folder in lot.folders:
         state, _ = ("stopped", 0) if _stopped(stop) else _examine(folder, limit, folder=True)
@@ -301,12 +266,12 @@ def _clear(lot: _Lot, limit: int, stop: Optional[threading.Event], tally: _Tally
     files = sorted(lot.files, key=lambda name: not name.lower().endswith(_PROGRAMS))
     end = float("inf")
     for number, path in enumerate(files + lot.folders):
-        if _stopped(stop):  # what goes together and was begun is still finished, if that takes no more than half a second
+        if _stopped(stop):
             end = min(end, time.monotonic() + (0.5 if number else 0))
             if time.monotonic() >= end:
                 return "stopped"
         if number >= len(files):
-            _examine(path, _ANY_AGE, folder=True, remove=True)  # not empty any more: Windows leaves it
+            _examine(path, _ANY_AGE, folder=True, remove=True)
             continue
         state, size = _step(lot, path, limit, remove=True)
         if state == "fits":
@@ -318,19 +283,18 @@ def _clear(lot: _Lot, limit: int, stop: Optional[threading.Event], tally: _Tally
 
 
 def _go_through(lots: Iterator[_Lot], limit: int, stop: Optional[threading.Event], tell: Optional[Callable[[int], None]] = None) -> _Tally:
-    """Weigh every lot; with `tell` also remove it. So looking and clearing can never follow different rules."""
     tally = _Tally()
 
     def weigh(lot: _Lot) -> tuple[_Lot, tuple[str, int]]:
         return lot, _weigh(lot, limit, stop, rehearse=bool(tell) and len(lot.files) > 1)
 
-    with ThreadPoolExecutor(6) as pool:  # for the look only: a removal follows its own weighing at once
+    with ThreadPoolExecutor(6) as pool:
         for lot, (state, size) in (map if tell else pool.map)(weigh, lots):
             if _stopped(stop):
                 break
             if lot.running:
                 tally.running[lot.line] = tally.running.get(lot.line, 0) + lot.running
-            elif state == "fits" and size:  # what frees nothing is not worth any risk
+            elif state == "fits" and size:
                 if tell:
                     state = _clear(lot, limit, stop, tally)
                     tell(tally.freed)
@@ -360,7 +324,7 @@ def _shader_lots(places: Places, limit: int, stop: Optional[threading.Event]) ->
         root = _root(places.local, name)
         found = _all_in(root, _ANY_AGE, stop) if root else None
         parts: dict[str, dict[str, int]] = {}
-        for path, moment in found[0].items() if found else ():  # name.bin is of no use without its list name.toc, and the other way round
+        for path, moment in found[0].items() if found else ():
             folder, file = os.path.split(path)
             parts.setdefault(os.path.join(folder, file.split(".")[0]).lower(), {})[path] = moment
         for files in parts.values():
@@ -368,11 +332,8 @@ def _shader_lots(places: Places, limit: int, stop: Optional[threading.Event]) ->
                 yield _Lot(line, list(files))
 
 
-# What Chromium keeps only to be faster: in browsers and in every program built on it (Discord, VS Code, Steam, ...).
-# Passwords, history and sign-ins lie next to these folders under other names, and those are never looked into.
 _CACHES = {"cache", "code cache", "gpucache", "dawncache", "dawngraphitecache", "dawnwebgpucache", "graphitedawncache", "grshadercache", "shadercache",
            "media cache", "cacheddata", "cachedextensionvsixs", "component_crx_cache", "extensions_crx_cache"}
-# Other programs: name, folder below AppData\Local, files next to it that belong to it
 _COPIES = [
     ("Roblox", r"Roblox\rbx-storage", ("rbx-storage.db", "rbx-storage.db-shm", "rbx-storage.db-wal", "rbx-storage.id")),
     ("Bộ cài Python đã tải (pip)", r"pip\cache", ()),
@@ -386,7 +347,6 @@ def _is_folder(entry: os.DirEntry) -> bool:
 
 
 def _chromium_homes(folder: str, depth: int) -> Iterator[str]:
-    """Where the programs built on Chromium keep their things: each has a file 'Local State' there."""
     entries = _entries(folder)
     if any(entry.name == "Local State" for entry in entries):
         yield folder
@@ -397,7 +357,6 @@ def _chromium_homes(folder: str, depth: int) -> Iterator[str]:
 
 
 def _program_name(home: str, base: str) -> str:
-    """'Google Chrome' for ...\\Google\\Chrome\\User Data."""
     parts = [re.sub(r"_[a-z0-9]{13}$|\.exe$|[ -](Corporation|Data)$", "", part) for part in home[len(base):].split("\\") if part and part.lower() not in _NO_NAMES]
     name = parts[1] if len(parts) > 1 and parts[1].lower().startswith(parts[0].lower()) else " ".join(parts[:2])
     return "VS Code" if name == "Code" else name[:1].upper() + name[1:]
@@ -405,7 +364,6 @@ def _program_name(home: str, base: str) -> str:
 
 def _cache_lots(places: Places, limit: int, stop: Optional[threading.Event]) -> Iterator[_Lot]:
     def lot(line: str, folders: list[str], beside: list[str], is_open: bool) -> Iterator[_Lot]:
-        """All caches of a program go together or not at all: half of one could confuse it."""
         if is_open:
             size = sum(_weight(folder, stop) for folder in folders)
             if size >= 50 << 20:
@@ -424,7 +382,7 @@ def _cache_lots(places: Places, limit: int, stop: Optional[threading.Event]) -> 
             profiles = [e.path for e in here if _is_folder(e) and re.fullmatch(r"Default|Guest Profile|Profile \d+", e.name)]
             profiles += [e.path for e in _entries(home + r"\Partitions") if _is_folder(e)]
             folders = [e.path for entries in (here, *map(_entries, profiles)) for e in entries if _is_folder(e) and e.name.lower() in _CACHES]
-            yield from lot(_program_name(home, base), folders, [], os.path.exists(home + r"\lockfile"))  # it is there while the program runs
+            yield from lot(_program_name(home, base), folders, [], os.path.exists(home + r"\lockfile"))
     for entry in _entries(_root(places.local, r"Mozilla\Firefox\Profiles")):
         lock = _root(places.roaming, r"Mozilla\Firefox\Profiles", entry.name)
         folders = [folder for folder in (_root(places.local, r"Mozilla\Firefox\Profiles", entry.name, name) for name in ("cache2", "startupCache")) if folder]
@@ -449,35 +407,30 @@ def _crash_lots(places: Places, limit: int, stop: Optional[threading.Event]) -> 
                 if facts.st_file_attributes & (_LINK | _FOLDER) == _FOLDER and _moment(facts) < limit:
                     found = _all_in(entry.path, limit, stop)
                     if found:
-                        program = entry.name.split("_")  # AppCrash_blender.exe_5c1f..._...
+                        program = entry.name.split("_")
                         yield _Lot(program[1] if len(program) > 2 and program[1] else "Windows", list(found[0]), found[1])
 
 
 _GUID = r"\{?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\}?"
-# How Python names a temporary thing: eight random letters, digits and '_'. 'tmpbackup' or 'tmp_anh2' may be a person's.
 _PYTHON = r"(?-i:tmp(?!_)(?=[a-z0-9_]*[0-9_][a-z])[a-z0-9_]{8})"
-# A name with spaces or with letters beyond plain English ('Luận văn cuối kỳ.tmp') holds words of a person: it stays, whatever its ending.
 _MACHINE_FILES = re.compile(
     r"[!-~]*\.(tmp|log|etl|dmp|mdmp|hdmp)"
     r"|~DF[0-9A-F]+"
-    r"|tmp-\d+-\w+"  # Node
-    rf"|{_PYTHON}|{_GUID}", re.IGNORECASE | re.DOTALL)
-# Names that only a program gives, whatever their ending says.
-_MACHINE_ALWAYS = re.compile(
-    rf"{_GUID}\.tmp\.(js|mjs|css|map|wasm|node|woff2?|riv)"  # pieces that a browser or an app in web technique unpacked
-    r"|vietsub_[0-9a-f]{10}\.(ass|srt)"  # this app, when it was cut off in the middle of its work
-    r"|setup log \d{4}-\d\d-\d\d #\d{3}\.txt", re.IGNORECASE)  # Inno Setup
-# Left out on purpose, because a person has opened or saved what lies in them: 7zO..., Rar$..., Temp1_....zip, codex-..., vscode-...
-_MACHINE_FOLDERS = re.compile(
-    r"[!-~]*\.tmp"  # is-4F2K1.tmp, nsx81C4.tmp, 3B5.tmp: installers
-    r"|_MEI\d+"  # PyInstaller
-    r"|(longtieng|longtieng_thu|videongan|docchu|amthanh|rembg_prev|tienich_gif)_[a-z0-9_]{8}"  # this app
     r"|tmp-\d+-\w+"
-    r"|(?-i:\.tmp[A-Za-z0-9]{6})"  # Rust
+    rf"|{_PYTHON}|{_GUID}", re.IGNORECASE | re.DOTALL)
+_MACHINE_ALWAYS = re.compile(
+    rf"{_GUID}\.tmp\.(js|mjs|css|map|wasm|node|woff2?|riv)"
+    r"|vietsub_[0-9a-f]{10}\.(ass|srt)"
+    r"|setup log \d{4}-\d\d-\d\d #\d{3}\.txt", re.IGNORECASE)
+_MACHINE_FOLDERS = re.compile(
+    r"[!-~]*\.tmp"
+    r"|_MEI\d+"
+    r"|(longtieng|longtieng_thu|videongan|docchu|amthanh|rembg_prev|tienich_gif)_[a-z0-9_]{8}"
+    r"|tmp-\d+-\w+"
+    r"|(?-i:\.tmp[A-Za-z0-9]{6})"
     r"|scoped_dir\d+_\d+|(chrome|msedge|edge)\w*_(BITS|url_fetcher)_\d+_\d+"
     rf"|{_PYTHON}|{_GUID}", re.IGNORECASE | re.DOTALL)
 
-# Endings of what people make, save or keep. In doubt an ending belongs in this list.
 _WORK_ENDINGS = r"""
     blend\d* max ma mb c4d hip\w* ztl zpr zbr spp sbs sbsar fbx obj mtl stl dae gltf glb 3ds 3mf 3dm usd[acz]? abc ply ste?p ige?s
     skp dwg dxf rvt rfa ifc sldprt sldasm slddrw f3d ipt iam x3d vox bvh vrm pm[xd] vmd unity unitypackage prefab asset uasset umap uproject
@@ -502,11 +455,10 @@ _WORK_ENDINGS = r"""
     wri wpd fb2 prc lit lyx sty cls ris enl nbib nb mat npy npz h5 hdf5 parquet feather rds rdata dta safetensors gguf ckpt onnx
     wim esd swm cb[rz7t] tib gho vbk nrg mdf daa ace arj lzh lha r\d\d z\d\d
 """
-_WORK_NAMES = re.compile(r"\.(?:" + "|".join(_WORK_ENDINGS.split()) + r")(?![a-z0-9])"  # also 'plan.docx~RF3a2b.tmp'
+_WORK_NAMES = re.compile(r"\.(?:" + "|".join(_WORK_ENDINGS.split()) + r")(?![a-z0-9])"
                          r"|auto.?sav|recover|backup|unsaved|draft|ban.?nhap|sao.?luu|khoi.?phuc|bản.?nháp|sao.?lưu|khôi.?phục", re.IGNORECASE)
-# The first bytes of pictures, sound, video, documents, 3D and archives, for files whose ending does not say what they are.
 _WORK_HEADS = re.compile(
-    rb"BLENDER|\x28\xb5\x2f\xfd"  # Blender, plain and packed
+    rb"BLENDER|\x28\xb5\x2f\xfd"
     rb"|\x89PNG|\xff\xd8\xff|GIF8|BM|II\*\x00|II\+\x00|MM\x00\*|8BPS|gimp xcf|\x00\x00\x01\x00|v/1\x01|#\?RADIANCE|DDS |<svg"
     rb"|....(?:ftyp|moov|mdat|wide|jP  )|RIFF|RF64|FORM|\x1a\x45\xdf\xa3|OggS|fLaC|ID3|\xff[\xe2-\xfb]|MThd|FLV|\x00\x00\x01[\xb3\xba]|0&\xb2u|\.snd"
     rb"|%PDF|%!PS|\{\\rtf|\xd0\xcf\x11\xe0|AC10|<!DOCTYPE|<html|From |\x00\x01\x00\x00Standard "
@@ -515,7 +467,6 @@ _WORK_HEADS = re.compile(
 
 
 def _own_folders() -> list[str]:
-    """Where this app itself lives and works: its unpacked parts lie in the temp folder, too."""
     own = [getattr(sys, "_MEIPASS", ""), os.path.dirname(sys.executable), os.getcwd()]
     return ["\\\\?\\" + os.path.realpath(path).lower() + "\\" for path in own if path]
 
@@ -539,8 +490,6 @@ def _temp_lots(places: Places, limit: int, stop: Optional[threading.Event]) -> I
                     yield _Lot(line, [entry.path], peek=True)
             elif _MACHINE_FOLDERS.fullmatch(name) and not _WORK_NAMES.search(name) and not any(path.startswith(entry.path.lower() + "\\") for path in own):
                 if name.upper().startswith("_MEI"):
-                    # A program that was cut off leaves all its parts behind: pictures and archives of its own among them.
-                    # They came in one go. Anything that came later could be somebody's, and then the folder stays.
                     unpacked = facts.st_ctime_ns // 100 + 116444736000000000 + 180 * 10_000_000
                     found = _all_in(entry.path, min(limit, unpacked), stop)
                     if found and entry.path + r"\base_library.zip" in found[0]:
@@ -551,7 +500,7 @@ def _temp_lots(places: Places, limit: int, stop: Optional[threading.Event]) -> I
                         yield _Lot("Thư mục tạm của phần mềm", list(found[0]), found[1], peek=True)
 
 
-_PRINTERS = ("{4d36e979-e325-11ce-bfc1-08002be10318}", "{1ed2bbf9-11f0-4084-b21f-ad83a8e6dcdc}")  # used by the spooler, not by a device
+_PRINTERS = ("{4d36e979-e325-11ce-bfc1-08002be10318}", "{1ed2bbf9-11f0-4084-b21f-ad83a8e6dcdc}")
 _DEVICE_KINDS = {
     "{4d36e968-e325-11ce-bfc1-08002be10318}": "card đồ họa",
     "{4d36e96c-e325-11ce-bfc1-08002be10318}": "âm thanh",
@@ -562,17 +511,15 @@ _DEVICE_KINDS = {
 
 @dataclass(frozen=True)
 class Package:
-    """A driver package in Windows' store."""
-
-    oem: str  # oem13.inf: a mere number, which Windows gives anew once it is free
+    oem: str
     original: str
     maker: str
-    kind: str  # its device class
+    kind: str
     extension: str
-    stamp: str  # '09/04/2026 32.0.16.1692', month first, as Windows writes it
-    used: bool = False  # a device runs with it, plugged in or not
-    noted: bool = False  # Windows still points to it: the way back for a device, or a service that starts from its folder
-    beaten_by: frozenset[str] = frozenset()  # packages that Windows prefers to it for a device
+    stamp: str
+    used: bool = False
+    noted: bool = False
+    beaten_by: frozenset[str] = frozenset()
     folder: str = ""
     bytes: int = 0
 
@@ -582,31 +529,23 @@ class Package:
 
     @property
     def age(self) -> Optional[tuple[tuple[int, ...], tuple[int, int, int]]]:
-        """Version and date, or None if they cannot be read."""
         found = re.fullmatch(r"(\d\d)/(\d\d)/(\d{4}) (\d+(?:\.\d+)+)", self.stamp)
         return (tuple(map(int, found[4].split("."))), (int(found[3]), int(found[1]), int(found[2]))) if found else None
 
     def replaces(self, other: Package) -> bool:
-        """The same driver, newer by its version and not older by its date."""
         return bool(self.family == other.family and self.age and other.age and self.age[0] > other.age[0] and self.age[1] >= other.age[1])
 
     def title(self) -> str:
-        """For people: 'Driver card đồ họa NVIDIA 616.92 (04/09/2026)'."""
         version, (year, month, day) = self.age or ((0,), (0, 0, 0))
         shown = ".".join(map(str, version))
         what = _DEVICE_KINDS.get(self.kind, "")
         if self.maker.lower().startswith("nvidia") and what == "card đồ họa" and len(version) == 4:
-            digits = f"{version[2]}{version[3]:04}"[-5:]  # 32.0.16.1692 is what NVIDIA calls 616.92
+            digits = f"{version[2]}{version[3]:04}"[-5:]
             shown = f"{digits[:3]}.{digits[3:]}"
         return f"Driver {what + ' ' if what else ''}{self.maker} {shown} ({day:02}/{month:02}/{year})"
 
 
 def _read_packages(drivers: bytes, devices: bytes) -> tuple[list[Package], list[str]]:
-    """From pnputil's two lists: the packages, and the devices that run with one of them.
-
-    Both lists also hold the devices that are not plugged in now. An older Windows does not know these lists and prints its
-    help instead: then this raises ValueError, and no package is offered.
-    """
     try:
         by_package, by_device = (ET.fromstring(raw.decode("utf-8-sig", "replace")) for raw in (drivers, devices))
     except ET.ParseError as exc:
@@ -641,7 +580,6 @@ class _PropertyKey(ctypes.Structure):
 
 
 def _way_back(instances: list[str]) -> set[str]:
-    """The packages to which 'Roll Back Driver' would return: Windows notes them with each device, under a key without a name."""
     cfg = ctypes.WinDLL("cfgmgr32")
     cfg.CM_Locate_DevNodeW.argtypes = [ctypes.POINTER(wintypes.DWORD), wintypes.LPCWSTR, wintypes.ULONG]
     cfg.CM_Get_DevNode_PropertyW.argtypes = [wintypes.DWORD, ctypes.POINTER(_PropertyKey), ctypes.POINTER(wintypes.ULONG), ctypes.c_void_p,
@@ -651,7 +589,7 @@ def _way_back(instances: list[str]) -> set[str]:
     for instance in instances:
         node, kind, text = wintypes.DWORD(), wintypes.ULONG(), ctypes.create_unicode_buffer(1024)
         room = wintypes.ULONG(ctypes.sizeof(text))
-        if cfg.CM_Locate_DevNodeW(ctypes.byref(node), instance, 1):  # 1: also a device that is not plugged in
+        if cfg.CM_Locate_DevNodeW(ctypes.byref(node), instance, 1):
             continue
         if not cfg.CM_Get_DevNode_PropertyW(node, ctypes.byref(key), ctypes.byref(kind), text, ctypes.byref(room), 0):
             found.add(text.value.split(":")[0].strip().lower())
@@ -659,7 +597,6 @@ def _way_back(instances: list[str]) -> set[str]:
 
 
 def _service_paths() -> str:
-    """The programs of all Windows services, in one text."""
     paths = []
     with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Services") as services:
         for number in range(winreg.QueryInfoKey(services)[0]):
@@ -669,7 +606,6 @@ def _service_paths() -> str:
 
 
 def _starts() -> str:
-    """What Windows starts by itself, in one text: some people's programs live in the temp folder, run straight from an archive."""
     commands = []
     for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
         for view in (winreg.KEY_WOW64_64KEY, winreg.KEY_WOW64_32KEY):
@@ -688,7 +624,6 @@ def _store_folder(oem: str) -> str:
 
 
 def _weight(folder: str, stop: Optional[threading.Event]) -> int:
-    """How big the files in a folder are, by its listing alone."""
     size, waiting = 0, [folder]
     while waiting and not _stopped(stop):
         for entry in _entries(waiting.pop()):
@@ -699,18 +634,16 @@ def _weight(folder: str, stop: Optional[threading.Event]) -> int:
     return size
 
 
-class _BinFacts(ctypes.Structure):  # SHQUERYRBINFO
+class _BinFacts(ctypes.Structure):
     _fields_ = [("length", wintypes.DWORD), ("size", ctypes.c_int64), ("count", ctypes.c_int64)]
 
 
 def _bin_facts() -> tuple[int, int]:
-    """How much lies in the Recycle Bin on all drives, and how many things."""
     facts = _BinFacts(ctypes.sizeof(_BinFacts))
     return (0, 0) if ctypes.WinDLL("shell32").SHQueryRecycleBinW(None, ctypes.byref(facts)) else (facts.size, facts.count)
 
 
 def _own_number() -> str:
-    """Under which number Windows knows this user: each has a folder of that name in the Recycle Bin."""
     home = os.path.normcase(known_folder("5E6C858F-0E22-4760-9AFE-EA3317B67173"))
     with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList") as profiles:
         for number in (winreg.EnumKey(profiles, n) for n in range(winreg.QueryInfoKey(profiles)[0])):
@@ -721,17 +654,16 @@ def _own_number() -> str:
 
 
 def _binned() -> list[tuple[int, str]]:
-    """What lies in the Recycle Bin: the size, and where it was before. Windows notes that in a file $I... next to each $R..."""
     found, own = [], _own_number()
     letters = kernel32.GetLogicalDrives()
     for letter in (chr(65 + number) for number in range(26) if own and letters >> number & 1):
         entries = _entries(rf"{letter}:\$Recycle.Bin\{own}") if kernel32.GetDriveTypeW(f"{letter}:\\") == 3 else []
         there = {entry.name for entry in entries}
         for entry in entries:
-            if entry.name.startswith("$I") and "$R" + entry.name[2:] in there:  # a note can outlive its file
+            if entry.name.startswith("$I") and "$R" + entry.name[2:] in there:
                 with contextlib.suppress(OSError), open(entry.path, "rb") as note:
                     data = note.read(4096)
-                    begin = 28 if data[:1] == b"\x02" else 24  # Windows 10 also notes how long the path is
+                    begin = 28 if data[:1] == b"\x02" else 24
                     found.append((int.from_bytes(data[8:16], "little"), data[begin:].decode("utf-16-le", "replace").split("\0")[0]))
     return found
 
@@ -739,7 +671,7 @@ def _binned() -> list[tuple[int, str]]:
 def _empty_bin() -> _Tally:
     size, count = _bin_facts()
     if count:
-        ctypes.WinDLL("shell32").SHEmptyRecycleBinW(None, None, 1 | 2 | 4)  # no question, no window, no sound: the user was asked here
+        ctypes.WinDLL("shell32").SHEmptyRecycleBinW(None, None, 1 | 2 | 4)
     left, still = _bin_facts()
     tally = _Tally(max(0, size - left), max(0, count - still), still)
     if still:
@@ -749,7 +681,6 @@ def _empty_bin() -> _Tally:
 
 
 def _on_disk(folder: str, stop: Optional[threading.Event] = None) -> int:
-    """What a folder takes on disk. Files that have a second name elsewhere are left out: removing one name frees nothing."""
     total = 0
     for place, _, names in os.walk("\\\\?\\" + folder):
         if _stopped(stop):
@@ -764,7 +695,6 @@ def _on_disk(folder: str, stop: Optional[threading.Event] = None) -> int:
 
 
 def _windows_packages(pnputil: str, stop: Optional[threading.Event] = None) -> list[Package]:
-    """The driver store as it is now. Looks only; needs no rights."""
     drivers = _run([pnputil, "/enum-drivers", "/devices", "/format", "xml"], 30, stop)
     devices = _run([pnputil, "/enum-devices", "/drivers", "/format", "xml"], 30, stop) if drivers else b""
     packages, instances = _read_packages(drivers, devices)
@@ -778,9 +708,8 @@ def _windows_packages(pnputil: str, stop: Optional[threading.Event] = None) -> l
 
 
 def _replaced(packages: list[Package]) -> list[tuple[Package, Package]]:
-    """The packages that may go, each with the one in use that has replaced it."""
     pairs = []
-    before = set()  # for every package in use the last one before it: there the way back in Device Manager leads
+    before = set()
     for present in (package for package in packages if package.used):
         older = [package for package in packages if not package.used and present.replaces(package)]
         for group in (older, [package for package in older if present.oem in package.beaten_by]):
@@ -794,9 +723,7 @@ def _replaced(packages: list[Package]) -> list[tuple[Package, Package]]:
 
 @dataclass(frozen=True)
 class Places:
-    """Everything that is looked at. The app takes what Windows says; tests bring folders and stand-ins of their own."""
-
-    local: str = ""  # C:\Users\...\AppData\Local
+    local: str = ""
     roaming: str = ""
     program_data: str = ""
     windows: str = ""
@@ -807,7 +734,6 @@ class Places:
 
 
 def known_folder(name: str) -> str:
-    """A folder as Windows itself knows it; "" if it does not say."""
     shell, ole = ctypes.WinDLL("shell32"), ctypes.WinDLL("ole32")
     shell.SHGetKnownFolderPath.argtypes = [ctypes.c_void_p, wintypes.DWORD, wintypes.HANDLE, ctypes.POINTER(ctypes.c_void_p)]
     ole.CoTaskMemFree.argtypes = [ctypes.c_void_p]
@@ -833,14 +759,13 @@ _LOTS: dict[str, Callable[..., Iterator[_Lot]]] = {
 def _old_packages(places: Places, stop: Optional[threading.Event]) -> list[tuple[Package, Package]]:
     try:
         pairs = _replaced(places.packages(places.pnputil, stop))
-    except ValueError:  # a Windows that cannot say it in full
+    except ValueError:
         return []
     sized = [(replace(old, bytes=_on_disk(old.folder, stop)), present) for old, present in pairs if old.folder]
     return [pair for pair in sized if pair[0].bytes]
 
 
 def _look(name: str, places: Places, stop: Optional[threading.Event]) -> Optional[dict[str, Any]]:
-    """One group as the window shows it, or None if there is nothing in it to clear."""
     title, about, admin = GROUPS[name]
     try:
         if name == "old_drivers":
@@ -856,7 +781,7 @@ def _look(name: str, places: Places, stop: Optional[threading.Event]) -> Optiona
             lines = sorted(tally.lines.items(), key=lambda line: -line[1][1])
             items = [f"{line}: {_number(count)} file, {_size(size)}" for line, (count, size) in lines]
             items += [f"{line}: {_size(size)}, đang mở nên chưa dọn được" for line, size in sorted(tally.running.items(), key=lambda line: -line[1])]
-    except Exception:  # a group that cannot be looked at must not hide the others
+    except Exception:
         return None
     if not tally.freed and not tally.running:
         return None
@@ -866,15 +791,12 @@ def _look(name: str, places: Places, stop: Optional[threading.Event]) -> Optiona
 
 
 def scan_junk(stop: Optional[threading.Event] = None, *, places: Optional[Places] = None) -> list[dict[str, Any]]:
-    """What could be cleared away now, the biggest group first. Changes nothing. Empty if it was stopped."""
     places = places or _windows_places()
     with ThreadPoolExecutor(len(GROUPS)) as pool:
         groups = [group for group in pool.map(lambda name: _look(name, places, stop), GROUPS) if group]
     return [] if _stopped(stop) else sorted(groups, key=lambda group: -group["bytes"])
 
 
-# Windows is asked once more right before each removal: the number may have been given to another package since, a device may
-# have come to use it, or the driver that replaced it may no longer be in use.
 _REMOVE_OLD = r"""
 $pnputil = @PNPUTIL@
 function Remove-Replaced($oem, $original, $maker, $stamp, $newOem, $newStamp) {
@@ -896,13 +818,12 @@ function Remove-Replaced($oem, $original, $maker, $stamp, $newOem, $newStamp) {
 
 
 def _clean_drivers(places: Places, stop: Optional[threading.Event], tell: Callable[..., None], log: Callable[[str], None]) -> _Tally:
-    """Windows' own tool removes the packages, all in one task, so that the user is asked for permission only once."""
     tally = _Tally()
     pairs = _old_packages(places, stop)
     if not pairs or _stopped(stop):
         return tally
     olds = {old.oem: old for old, _ in pairs}
-    called = {oem: "d" + old.title()[1:] for oem, old in olds.items()}  # 'driver card đồ họa ...', inside a sentence
+    called = {oem: "d" + old.title()[1:] for oem, old in olds.items()}
     ends: dict[str, str] = {}
 
     def follow(line: str) -> None:
@@ -929,7 +850,7 @@ def _clean_drivers(places: Places, stop: Optional[threading.Event], tell: Callab
             tally.removed += 1
             later = later or left > 0
             log(f"✔ [Bước 13] Đã gỡ {called[oem]}")
-        elif not _stopped(stop) or end not in ("stopped", ""):  # it did not just come to a stop before its turn
+        elif not _stopped(stop) or end not in ("stopped", ""):
             tally.kept += 1
             why = {"changed": "vừa có thay đổi nên không đụng tới", "working": "Windows chưa gỡ xong", "": "chưa đến lượt"}.get(
                 end, f"Windows chưa cho gỡ (mã {end})")
@@ -954,16 +875,14 @@ def clean_junk(
     *,
     places: Optional[Places] = None,
 ) -> dict[str, Any]:
-    """Look again and remove what fits the rules at that moment. `ok` is False only if nothing that was asked for could be done."""
-
     def log(line: str) -> None:
         if on_log:
-            with contextlib.suppress(Exception):  # a window that is being closed must not break off a removal
+            with contextlib.suppress(Exception):
                 on_log(line)
 
     groups: dict[str, dict[str, Any]] = {}
     failed: list[str] = []
-    wanted = [name for name in GROUPS if name in (ids or ())]  # the drivers come first: Windows' question while the user is still there
+    wanted = [name for name in GROUPS if name in (ids or ())]
     if not wanted:
         return {"ok": False, "freed": 0, "groups": {}, "stopped": False, "message": "Bạn chưa chọn mục nào để dọn."}
     places = places or _windows_places()
@@ -1009,7 +928,7 @@ def clean_junk(
 
     freed = sum(group["freed"] for group in groups.values())
     stopped = _stopped(stop_event)
-    if freed:  # other programs write at the same time, so this difference is for the log only
+    if freed:
         log(f"✔ [Bước 13] Tổng cộng đã dọn {_size(freed)}. Chỗ trống của ổ đĩa tăng {_size(max(0, _free_space(places.local) - free))}.")
     return {"ok": not failed or len(failed) < len(wanted), "freed": freed, "groups": groups, "stopped": stopped, "message": _message(groups, freed, stopped)}
 
@@ -1022,7 +941,6 @@ def _free_space(folder: str) -> int:
 
 
 def _message(groups: dict[str, dict[str, Any]], freed: int, stopped: bool) -> str:
-    """One or two short sentences: what was cleared, and why something stayed."""
     parts = ["Đã dừng."] if stopped else []
     kept = sum(group["kept"] for group in groups.values() if group["reason"].endswith(_IN_USE))
     others = [group["reason"] for group in groups.values() if group["reason"] and not group["reason"].endswith(_IN_USE)]
@@ -1048,7 +966,6 @@ $out | ConvertTo-Json -Compress
 
 
 def _disk_states(windows: str) -> dict[str, tuple[str, str]]:
-    """Letter: kind and health of the disk behind it, as far as Windows tells within ten seconds."""
     out = _run([os.path.join(windows, r"System32\WindowsPowerShell\v1.0\powershell.exe"), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
                 "-Command", _DISKS], 10)
     try:
@@ -1060,7 +977,6 @@ def _disk_states(windows: str) -> dict[str, tuple[str, str]]:
 
 
 def list_drives() -> list[dict[str, Any]]:
-    """The fixed drives by letter. The sizes always come; kind and health only if Windows answers in time."""
     windows = known_folder("F38BF404-1D43-42F2-9305-67DE0B28FC23")
     drives = []
     letters = kernel32.GetLogicalDrives()
@@ -1070,10 +986,10 @@ def list_drives() -> list[dict[str, Any]]:
             continue
         target = ctypes.create_unicode_buffer(1024)
         if kernel32.QueryDosDeviceW(letter, target, 1024) and target.value.startswith("\\??\\"):
-            continue  # another name for a folder (subst), not a drive
+            continue
         try:
             usage = shutil.disk_usage(letter + "\\")
-        except OSError:  # locked by BitLocker, or just gone
+        except OSError:
             continue
         label = ctypes.create_unicode_buffer(300)
         kernel32.GetVolumeInformationW(letter + "\\", label, 300, None, None, None, None, 0)

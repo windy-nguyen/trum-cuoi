@@ -1,9 +1,6 @@
-/* Step 8: Vietsub & voice-over */
-
 .source-text.wrap span { white-space: normal; }
 .two-panes { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
 
-/* Video on the web, and translating what is copied: on or off */
 .live-dot { position: relative; width: 42px; height: 42px; flex-shrink: 0; border-radius: 13px; background: var(--wait-bg); }
 .live-dot::after { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: var(--off); }
 .card.active .live-dot { background: var(--bad-bg); }
@@ -26,20 +23,18 @@
 .sub-text { font-weight: 600; font-size: 15.5px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .sub-orig { font-size: 13.5px; color: var(--ink2); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 
-/* A low window: the page scrolls, the subtitles keep a height one can work in. The margin leaves room for the shadows at its edge. */
 #vsVietsubPanel { margin: -6px -14px calc(-5px - var(--m)); padding: 6px 14px calc(5px + var(--m)); overflow-y: auto; scroll-padding-bottom: 190px; }
 #vsEditor { flex: 1 0 200px; }
-#vsExport .save-to { flex: 1 1 0; justify-content: flex-end; } /* the path gives way */
+#vsExport .save-to { flex: 1 1 0; justify-content: flex-end; }
 #vsExport [data-export] { gap: 10px 12px; }
-@media (min-width: 1220px) { /* the voice-over in one row, too */
+@media (min-width: 1220px) {
   #vsExport [data-export="dub"] { gap: 10px 9px; }
   #vsExport [data-export="dub"] input[type="range"] { width: 70px; }
   #vsExport [data-export="dub"] .btn-ghost { padding: 0 7px; }
   #vsExport [data-export="dub"] .mono-val { min-width: 32px; }
 }
-#vsExport { position: sticky; bottom: 0; } /* what to make of them stays in sight while the rest scrolls */
+#vsExport { position: sticky; bottom: 0; }
 
-/* Video on this PC: a start page, then the clip, its subtitles, and what to make of them */
 #vsVietsubPanel[data-state="empty"] > :not(.start),
 #vsVietsubPanel:not([data-state="empty"]) > .start,
 #vsVietsubPanel:not([data-state="done"]) > #vsExport,
@@ -47,24 +42,20 @@
 #vsVietsubPanel:not([data-state="done"]) #txtVsOutput,
 #vsVietsubPanel[data-state="done"] #vsHint { display: none; }
 
-/* A sound file has no picture: nothing to burn into or to dub */
 #vsExport[data-picture="no"] [data-export],
 #vsExport[data-picture="no"] #segVsExport,
 #vsExport:not([data-picture="no"]) #vsNoPicture { display: none; }
 
-/* One row above the subtitles in a narrow window too: the count gives way, the text gets the room */
 #vsEditor .pane-head, #vsEditor .pane-head-actions { flex-wrap: nowrap; }
 #vsEditor .pane-meta { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Short messages stay clear of the buttons */
 body:has(#page-step8_vietsub:not(.hidden) #vsVietsubPanel:not(.hidden)[data-state="done"]) .toast-stack { bottom: 232px; }
 
-#page-step8_vietsub:has(> #vsVietsubPanel:not(.hidden, [data-state="empty"])) .page-desc { display: none; } /* four kinds of work beside the name leave no room for it */
+#page-step8_vietsub:has(> #vsVietsubPanel:not(.hidden, [data-state="empty"])) .page-desc { display: none; }
 
 @media (max-width: 1219px), (max-height: 754px) {
-  #vsExport { box-shadow: 0 5px 0 var(--card-lo), var(--cast), 0 0 0 calc(var(--gap) * 0.6) var(--page-b); } /* it lies over the subtitles: a clear edge */
+  #vsExport { box-shadow: 0 5px 0 var(--card-lo), var(--cast), 0 0 0 calc(var(--gap) * 0.6) var(--page-b); }
 }
 @media (max-width: 1219px) {
   #vsTextPanel .pane-head { min-height: 84px; }
-  /* A low head has no room for the name beside four kinds of work: the menu says it, too */
   #page-step8_vietsub:has(> #vsVietsubPanel:not(.hidden, [data-state="empty"])) .band-text { display: none; }
 }

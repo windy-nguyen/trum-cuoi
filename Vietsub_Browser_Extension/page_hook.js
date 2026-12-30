@@ -1,10 +1,3 @@
-/* Main-World Hook v3.0 for YouTube:
- * 1) NATIVE MODE (DEFAULT — 0ms, 100% identical to YouTube CC!):
- *    Uses YouTube's own internal `movie_player.setOption("captions", "track", { ..., translationLanguage })`
- *    so YouTube itself displays crisp Vietnamese right inside its native CC box with ZERO extra overlay!
- * 2) BILINGUAL / FALLBACK MODE (0ms server-side `tlang=vi` timedtext):
- *    Fetches BOTH original JSON3 and `&tlang=vi&fmt=json3` directly from YouTube for 0ms dual-sub sync!
- */
 (() => {
   if (window.__vietsubStudioHookedV3) return;
   window.__vietsubStudioHookedV3 = true;
@@ -31,7 +24,6 @@
     } catch (_) {}
   }
 
-  // Passively intercept /api/timedtext responses
   const origFetch = window.fetch;
   window.fetch = async function (...args) {
     const resp = await origFetch.apply(this, args);
@@ -78,7 +70,6 @@
       if (typeof player.loadModule === "function") player.loadModule("captions");
 
       if (!enabled) {
-        // Restore original track without translationLanguage when turned OFF
         const cur = player.getOption("captions", "track");
         if (cur && cur.translationLanguage) {
           const restored = { languageCode: cur.languageCode };
@@ -89,7 +80,6 @@
         return false;
       }
 
-      // If bilingual mode is ON, we want original track + our compact dual-line overlay instead of pure single-lang native CC
       if (bilingual) {
         const cur = player.getOption("captions", "track");
         if (cur && cur.translationLanguage) {
@@ -102,7 +92,6 @@
         return false;
       }
 
-      // Ensure YouTube CC button is ON so captions actually display
       const ccBtn = document.querySelector("button.ytp-subtitles-button");
       if (ccBtn && ccBtn.getAttribute("aria-pressed") === "false") {
         ccBtn.click();
@@ -112,7 +101,6 @@
       const cur = player.getOption("captions", "track") || {};
       const dstShort = String(dstLang || "vi").toLowerCase().split("-")[0];
 
-      // Already displaying target Vietnamese natively!
       if (
         (cur.languageCode && cur.languageCode.toLowerCase().split("-")[0] === dstShort && !cur.translationLanguage) ||
         (cur.translationLanguage && String(cur.translationLanguage.languageCode || "").toLowerCase().split("-")[0] === dstShort)
@@ -126,7 +114,6 @@
         return false;
       }
 
-      // 1) If YouTube already has a native track in target language (e.g., human Vietnamese sub), pick it directly!
       const nativeDst = tracklist.find(
         (t) => t && t.languageCode && t.languageCode.toLowerCase().split("-")[0] === dstShort
       );
@@ -136,7 +123,6 @@
         return true;
       }
 
-      // 2) Pick active/best base track and ask YouTube's native player to auto-translate it server-side (0ms!)
       const base =
         (cur && cur.languageCode ? tracklist.find((t) => t.vss_id === cur.vss_id || t.languageCode === cur.languageCode) : null) ||
         tracklist.find((t) => t && t.kind !== "asr") ||
@@ -147,7 +133,6 @@
         return false;
       }
 
-      // Check if YouTube supports auto-translation on this track (is_translatable !== false)
       if (base.is_translatable === false) {
         emit("VIETSUB_STUDIO_NATIVE_STATUS", { active: false, reason: "not_translatable" });
         tryFetchDualTracks(dstLang);
@@ -165,7 +150,6 @@
 
       player.setOption("captions", "track", translatedTrack);
 
-      // Verify after 260ms that YouTube actually accepted translationLanguage
       setTimeout(() => {
         try {
           const check = player.getOption("captions", "track") || {};
@@ -191,7 +175,6 @@
     }
   }
 
-  // Fetch original + server-translated (&tlang=vi) JSON3 tracks for 0ms Bilingual or fallback!
   async function tryFetchDualTracks(dstLang) {
     try {
       const player = getPlayer();

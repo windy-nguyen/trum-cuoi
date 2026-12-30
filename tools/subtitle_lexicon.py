@@ -1,15 +1,7 @@
-"""Vietnamese word lists for cutting subtitles: what stays on one line, where a line may begin or end.
-
-Written once for this app: lower case, in the spelling that fold_spelling() gives. To correct a cut,
-add or remove a word here.
-"""
-
-
 def _words(text: str) -> frozenset[str]:
     return frozenset(w for w in text.replace("\n", "").split("|") if w)
 
 
-# They open a phrase: a good place to begin a new line.
 START_OK = _words(
     """
 ai dè|ai ngờ|ba là|bao gồm|biết đâu|bây giờ|bây giờ thì|bên cạnh|bên cạnh việc|bên cạnh đó|bên ngoài|bên trong|
@@ -64,7 +56,6 @@ xung quanh|xét cho cùng|y như|à mà|à thì|ít nhất là|ôi trời ơi|ý
 """
 )
 
-# They need the words that follow: a bad place to end a line.
 NO_END = _words(
     """
 ai cũng|anh mới|bao giờ cũng|bao gồm|bao gồm cả|biến thành|biết đến|buổi|buộc phải|bàn đến|bây giờ thì|bên cạnh|
@@ -113,7 +104,6 @@ xen vào|xin hãy|xuất phát từ|xông vào|y như|ít khi|đa số|đang|đa
 """
 )
 
-# Words and fixed phrases of 2-4 syllables: never broken.
 COMPOUNDS = _words(
     """
 a di đà phật|a dua|a ha|a men|affiliate marketing|ai ai|ai biết được|ai bảo|ai chẳng biết|ai cũng|ai cũng được|

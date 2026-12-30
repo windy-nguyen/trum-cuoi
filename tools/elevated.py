@@ -1,8 +1,3 @@
-"""Run a PowerShell task with administrator rights: one Windows question, live lines, a clear end.
-
-The app itself runs without these rights. Only the task that needs them asks, and the user can say no.
-"""
-
 from __future__ import annotations
 
 import base64
@@ -22,12 +17,9 @@ from typing import Callable, Optional
 
 CREATE_NO_WINDOW = 0x08000000
 REFUSED = "Bạn chưa cho phép quyền quản trị nên chưa làm được."
-NOT_BEGUN = -1  # the code when the task's own files could not be written; the output says so in a sentence for the user
+NOT_BEGUN = -1
 _POWERSHELL = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), r"System32\WindowsPowerShell\v1.0\powershell.exe")
 
-# Everything the task prints goes to a log that the app reads along. Test-Stopped tells the task that the user pressed stop
-# or closed the app, which they can do while Windows is still asking. Nothing at all happens then.
-# Commands and programs come from Windows' own folders only: any program of this user can put others on the usual search paths.
 _FRAME = r"""
 $env:PSModulePath = "$PSHOME\Modules"
 $env:PATH = [Environment]::SystemDirectory
@@ -65,8 +57,6 @@ try {
 exit $code
 """
 
-# The script lies in a folder that any program of this user can write to. So the start command carries its
-# fingerprint, and what is run are the very bytes that were compared with it.
 _LOADER = (
     "$ProgressPreference='SilentlyContinue';$b=[IO.File]::ReadAllBytes(@FILE@);"
     "$h=[BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b)).Replace('-','');"
@@ -77,20 +67,18 @@ _LOADER = (
 
 @dataclass
 class ElevatedResult:
-    ok: bool  # it ran to its end with code 0
+    ok: bool
     code: int
     output: str
-    refused: bool = False  # the user said no to Windows' question
+    refused: bool = False
     timed_out: bool = False
 
 
 def ps_quote(value: object) -> str:
-    """A PowerShell string literal in which nothing is read as a command."""
-    return "'" + re.sub("(['\u2018\u2019\u201a\u201b])", r"\1\1", str(value)) + "'"  # PowerShell ends a string at each of these marks
+    return "'" + re.sub("(['\u2018\u2019\u201a\u201b])", r"\1\1", str(value)) + "'"
 
 
 def _born() -> int:
-    """When this program started, the way Windows counts it."""
     kernel32, times = ctypes.WinDLL("kernel32"), [wintypes.FILETIME() for _ in range(4)]
     kernel32.GetCurrentProcess.restype = wintypes.HANDLE
     kernel32.GetProcessTimes.argtypes = [wintypes.HANDLE, *[ctypes.POINTER(wintypes.FILETIME)] * 4]
@@ -115,8 +103,6 @@ class _ShellExecuteInfo(ctypes.Structure):
 
 
 class ShellProcess:
-    """A program started the way Explorer does it, which is what brings up Windows' question about rights."""
-
     def __init__(self, file: str, parameters: str = "", verb: str = "runas", show: bool = False) -> None:
         shell32 = ctypes.WinDLL("shell32", use_last_error=True)
         self._kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -135,10 +121,9 @@ class ShellProcess:
             if com in (0, 1):
                 ctypes.windll.ole32.CoUninitialize()
         self._handle: Optional[int] = info.hProcess
-        self.known = bool(info.hProcess)  # without it Windows does not tell how the program ends
+        self.known = bool(info.hProcess)
 
     def wait(self, seconds: float) -> Optional[int]:
-        """The exit code, or None while the program is still running."""
         if not self._handle:
             return 0
         if self._kernel32.WaitForSingleObject(self._handle, int(seconds * 1000)) == 0x102:
@@ -154,7 +139,7 @@ class ShellProcess:
             self._handle = None
 
 
-ERROR_CANCELLED = 1223  # the user said no
+ERROR_CANCELLED = 1223
 
 
 def _no_room(exc: OSError) -> str:
@@ -168,12 +153,6 @@ def run_elevated(
     on_line: Optional[Callable[[str], None]] = None,
     verb: str = "runas",
 ) -> ElevatedResult:
-    """Run `body` (PowerShell) with administrator rights and wait for it.
-
-    In the body: what is printed reaches `on_line` at once; `$script:TaskCode = 5` sets the exit code; `Test-Stopped`
-    is true once `stop` is set or the app is gone. The task cannot be killed from here (it has more rights than the app), so a long
-    task asks Test-Stopped between its steps.
-    """
     try:
         box = Path(tempfile.mkdtemp(prefix="tienich_quyen_"))
     except OSError as exc:
@@ -192,7 +171,7 @@ def run_elevated(
         except OSError:
             return
         if not last:
-            new = new[: new.rfind(b"\n") + 1]  # the rest of a half written line comes with the next look
+            new = new[: new.rfind(b"\n") + 1]
         read += len(new)
         for line in new.decode("utf-8", "replace").splitlines():
             line = line.strip("\ufeff\r ")
@@ -235,14 +214,14 @@ def run_elevated(
             code = wait(0.25)
             follow()
             if code is None and time.monotonic() > end:
-                for name in ("left", "stop"):  # it ends by itself after the step it is at, and clears up behind itself
+                for name in ("left", "stop"):
                     (box / name).write_bytes(b"")
                 left_alone = True
                 return ElevatedResult(False, 1460, "\n".join(lines), timed_out=True)
         follow(last=True)
         try:
             code = int((box / "code.txt").read_text(encoding="utf-8").strip())
-        except (OSError, ValueError):  # it was ended before its last line, or the disk is full: then the program's own code is the answer
+        except (OSError, ValueError):
             code = code if process is None or process.known else 1
         return ElevatedResult(code == 0, code, "\n".join(lines))
     finally:

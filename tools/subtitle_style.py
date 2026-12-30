@@ -1,10 +1,3 @@
-"""YouTube-player look for burned-in subtitles.
-
-White text without an outline; every row sits on its own translucent near-black box, the rows
-are stacked and centred at the bottom. The cues are written to an .ass file that ffmpeg draws
-with libass. Sizes and colours are those of YouTube's own player style sheet.
-"""
-
 from __future__ import annotations
 
 import re
@@ -15,16 +8,13 @@ from typing import Any, Sequence
 
 from tools.subtitle_cutter import break_lines, text_width
 
-FONT_NAME = "Arial"  # on every Windows machine, and in YouTube's own font list
+FONT_NAME = "Arial"
 FONT_FILE = "arial.ttf"
-# libass measures a font from the top of its tallest letter to the bottom of its lowest one,
-# CSS (YouTube) by its em square: for Arial the first is 2288/2048 of the second.
 ASS_PER_EM = 2288 / 2048
-MEASURE_SIZE = 2048  # widths taken at this size and scaled down match libass to a pixel or two
+MEASURE_SIZE = 2048
 
 
 def text_em(width: int, height: int, scale: float = 1.0) -> float:
-    """Letter size in pixels. 100% is YouTube's default: 16 px in a 640x360 player."""
     return 16.0 * max(min(width, height) / 360.0, width / 640.0) * scale
 
 
@@ -39,15 +29,13 @@ def _font() -> Any:
 
 
 def measure(text: str, em: float) -> float:
-    """Width of a row in pixels."""
     font = _font()
-    if font is None or not all(ord(ch) < 0x2E80 for ch in text):  # Arial has no Chinese/Japanese/Korean
+    if font is None or not all(ord(ch) < 0x2E80 for ch in text):
         return text_width(text) * em * 0.54
     return font.getlength(text) * em / MEASURE_SIZE
 
 
 def _fit_rows(text: str, em: float, room: float) -> list[str]:
-    """Rows of a cue; a row that is wider than the picture is broken again."""
     rows: list[str] = []
     for row in (" ".join(r.split()) for r in unicodedata.normalize("NFC", text).split("\n")):
         if not row:
@@ -58,7 +46,7 @@ def _fit_rows(text: str, em: float, room: float) -> list[str]:
             columns = min(columns - 1, int(columns * room / max(measure(p, em) for p in parts)))
             parts = break_lines(row, max(8, columns)).split("\n")
         for part in parts:
-            while measure(part, em) > room and len(part) > 1:  # a link: no blank to break it at
+            while measure(part, em) > room and len(part) > 1:
                 cut = next(k for k in range(len(part) - 1, 0, -1) if k == 1 or measure(part[:k], em) <= room)
                 rows.append(part[:cut])
                 part = part[cut:]
@@ -67,7 +55,6 @@ def _fit_rows(text: str, em: float, room: float) -> list[str]:
 
 
 def _on_screen(cues: Sequence[dict[str, Any]]) -> list[tuple[float, float, list[str]]]:
-    """What is shown when. Cues of a file may overlap in time: they are stacked, the newest at the bottom."""
     queue = sorted(
         ((float(c["start"]), float(c["end"]), c["rows"]) for c in cues if c["rows"] and c["end"] > c["start"]), key=lambda c: c[0]
     )
@@ -91,13 +78,10 @@ def ass_time(seconds: float) -> str:
 
 
 def ass_escape(text: str) -> str:
-    # A word joiner keeps libass from reading "\n" or "\h" inside the text as a command
     return text.replace("\\", "\\\u2060").replace("{", "\\{").replace("}", "\\}")
 
 
 def _font_for(row: str) -> str:
-    """Arial has no Chinese, Japanese or Korean. Left alone, libass takes each missing letter from whichever font has
-    it, so one row mixes a bold and a thin one. These three are on every Windows 10 and 11."""
     if any(0x3040 <= ord(ch) <= 0x30FF for ch in row):
         return "Yu Gothic UI"
     if any(0xAC00 <= ord(ch) <= 0xD7AF for ch in row):
@@ -115,22 +99,16 @@ def write_ass(
     scale: float = 1.0,
     box: bool = True,
 ) -> Path:
-    """Write the cues as an .ass file made for a picture of width x height pixels."""
     if width <= 0 or height <= 0:
-        width, height = 1280, 720  # size unknown: libass scales the whole layout to the picture
+        width, height = 1280, 720
     em = text_em(width, height, max(0.5, min(2.5, scale)))
-    # Even numbers: colours are stored for blocks of 2x2 pixels, so odd edges get a faint coloured line
     size = max(12, 2 * round(em * ASS_PER_EM / 2))
     em = size / ASS_PER_EM
     pad_x, pad_y = max(2, round(em * 0.25)), max(1, round((em * 1.172 - size) / 2))
-    pitch = size + 2 * pad_y  # height of a box, and the distance between two rows
-    # YouTube: 2% from the edge, moved up while the player's buttons show. A burned-in subtitle cannot
-    # move, so it stays clear of them: of a player's bar, and of the texts TikTok and Shorts put there.
+    pitch = size + 2 * pad_y
     clear = 0.22 if height > width * 1.6 else 0.05
     bottom = 2 * round(height * (1 - clear) / 2)
     if box:
-        # BorderStyle 4 = a box behind the text in the "shadow" colour (alpha 40 = 75% solid). It is as
-        # wide as the widest row of its event, hence one event per row.
         look = f"&H00FFFFFF,&H00FFFFFF,&HFF000000,&H40080808,0,0,0,0,100,100,0,0,4,0,{pad_y}"
     else:
         look = f"&H00FFFFFF,&H00FFFFFF,&H00000000,&H60000000,0,0,0,0,100,100,0,0,1,{max(1.0, em * 0.075):.1f},{em * 0.03:.1f}"
@@ -154,7 +132,7 @@ def write_ass(
     room = width * 0.96 - 2 * pad_x
     for start, end, rows in _on_screen([{**cue, "rows": _fit_rows(str(cue.get("text") or ""), em, room)} for cue in cues]):
         event = f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Default,,0,0,0,,"
-        fit = min(1.0, bottom / (len(rows) * pitch))  # more rows than the picture is high: smaller letters for this cue
+        fit = min(1.0, bottom / (len(rows) * pitch))
         letters, above, step, smaller = size, pad_y, pitch, ""
         if fit < 1.0:
             letters, above = 2 * int(size * fit / 2), max(1, int(pad_y * fit))
@@ -177,12 +155,7 @@ def write_ass(
 
 
 def subtitles_filter(ass_path: str | Path, width: int = 0, height: int = 0) -> str:
-    """ffmpeg filter that burns the file in, for -vf or inside -filter_complex.
-
-    The steps before it change nothing on an ordinary clip. They square oblong pixels, even out odd
-    sizes and bring full-range phone video to the usual range, so that white is really white.
-    """
-    path = re.sub(r"([\\':])", r"\\\1", str(ass_path).replace("\\", "/"))  # special inside an option
-    path = re.sub(r"([\\'\[\],;])", r"\\\1", path)  # special inside a filter graph
+    path = re.sub(r"([\\':])", r"\\\1", str(ass_path).replace("\\", "/"))
+    path = re.sub(r"([\\'\[\],;])", r"\\\1", path)
     prepare = f"scale={width}:{height}:out_range=tv,setsar=1,format=yuv420p," if width > 0 and height > 0 else ""
     return f"{prepare}ass=filename={path}"

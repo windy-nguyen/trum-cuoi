@@ -1,10 +1,3 @@
-"""Standalone CLI helper for AI Offline Background Removal using onnxruntime + Silueta (U2-Net).
-
-Runs under system Python (using already-installed onnxruntime) so the exe stays lean.
-Automatically downloads the open-source 43 MB silueta.onnx model once on first run to:
-  %LOCALAPPDATA%\\TienIchTongHop\\models\\silueta.onnx
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -19,7 +12,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageChops, ImageFilter, ImageOps
 
-try:  # Windows itself checks the certificates of web pages: Python knows only those that this PC has met before
+try:
     import truststore
 
     ssl._create_default_https_context = lambda: truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -121,7 +114,7 @@ def run_silueta(src_path: Path, dest_path: Path, feather: float = 0.8) -> None:
         if feather > 0:
             mask_img = mask_img.filter(ImageFilter.GaussianBlur(radius=feather))
 
-        whole.putalpha(ImageChops.multiply(mask_img, whole.getchannel("A")))  # what was see-through before stays so
+        whole.putalpha(ImageChops.multiply(mask_img, whole.getchannel("A")))
         dest_path.parent.mkdir(parents=True, exist_ok=True)
         whole.save(dest_path, format="PNG", optimize=True)
 

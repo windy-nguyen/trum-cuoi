@@ -1,9 +1,3 @@
-"""The few functions of OpenCV that pdf2docx calls, in place of the whole library: that one took 90 MB of the 215 MB that the app
-unpacks at every start. tools/file_converter_engine.py puts this module in its place.
-
-The results are the same, only a picture that is turned by an odd angle can differ by a shade.
-"""
-
 from __future__ import annotations
 
 import io
@@ -13,9 +7,9 @@ from PIL import Image
 
 from tools.later import load
 
-np = load("numpy")  # before pdf2docx loads it in its own way
+np = load("numpy")
 
-COLOR_BGR2GRAY = THRESH_BINARY_INV = IMREAD_COLOR = RETR_TREE = CHAIN_APPROX_SIMPLE = 0  # pdf2docx uses no others
+COLOR_BGR2GRAY = THRESH_BINARY_INV = IMREAD_COLOR = RETR_TREE = CHAIN_APPROX_SIMPLE = 0
 
 
 def imdecode(data: np.ndarray, _mode: int) -> np.ndarray:
@@ -44,17 +38,13 @@ def getRotationMatrix2D(centre: tuple[float, float], degrees: float, scale: floa
 
 
 def warpAffine(picture: np.ndarray, matrix: np.ndarray, size: tuple[int, int]) -> np.ndarray:
-    (a, b, c), (d, e, f) = np.linalg.inv(np.vstack([matrix, [0, 0, 1]]))[:2]  # from where each point of the new picture comes
-    centred = (a, b, c + 0.5 - (a + b) / 2, d, e, f + 0.5 - (d + e) / 2)  # Pillow counts from the corner of a pixel, OpenCV from its middle
+    (a, b, c), (d, e, f) = np.linalg.inv(np.vstack([matrix, [0, 0, 1]]))[:2]
+    centred = (a, b, c + 0.5 - (a + b) / 2, d, e, f + 0.5 - (d + e) / 2)
     image = Image.fromarray(np.ascontiguousarray(picture))
     return np.asarray(image.transform(size, Image.Transform.AFFINE, centred, Image.Resampling.BILINEAR))
 
 
 def _regions(rows: list[list[tuple[int, int]]], touch: int) -> tuple[list[list[int]], list[list[int]]]:
-    """Runs (from, to) in every row -> the region that each run belongs to, and the box (x0, y0, x1, y1) of each region.
-
-    touch = 1: runs that meet only at a corner belong together, too.
-    """
     parent: list[int] = []
 
     def top(i: int) -> int:
@@ -101,12 +91,8 @@ def _regions(rows: list[list[tuple[int, int]]], touch: int) -> tuple[list[list[i
 
 
 def findContours(picture: np.ndarray, _mode: int, _way: int) -> tuple[list[np.ndarray], np.ndarray]:
-    """Shapes and the holes in them. A contour is given by two corners of its box, all that pdf2docx asks for.
-
-    The fourth number in the hierarchy says inside which other contour it lies, -1: in none.
-    """
     height, width = picture.shape
-    full = np.zeros((height + 2, width + 2), np.int8)  # an empty edge all around: whatever is linked with it is no hole
+    full = np.zeros((height + 2, width + 2), np.int8)
     full[1:-1, 1:-1] = picture != 0
     shapes, gaps = [], []
     for row in np.diff(full, axis=1, prepend=0):
@@ -117,7 +103,6 @@ def findContours(picture: np.ndarray, _mode: int, _way: int) -> tuple[list[np.nd
     in_shape, shape_boxes = _regions(shapes, 1)
     in_gap, gap_boxes = _regions(gaps, 0)
 
-    # What lies to the left of its first run is what a shape or a hole lies in. Gap 0 is the outside
     around_shape, around_gap = {}, {}
     for row, names, holes, hole_names in zip(shapes, in_shape, gaps, in_gap):
         left_gap = {b: name for (_, b), name in zip(holes, hole_names)}
@@ -130,7 +115,7 @@ def findContours(picture: np.ndarray, _mode: int, _way: int) -> tuple[list[np.nd
 
     count = len(shape_boxes)
     contours = [np.array([[[x0 - 1, y0 - 1]], [[x1 - 2, y1 - 2]]]) for x0, y0, x1, y1 in shape_boxes]
-    contours += [np.array([[[x0 - 2, y0 - 2]], [[x1 - 1, y1 - 1]]]) for x0, y0, x1, y1 in gap_boxes[1:]]  # the edge of a hole is the shape around it
+    contours += [np.array([[[x0 - 2, y0 - 2]], [[x1 - 1, y1 - 1]]]) for x0, y0, x1, y1 in gap_boxes[1:]]
     parents = [around_shape[i] and count + around_shape[i] - 1 or -1 for i in range(count)] + [around_gap[i] for i in range(1, len(gap_boxes))]
     return contours, np.array([[[-1, -1, -1, parent] for parent in parents]]).reshape(1, -1, 4)
 

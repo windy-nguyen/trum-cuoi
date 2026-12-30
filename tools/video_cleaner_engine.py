@@ -1,5 +1,3 @@
-"""Step 2 Video Engine: AI Video Metadata/C2PA Inspector, Frame Scrubber, Delogo/Blur/Crop & Clean Export."""
-
 from __future__ import annotations
 
 import base64
@@ -39,7 +37,7 @@ def _kill_proc_tree(proc: subprocess.Popen) -> None:
             subprocess.run(
                 ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
                 capture_output=True,
-                timeout=2,  # on a busy PC it can hang; what follows ends the program at once
+                timeout=2,
                 creationflags=CREATE_NO_WINDOW,
             )
         else:
@@ -63,11 +61,6 @@ def _format_time(seconds: float) -> str:
 
 
 def _read_container_metadata_bytes(path: Path, max_bytes: int = 2 * 1024 * 1024) -> bytes:
-    """Read container/metadata boxes from video files while skipping compressed MP4/MOV `mdat` payloads.
-
-    Skipping `mdat` prevents random H.264/HEVC bitstream bytes from triggering false-positive
-    AI provenance string hits while still capturing all ftyp/moov/meta/udta/uuid/C2PA boxes.
-    """
     ext = path.suffix.lower()
     size = path.stat().st_size
     if ext in (".mp4", ".mov", ".m4v") and size >= 16:
@@ -104,7 +97,6 @@ def _read_container_metadata_bytes(path: Path, max_bytes: int = 2 * 1024 * 1024)
         except Exception:
             pass
 
-    # Fallback for MKV / WebM / AVI: read head + tail headers (smaller 128KB window)
     chunk_size = 128 * 1024
     if size <= chunk_size * 2:
         return path.read_bytes()
@@ -116,7 +108,6 @@ def _read_container_metadata_bytes(path: Path, max_bytes: int = 2 * 1024 * 1024)
 
 
 def inspect_video_metadata(video_path: str | Path, env: EnvInfo) -> dict[str, Any]:
-    """Inspect video streams, duration, container metadata, and C2PA/AI provenance boxes."""
     p = Path(video_path)
     if not p.exists():
         raise FileNotFoundError(f"Không tìm thấy video: {p}")
@@ -163,7 +154,7 @@ def inspect_video_metadata(video_path: str | Path, env: EnvInfo) -> dict[str, An
 
     width = int(v_stream.get("width") or 0)
     height = int(v_stream.get("height") or 0)
-    if lies_on_its_side(v_stream):  # ffmpeg turns the picture upright, so the regions are measured there too
+    if lies_on_its_side(v_stream):
         width, height = height, width
     v_codec = str(v_stream.get("codec_name") or "unknown").upper()
     a_codec = str(a_stream.get("codec_name") or "none").upper() if a_stream else "Không âm thanh"
@@ -197,14 +188,12 @@ def inspect_video_metadata(video_path: str | Path, env: EnvInfo) -> dict[str, An
             v_clean = v_clean[:137] + "..."
         tags.append({"source": source, "key": key, "value": v_clean})
 
-    # Format-level tags
     ignore_keys = {"major_brand", "minor_version", "compatible_brands"}
     for k, v in (fmt_info.get("tags") or {}).items():
         if str(k).lower() in ignore_keys:
             continue
         _add_tag("Container", str(k), str(v))
 
-    # Stream-level tags (skip plain 'und' language and default generic handler names)
     for st in streams:
         st_type = "Video" if st.get("codec_type") == "video" else ("Audio" if st.get("codec_type") == "audio" else "Stream")
         for k, v in (st.get("tags") or {}).items():
@@ -218,7 +207,6 @@ def inspect_video_metadata(video_path: str | Path, env: EnvInfo) -> dict[str, An
                 continue
             _add_tag(st_type, str(k), vs)
 
-    # Scan container metadata boxes (excluding compressed mdat) for C2PA / JUMBF / AI generator markers
     sample_bytes = _read_container_metadata_bytes(p)
     c2pa_info = _parse_c2pa_summary(sample_bytes)
     if c2pa_info:
@@ -248,7 +236,6 @@ def inspect_video_metadata(video_path: str | Path, env: EnvInfo) -> dict[str, An
         (b"veo-", "Google Veo Signature"),
     ]
     for needle, label in list(RAW_MARKER_PATTERNS) + extra_video_markers:
-        # Guard short strings like b"sora" / b"luma" / b"veo-" against binary false positives
         if len(needle) <= 4:
             if not re.search(rb"(?<![a-z0-9])" + re.escape(needle) + rb"(?![a-z0-9])", lower_bytes):
                 continue
@@ -279,7 +266,6 @@ def frame_data_url(video_path: str | Path, env: EnvInfo, time_sec: float, filter
         raise RuntimeError(NO_FFMPEG)
     wanted = max(0.0, float(time_sec))
     error = ""
-    # Nothing is left to show at the very end of a clip (the sound may even go on longer): take the picture shortly before
     for at in dict.fromkeys((wanted, max(0.0, wanted - 0.5), max(0.0, wanted - 3.0), 0.0)):
         res = subprocess.run(
             [env.ffmpeg_path, "-hide_banner", "-loglevel", "error", "-ss", f"{at:.3f}", "-i", str(video_path), *filter_args,
@@ -305,7 +291,6 @@ def frame_data_url(video_path: str | Path, env: EnvInfo, time_sec: float, filter
 
 
 def extract_video_frame_data_url(video_path: str | Path, env: EnvInfo, time_sec: float = 0.0) -> str:
-    """One frame of the clip as a JPEG data URL."""
     return frame_data_url(video_path, env, time_sec, [])
 
 
@@ -317,7 +302,6 @@ def normalize_video_boxes(
     corner_w_pct: float = 0.20,
     corner_h_pct: float = 0.11,
 ) -> list[dict[str, int]]:
-    """Convert normalized [0..1] UI boxes or corner preset into clamped safe pixel rectangles."""
     px_boxes: list[dict[str, int]] = []
 
     if boxes:
@@ -328,7 +312,6 @@ def normalize_video_boxes(
             h = int(round(float(b.get("h", 0.0)) * height))
             if w < 6 or h < 6:
                 continue
-            # ffmpeg delogo requires box strictly inside frame with >=1px border (x>=1, y>=1, x+w<=W-1, y+h<=H-1)
             x = max(1, min(width - 8, x))
             y = max(1, min(height - 8, y))
             w = max(6, min(width - 1 - x, w))
@@ -355,10 +338,9 @@ def normalize_video_boxes(
 def build_video_filter(
     px_boxes: list[dict[str, int]],
     height: int,
-    removal_mode: str = "delogo",  # "delogo" | "blur" | "crop_bottom" | "crop_top"
+    removal_mode: str = "delogo",
     crop_pct: float = 0.10,
 ) -> tuple[Optional[str], bool]:
-    """Build ffmpeg -vf or -filter_complex string. Returns (filter_str, is_complex)."""
     if removal_mode == "crop_bottom":
         cut = max(8, int(round(height * max(0.04, min(0.30, float(crop_pct))))))
         new_h = max(32, (height - cut) & ~1)
@@ -374,12 +356,11 @@ def build_video_filter(
         return None, False
 
     if removal_mode == "blur":
-        # Smooth frosted boxblur overlay for each selected rectangle
         parts: list[str] = []
         cur = "[0:v]"
         for i, b in enumerate(px_boxes):
             side = min(b["w"], b["h"])
-            rad = min(max(6, min(20, side // 4)), side // 2 - 1)  # boxblur refuses a radius of half the side
+            rad = min(max(6, min(20, side // 4)), side // 2 - 1)
             parts.append(f"{cur}split=2[base{i}][src{i}]")
             parts.append(f"[src{i}]format=yuv444p,crop={b['w']}:{b['h']}:{b['x']}:{b['y']},boxblur={rad}:2[blur{i}]")
             nxt = "[vout]" if i == len(px_boxes) - 1 else f"[tmp{i}]"
@@ -387,7 +368,6 @@ def build_video_filter(
             cur = nxt
         return ";".join(parts), True
 
-    # Default: delogo chain (fast bilinear interpolation across watermark boundary)
     chain = [f"delogo=x={b['x']}:y={b['y']}:w={b['w']}:h={b['h']}" for b in px_boxes]
     return ",".join(chain), False
 
@@ -405,7 +385,6 @@ def preview_video_frame_cleaned(
     removal_mode: str = "delogo",
     crop_pct: float = 0.10,
 ) -> str:
-    """Render 1 filtered preview frame in ~150ms for instant Before/After comparison."""
     px_boxes = normalize_video_boxes(boxes, width, height, corner_preset, corner_w_pct, corner_h_pct)
     flt, is_complex = build_video_filter(px_boxes, height, removal_mode, crop_pct)
     if is_complex:
@@ -414,8 +393,6 @@ def preview_video_frame_cleaned(
 
 
 class VideoCleanWorker:
-    """Background ffmpeg worker with real-time progress streaming and clean cancellation."""
-
     def __init__(self, env: EnvInfo) -> None:
         self.env = env
         self._lock = threading.Lock()
@@ -452,7 +429,6 @@ class VideoCleanWorker:
         force_reencode: bool = False,
         on_progress: Optional[Callable[[float, str], None]] = None,
     ) -> dict[str, Any]:
-        """Run ffmpeg cleanly to strip all metadata/C2PA + optionally remove visible watermark."""
         if not self.env.ffmpeg_path:
             raise RuntimeError(NO_FFMPEG)
 
@@ -465,7 +441,7 @@ class VideoCleanWorker:
         px_boxes = normalize_video_boxes(boxes, width, height, corner_preset, corner_w_pct, corner_h_pct)
         flt, is_complex = build_video_filter(px_boxes, height, removal_mode, crop_pct)
         needs_reencode = bool(flt) or bool(force_reencode)
-        if needs_reencode:  # H.264 takes even sides only: an odd clip loses one row or column
+        if needs_reencode:
             even = "crop=trunc(iw/2)*2:trunc(ih/2)*2"
             flt = flt.replace("[vout]", f",{even}[vout]") if is_complex else f"{flt},{even}" if flt else even
 
@@ -527,13 +503,12 @@ class VideoCleanWorker:
             if has_audio:
                 cmd.extend(["-c:a", "aac", "-b:a", "192k", "-flags:a", "+bitexact", "-metadata:s:a:0", "encoder="])
         else:
-            # Ultra-fast zero-loss remux stripping all container metadata & C2PA boxes
             cmd.extend(["-c", "copy", "-metadata", "encoder="])
 
         if dest.suffix.lower() in (".mp4", ".mov"):
             cmd.extend(["-movflags", "+faststart"])
 
-        part = temp_name(dest)  # the cleaned clip of an earlier run stays until this one is complete
+        part = temp_name(dest)
         cmd.append(str(part))
 
         with self._lock:
@@ -595,7 +570,6 @@ class VideoCleanWorker:
             drop(part)
             said = messages()
             if not needs_reencode and re.search(r"Could not find tag for codec|not currently supported in container", said):
-                # An MP4 cannot hold the picture or sound of this clip (WebM, old AVI) as it is
                 return self.run_single(src, dest, width, height, duration, has_audio, [], force_reencode=True, on_progress=on_progress)
             raise RuntimeError(ffmpeg_problem(said, rc))
         dest = put_in_place(part, free_name(dest))

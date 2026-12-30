@@ -1,14 +1,3 @@
-"""Ultra-Fast Real-Time Streaming Web Video Vietsub Worker v2.0.
-
-Key latency breakthroughs vs batch chunking:
-1. Rolling-window incremental GPU CUDA faster-whisper inference every ~0.45-0.65s
-   (words appear live as the person speaks instead of waiting 3.2s silently!).
-2. Persistent HTTP/1.1 Keep-Alive connection to translate.googleapis.com (~50-100ms warm
-   vs ~600-900ms cold TLS handshake per sentence) running on a separate non-blocking thread.
-3. Adaptive noise floor speech detection (handles loud street vlogs & livestreams cleanly)
-   + quiet-dip utterance boundary splitting so words are never chopped in half.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -32,7 +21,7 @@ from typing import Any, Optional
 
 import numpy as np
 
-try:  # Windows itself checks the certificates of web pages: Python knows only those that this PC has met before
+try:
     import truststore
 
     ssl._create_default_https_context = lambda: truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -143,8 +132,6 @@ def _downmix_and_resample_16k(pcm_bytes: bytes, channels: int, src_rate: int) ->
 
 
 class _KeepAliveTranslator:
-    """Dual-socket persistent HTTP/1.1 Keep-Alive translator (~40-100ms warm) with LRU cache."""
-
     def __init__(self, pool_size: int = 2) -> None:
         self._cache_lock = threading.Lock()
         self._pool: queue.Queue[http.client.HTTPSConnection] = queue.Queue(maxsize=pool_size)
@@ -175,7 +162,6 @@ class _KeepAliveTranslator:
                 pass
 
     def warmup(self) -> None:
-        """Pre-establish TLS 1.3 handshakes on pool sockets in parallel while Whisper loads."""
         def _warm_one() -> None:
             conn = self._new_conn()
             try:
@@ -295,7 +281,6 @@ def _is_hallucination(text: str) -> bool:
         return True
     if low.startswith("subtitles by ") or low.startswith("transcribed by ") or "amara.org" in low:
         return True
-    # Catch pathological Whisper word-repeat loops like "the the the the the"
     words = low.split()
     if len(words) >= 5 and len(set(words)) == 1:
         return True
@@ -303,7 +288,6 @@ def _is_hallucination(text: str) -> bool:
 
 
 def _has_cublas() -> bool:
-    """NVIDIA's own library, without which a card cannot be used. It is not part of every Python."""
     return any(next(Path(folder).glob("cublas64_*.dll"), None) for folder in os.environ.get("PATH", "").split(";") if folder)
 
 
@@ -324,7 +308,6 @@ def _load_whisper_model(model_name: str):
         try:
             emit({"event": "status", "text": "Đang chuẩn bị bộ nghe…"})
             model = WhisperModel(model_name, device=dev, compute_type=ctype)
-            # Warmup CUDA kernels with 0.25s silence so first real speech runs at peak speed
             dummy = np.zeros(4000, dtype=np.float32)
             segs, _ = model.transcribe(dummy, beam_size=1, vad_filter=False, without_timestamps=True)
             for _ in segs:
@@ -396,26 +379,20 @@ def _run_live(args: argparse.Namespace) -> int:
         threading.Thread(target=_stdin_loop, daemon=True).start()
 
     translator = _KeepAliveTranslator()
-    # Warm up HTTPS TLS handshake IN PARALLEL while Whisper loads on GPU!
     threading.Thread(target=translator.warmup, daemon=True).start()
 
     model, dev_used, ctype_used = _load_whisper_model(args.model)
 
-    # Separate ASR queue (GPU) & Translate queue (Keep-Alive HTTPS) -> ZERO pipeline blocking!
-    # Jobs: (utterance_id, is_final, audio_16k, t_start, t_end)
     asr_q: queue.Queue[tuple[int, bool, np.ndarray, float, float]] = queue.Queue(maxsize=6)
-    # Trans jobs: (utterance_id, is_final, orig_text, det_lang, t_start, t_end, whisper_ms)
     trans_q: queue.Queue[tuple[int, bool, str, str, float, float, int]] = queue.Queue(maxsize=12)
 
     final_count = {"n": 0}
     last_partial_by_id: dict[int, str] = {}
     last_final_text = {"text": "", "t": 0.0}
     context_prompt = {"words": "", "lang": ""}
-    # Signal from ASR thread when a clean complete sentence ends naturally (for snappy early commit!)
     sentence_done_uid = {"uid": -1}
     session_t0 = time.monotonic()
 
-    # Thread 1: Dedicated Keep-Alive Translator consumer (40-100ms per call, never blocks GPU!)
     def _trans_worker() -> None:
         while not stop_event.is_set() or (args.test_file and not trans_q.empty()):
             try:
@@ -425,7 +402,6 @@ def _run_live(args: argparse.Namespace) -> int:
                     break
                 continue
 
-            # If multiple partials queued for the SAME utterance, skip stale ones and keep newest/final!
             uid, is_final, orig_text, det_lang, t_start, t_end, whisper_ms = job
             while not is_final:
                 try:
@@ -433,8 +409,6 @@ def _run_live(args: argparse.Namespace) -> int:
                     if nxt[0] == uid:
                         uid, is_final, orig_text, det_lang, t_start, t_end, whisper_ms = nxt
                     else:
-                        # Different utterance: put back? Just process current then next via local swap
-                        # Simpler: only coalesce when peeking same uid isn't needed; process nxt after
                         trans_q.put(nxt)
                         break
                 except queue.Empty:
@@ -450,7 +424,7 @@ def _run_live(args: argparse.Namespace) -> int:
                 try:
                     tr, g_det = translator.translate(
                         orig_text,
-                        src_lang="auto" if det_lang == "nn" else det_lang,  # Whisper says "nn" for noise, and Google refuses it
+                        src_lang="auto" if det_lang == "nn" else det_lang,
                         dst_lang=dst_lang,
                     )
                     if tr:
@@ -482,7 +456,6 @@ def _run_live(args: argparse.Namespace) -> int:
                 }
             )
 
-    # Thread 2: Dedicated GPU RTX CUDA faster-whisper consumer
     def _asr_worker() -> None:
         while not stop_event.is_set() or (args.test_file and not asr_q.empty()):
             try:
@@ -492,7 +465,6 @@ def _run_live(args: argparse.Namespace) -> int:
                     break
                 continue
 
-            # Drain any older stale partial jobs so GPU always works on the freshest audio!
             while not is_final and not asr_q.empty():
                 try:
                     nxt = asr_q.get_nowait()
@@ -542,14 +514,12 @@ def _run_live(args: argparse.Namespace) -> int:
             if not orig_text or _is_hallucination(orig_text):
                 continue
 
-            # Skip redundant partial updates when text didn't change
             det_lang = str(getattr(info, "language", "") or args.src_lang or "auto").lower()
             det_prob = float(getattr(info, "language_probability", 0.0) or 0.0)
             if not is_final:
                 if last_partial_by_id.get(uid) == orig_text:
                     continue
                 last_partial_by_id[uid] = orig_text
-                # If speaker clearly finished a full sentence (>= 4 words + end punctuation) after >= 2.2s, signal clean early commit!
                 audio_dur = audio_16k.size / 16000.0
                 if audio_dur >= 2.2 and len(orig_text.split()) >= 4 and orig_text[-1] in ".?!。！？":
                     sentence_done_uid["uid"] = uid
@@ -576,7 +546,6 @@ def _run_live(args: argparse.Namespace) -> int:
     asr_thread.start()
     trans_thread.start()
 
-    # Helper to submit partial or final audio to GPU ASR queue
     def _submit_asr(uid: int, is_final: bool, frames_list: list[np.ndarray], t_start: float, t_end: float) -> None:
         if not frames_list:
             return
@@ -590,7 +559,6 @@ def _run_live(args: argparse.Namespace) -> int:
                 pass
         asr_q.put((uid, is_final, audio, t_start, t_end))
 
-    # Rolling Utterance State Machine (shared between Test-File mode and Live WASAPI mode!)
     utterance_id = 1
     buf: list[np.ndarray] = []
     buf_rms: list[float] = []
@@ -606,7 +574,6 @@ def _run_live(args: argparse.Namespace) -> int:
 
         rms = float(np.sqrt(np.mean(chunk * chunk))) if (chunk is not None and chunk.size) else 0.0
 
-        # Smooth adaptive noise floor (updates slowly on quieter frames so street noise adapts!)
         if rms > 0.0002:
             if rms < noise_floor:
                 noise_floor = noise_floor * 0.85 + rms * 0.15
@@ -624,7 +591,7 @@ def _run_live(args: argparse.Namespace) -> int:
                 chunk_start = max(0.0, cur_rel - len(buf) * dt)
                 last_partial_audio_t = cur_rel
                 has_speech = True
-            buf.append(chunk)  # type: ignore[arg-type]
+            buf.append(chunk)
             buf_rms.append(rms)
             silence_dur = 0.0
         else:
@@ -641,7 +608,6 @@ def _run_live(args: argparse.Namespace) -> int:
 
         buf_dur = sum(x.size for x in buf) / 16000.0
 
-        # Commit 1: Natural speech pause OR clean complete sentence end -> finalize snappily!
         early_sentence = sentence_done_uid["uid"] == utterance_id and buf_dur >= 2.3 and silence_dur >= 0.16
         if (silence_dur >= args.silence_sec and buf_dur >= 0.55) or early_sentence:
             sentence_done_uid["uid"] = -1
@@ -653,7 +619,6 @@ def _run_live(args: argparse.Namespace) -> int:
             silence_dur = 0.0
             return
 
-        # Commit 2: Continuous rapid speech hit max utterance length -> split at quietest dip in last 1.0s!
         if buf_dur >= args.chunk_sec:
             split_idx = len(buf)
             if len(buf) >= 12:
@@ -674,12 +639,10 @@ def _run_live(args: argparse.Namespace) -> int:
             silence_dur = 0.0
             return
 
-        # Live Incremental Partial Update: fire every ~update_sec while speaker is STILL talking!
         if buf_dur >= 0.52 and (cur_rel - last_partial_audio_t) >= args.update_sec:
             last_partial_audio_t = cur_rel
             _submit_asr(utterance_id, False, list(buf), chunk_start, cur_rel)
 
-    # --- Deterministic Test-File Mode (feeds file through the EXACT live rolling state machine) ---
     if args.test_file:
         ffmpeg_exe = args.ffmpeg or "ffmpeg"
         emit({"event": "ready", "device": dev_used, "compute_type": ctype_used, "model": args.model, "device_name": f"TestFile: {Path(args.test_file).name}"})
@@ -689,7 +652,7 @@ def _run_live(args: argparse.Namespace) -> int:
             stderr=subprocess.PIPE,
         )
         assert proc.stdout is not None
-        frame_bytes = 1280 * 2  # 80ms at 16kHz Int16
+        frame_bytes = 1280 * 2
         cur_sec = 0.0
         while True:
             raw = proc.stdout.read(frame_bytes)
@@ -711,7 +674,6 @@ def _run_live(args: argparse.Namespace) -> int:
         emit({"event": "stopped", "count": final_count["n"]})
         return 0
 
-    # --- Live Windows WASAPI Loopback Streaming Mode ---
     import pyaudiowpatch as pyaudio
 
     p = pyaudio.PyAudio()
@@ -730,7 +692,7 @@ def _run_live(args: argparse.Namespace) -> int:
                     pass
             return (None, pyaudio.paContinue)
 
-        frames_per_buf = max(256, int(rate * 0.08))  # 80ms ultra-responsive blocks
+        frames_per_buf = max(256, int(rate * 0.08))
         stream = p.open(
             format=pyaudio.paInt16,
             channels=ch,

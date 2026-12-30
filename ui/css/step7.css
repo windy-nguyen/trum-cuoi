@@ -1,44 +1,36 @@
-/* Step 7: cut out the background, resize pictures */
-
-/* Nothing chosen: only the start page. Afterwards what belongs to the chosen kind of work */
 #ipPanel[data-state="empty"] > :not(.start),
 #ipPanel:not([data-state="empty"]) > .start,
 #ipPanel[data-mode="rembg"] [data-for="resize"],
 #ipPanel[data-mode="resize"] [data-for="rembg"] { display: none; }
 
-/* A low window (log open): the page scrolls, the pictures keep a height one can work with. The margin leaves room for the shadows at its edge. */
 #ipPanel { margin: -6px -14px calc(-5px - var(--m)); padding: 6px 14px calc(5px + var(--m)); overflow-y: auto; }
 #ipPanel .split { flex: 1 0 240px; }
 
-/* The pictures: name on top, both views in the middle, the other files below */
 #ipPanel .pane-head .source-bar { flex: 1; }
 #ipStage { gap: 22px; padding: 0 22px; }
 .ip-half { flex: 1; min-width: 0; align-self: stretch; display: grid; place-items: center; padding: 42px 0 20px; container-type: size; }
-/* As large as the half allows, in the shape of the picture (--ratio), and not blown up */
 .ip-box { position: relative; width: min(100cqw, 100cqh * var(--ratio), var(--own-width)); aspect-ratio: var(--ratio); }
 .ip-box figcaption { position: absolute; bottom: calc(100% + 7px); left: 2px; font-weight: 600; font-size: 13.5px; color: var(--ink2); white-space: nowrap; }
 #ipPanel[data-mode="resize"] figcaption { left: 50%; transform: translateX(-50%); }
 .ip-pic { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; }
 .ip-pic img { display: block; width: 100%; height: 100%; }
 .ip-pic img:not([src]) { display: none; }
-.ip-pic:has(img[src]) { background: repeating-conic-gradient(var(--field-line) 0 25%, var(--card) 0 50%) 0 0 / 18px 18px; } /* squares show through where a picture is transparent */
-#ipPanel[data-mode="resize"] .on-white .ip-pic:has(img[src]) { background: #fff; } /* what a JPG makes of it */
+.ip-pic:has(img[src]) { background: repeating-conic-gradient(var(--field-line) 0 25%, var(--card) 0 50%) 0 0 / 18px 18px; }
+#ipPanel[data-mode="resize"] .on-white .ip-pic:has(img[src]) { background: #fff; }
 
-/* What stays when the picture is cropped; the rest is dark */
 .ip-keep { position: absolute; outline: 3px solid #fff; box-shadow: 0 0 0 4000px rgba(18, 12, 34, 0.72); }
 
-/* No picture there: its place, and why or what to press */
 .ip-box:not(.made) .ip-pic { border: 3px dashed color-mix(in srgb, var(--c) 45%, var(--card)); }
 .ip-hint { position: absolute; inset: 0; display: grid; place-items: center; padding: 10px; font-weight: 600; font-size: 14px; color: var(--ink2); text-align: center; }
 .ip-hint .spinner { display: inline-block; margin-right: 8px; vertical-align: -4px; }
 #ipResult:not(.busy) .spinner,
 .ip-box.made:not(.busy, .old) .ip-hint,
 .ip-box:not(.made) .ip-keep { display: none; }
-#ipResult.made:is(.busy, .old) img { opacity: 0.3; } /* the result of other settings, or one that is being replaced */
+#ipResult.made:is(.busy, .old) img { opacity: 0.3; }
 #ipResult.made .ip-hint > span { padding: 8px 14px; border-radius: 12px; background: var(--card); box-shadow: 0 3px 0 var(--card-lo); color: var(--ink); }
 
 .ip-files { flex-shrink: 0; padding: 11px var(--pad); border-top: 1.5px solid var(--line); }
-.ip-chips { display: flex; flex-wrap: wrap; gap: 7px; margin: -6px; padding: 6px; max-height: 90px; /* two rows, the rest by scrolling */ overflow-y: auto; }
+.ip-chips { display: flex; flex-wrap: wrap; gap: 7px; margin: -6px; padding: 6px; max-height: 90px; overflow-y: auto; }
 .ip-chip { display: flex; align-items: center; max-width: 230px; height: var(--h-sm); padding-right: 4px; border-radius: 11px; background: var(--field); font-weight: 600; color: var(--ink2); }
 .ip-chip:hover { background: var(--hov); color: var(--ink); }
 .ip-chip.active { background: var(--sel); color: var(--acc); }
@@ -46,12 +38,9 @@
 .ip-chip .icon-btn { width: 26px; height: 26px; border-radius: 8px; color: inherit; }
 .ip-chip .icon-btn .i { width: 13px; height: 13px; }
 
-/* Settings */
 #ipPanel .insp-title .mono-val { text-align: right; }
 .ip-size input { flex: 1; width: 0; min-width: 0; }
 #lblIpHAuto { flex: 1; padding: 0 12px; color: var(--ink3); }
 
-/* Foot: a long folder name gives way to the buttons */
 #ipPanel .save-to { flex: 1 1 200px; }
-/* With the strip above the buttons, short messages float above both */
 body:has(#page-step7_image_studio:not(.hidden) #ipStrip:not(.hidden)) .toast-stack { bottom: 162px; }

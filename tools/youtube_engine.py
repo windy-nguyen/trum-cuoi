@@ -1,5 +1,3 @@
-"""Step 1 Engine: probing links (YouTube, Facebook and other sites), format selection, and queued downloads."""
-
 from __future__ import annotations
 
 import contextlib
@@ -33,14 +31,14 @@ if os.name == "nt":
     _kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
 
 
-PICTURE = "jpg"  # the quality of a picture: there is nothing to choose
+PICTURE = "jpg"
 
 
 @dataclass
 class DownloadOptions:
     output_dir: str
     quality: str = "1080p"
-    subtitle_mode: str = "none"  # none | vi | en | vi_en
+    subtitle_mode: str = "none"
     embed_subs: bool = False
     prefer_original_audio: bool = True
     include_playlist: bool = False
@@ -56,7 +54,7 @@ class QueueItem:
     uploader: str = ""
     duration_text: str = "--:--"
     thumbnail_url: str = ""
-    status: str = "pending"  # pending | reading (the link, again) | downloading | processing | done | error | cancelled
+    status: str = "pending"
     progress: float = 0.0
     speed: str = ""
     eta: str = ""
@@ -64,10 +62,10 @@ class QueueItem:
     subtitle_paths: list[str] = field(default_factory=list)
     subtitle_warning: str = ""
     error_message: str = ""
-    part: int = 0  # n-th video of a post that holds several (X, Instagram...): they all share one address
+    part: int = 0
     extra_args: list[str] = field(default_factory=list)
-    source_url: str = ""  # set when our own page reader found the clip: what yt-dlp has to open instead of `url`
-    page_info: dict = field(default_factory=dict, repr=False)  # ...and what it found, so the page is visited only once
+    source_url: str = ""
+    page_info: dict = field(default_factory=dict, repr=False)
 
     def display_title(self) -> str:
         return self.title.strip() if self.title.strip() else self.url
@@ -131,24 +129,18 @@ def format_duration(seconds: Optional[float | int]) -> str:
     return f"{m}:{s:02d}"
 
 
-# A link inside a text: up to a space, a quote or a punctuation mark that no address contains
 _LINK_RE = re.compile(r"https?://[^\s<>\"“”‘’«»「」『』【】《》（），。！？、；]+", re.I)
-# facebook.com/reel/... without https:// (but not "TP.HCM/Hà Nội" in a caption that is pasted with the link)
 _BARE_LINK_RE = re.compile(
     r"^(?:[a-z0-9-]+\.)+(?:com|net|org|vn|tv|co|io|me|be|gg|cc|cn|jp|kr|tw|ru|uk|us|fr|de|it|in|ly|gl|ms|to|fm|xyz"
     r"|app|live|video|watch|site|link|info|news|online|social)/\S",
     re.I,
 )
-# Between two links: a space, or nothing at all when the second one was pasted right behind the first
 _LINK_GAP_RE = re.compile(r"\s+|(?<=[\w/,;|?&#%).…!~-])(?=https?://)|(?<===)(?=https?://)|(?<=[,;|][\"'])(?=https?://)", re.I)
-# "?igsh=MWQ1ZGU=https://" is the end of one link and the start of another, "?u=https://" is one link that holds another
 _PADDED_END_RE = re.compile(r"([?&][^=&?\s]*=[^&?\s]+=)(?=https?://)", re.I)
-# One and the same text again and again: Ctrl + V was pressed too often
 _AGAIN_RE = re.compile(r"(?<!\S)(\S{8,2000}?)\1+(?!\S)")
 
 
 def parse_urls_from_text(raw_text: str) -> list[str]:
-    """The links of a text, each clip once."""
     found: dict[str, str] = {}
     for url in _links_in(raw_text):
         found.setdefault(link_key(url), url)
@@ -178,12 +170,10 @@ def _links_in(raw_text: str) -> list[str]:
     return urls
 
 
-# What a site adds to an address to see where a visitor comes from: the same clip with or without it
 _TRACKING = re.compile(r"utm_\w+|fbclid|gclid|igshid?|mibextid|_rdr|_[rt]|share_\w+|is_from_webapp|sender_device|web_id|spm_id_from|vd_source|xsec_\w+|ref|ref_src|feature|si", re.I)
 
 
 def link_key(url: str) -> str:
-    """What a link leads to: two links to the same clip give the same key, however they were copied."""
     parsed = urlparse(url)
     host = re.sub(r"^(?:www|m|mobile|web|music)\.", "", (parsed.hostname or "").lower())
     path, query = parsed.path.rstrip("/"), parse_qs(parsed.query, keep_blank_values=True)
@@ -206,12 +196,10 @@ def is_youtube_url(url: str) -> bool:
 
 
 def youtube_id(url: str) -> str:
-    """The clip that a YouTube link leads to, "" for a list, a channel and every other site."""
     found = re.search(r"(?:[?&]v=|youtu\.be/|/(?:shorts|live|embed)/)([\w-]{11})(?![\w-])", url) if is_youtube_url(url) else None
     return found[1] if found else ""
 
 
-# Films under lock (DRM). Their pages show a trailer to everybody, and that is all that yt-dlp finds there
 _LOCKED = (("netflix.com", "Netflix"), ("disneyplus.com", "Disney+"), ("primevideo.com", "Prime Video"), ("max.com", "HBO Max"), ("hbomax.com", "HBO Max"), ("tv.apple.com", "Apple TV"), ("hulu.com", "Hulu"))
 
 
@@ -238,13 +226,11 @@ SHORT_SIDE: dict[str, int] = {"1080p": 1080, "720p": 720, "480p": 480}
 
 
 def build_format_selector(quality: str, prefer_original_audio: bool = True) -> str:
-    """Build yt-dlp -f selector preferring Windows-friendly MP4 H.264 + original audio (YouTube)."""
     want = "[format_note*=original]" if prefer_original_audio else "[language^=vi]"
     if quality == "mp3":
         return f"bestaudio{want}/bestaudio/best"
 
     max_h = SHORT_SIDE.get(quality)
-    # "1080p" means the short side: a tall clip (Reels, Shorts, TikTok) is 1080 wide and 1920 high
     sizes = [f"[aspect_ratio<1][width<={max_h}]", f"[height<={max_h}]"] if max_h else [""]
 
     choices: list[str] = []
@@ -262,31 +248,22 @@ def build_format_selector(quality: str, prefer_original_audio: bool = True) -> s
 
 
 def format_args(url: str, quality: str, prefer_original_audio: bool = True) -> list[str]:
-    """The yt-dlp options that decide which file is downloaded.
-
-    YouTube states size and codec of every file, so the strict selector above works. Other sites
-    often do not (Facebook has 'hd' and 'sd' without a size) and a strict selector finds nothing:
-    "Requested format is not available". There no file is ruled out, they are only ranked: nearest
-    to the wanted size (short side), then H.264, then AAC.
-    """
     if quality == "mp3" and re.search(r"^https?://(?:[\w-]+\.)*tiktok\.com/", url, re.I):
-        return ["-f", "best/bestaudio"]  # its audio-only file is the song that was used, without the voice in the clip
+        return ["-f", "best/bestaudio"]
     if is_youtube_url(url):
-        # Some clips also have surround sound (6 channels): three times the size, and not every player or editor takes it
         return ["-f", build_format_selector(quality, prefer_original_audio), "-S", "lang,res,channels:2"]
     if quality == "mp3":
         return ["-f", build_format_selector(quality, prefer_original_audio)]
     side = SHORT_SIDE.get(quality)
     choice = "bestvideo*+bestaudio/best"
     if side == 480:
-        choice = f"bestvideo*[format_id!=hd]+bestaudio/best[format_id!=hd]/{choice}"  # Facebook: 'sd' is the small one
+        choice = f"bestvideo*[format_id!=hd]+bestaudio/best[format_id!=hd]/{choice}"
     return ["-f", choice, "-S", f"res{f'~{side}' if side else ''},vcodec:h264,acodec:aac"]
 
 
 NO_VIDEO = "Không thấy video nào ở link này. Mở đúng trang của clip rồi copy lại link."
-_ERROR_LINE = re.compile(r"ERROR:|\[PYI-\d+:ERROR\]")  # the second one: yt-dlp.exe could not unpack itself
+_ERROR_LINE = re.compile(r"ERROR:|\[PYI-\d+:ERROR\]")
 
-# What yt-dlp says -> what it means for the user. The first match counts.
 _ERROR_HINTS: list[tuple[str, str]] = [
     (r"\[PYI-\d+:ERROR\]", "Bộ tải không khởi động được: ổ C: đầy hoặc thư mục tạm của Windows không ghi được. Dọn bớt ổ C: rồi thử lại."),
     (r"No space left|Errno 28|not enough space", "Ổ đĩa đã đầy. Xóa bớt file hoặc đổi thư mục lưu."),
@@ -322,7 +299,7 @@ _ERROR_HINTS: list[tuple[str, str]] = [
 
 
 class YouTubeBlocked(RuntimeError):
-    """YouTube takes this network for a robot. Every further question makes that worse: the other YouTube links are left alone."""
+    pass
 
 
 def is_youtube_block(url: str, error: str) -> bool:
@@ -330,9 +307,7 @@ def is_youtube_block(url: str, error: str) -> bool:
 
 
 class _Turns:
-    """How often YouTube is asked, by reading links and by downloading together: a few times at once, then with a pause between."""
-
-    PAUSE, AT_ONCE = 8.0, 4  # seconds; a single clip takes two questions and never waits
+    PAUSE, AT_ONCE = 8.0, 4
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -351,10 +326,8 @@ youtube_turns = _Turns()
 
 
 def explain_error(raw: str) -> str:
-    """'ERROR: [site] id: ...' -> a sentence the user can act on, followed by the short original text."""
     text = re.sub(r"^ERROR:\s*", "", raw.strip())
     detail = re.split(r"; please report this issue|\. Use --|\.? See +https?:|; see +https?:| \(caused by", text)[0].strip()[:200]
-    # The link itself may contain "vip" or "login": look only at what was said about it
     said = re.sub(r"^\[(?!facebook)[^\]]+\] \S+: ", "", re.sub(r"https?://\S+", "", text))
     for pattern, meaning in _ERROR_HINTS:
         if re.search(pattern, said, re.I):
@@ -362,15 +335,12 @@ def explain_error(raw: str) -> str:
     return detail or "Không thể lấy thông tin từ đường link này."
 
 
-# Pages to be read with our own reader (tools/site_readers) before yt-dlp's: yt-dlp cannot read these
-# without an account, takes other clips on the page as well (tuoitre.vn, the vertical ones of Rumble) or
-# leaves out the pictures (Instagram). The Guardian turns it away
 _PAGE_FIRST = re.compile(
     r"^https?://(?:[\w-]+\.)*(?:(?:ies)?douyin\.com|xiaohongshu\.com|xhslink\.com|rednote\.com"
     r"|kuaishou\.com|gifshow\.com|chenzhongtech\.com|threads\.(?:com|net)|instagram\.com/(?:[\w.]+/)?p|tuoitre\.vn|theguardian\.com|rumble\.com/shorts)/",
     re.I,
 )
-_PAGE_SCHEME = "trang:"  # the reader answers only to addresses that start with this
+_PAGE_SCHEME = "trang:"
 
 
 def _page_reader(url: str) -> list[str]:
@@ -379,24 +349,22 @@ def _page_reader(url: str) -> list[str]:
 
 
 def _other_ways_in(url: str, error: str) -> list[list[str]]:
-    """yt-dlp arguments for further looks at a link that could not be read, best one first."""
     clip = re.search(r"\[facebook[^\]]*\] (\d{8,}): (?:Cannot parse data|No video found)", error)
     if clip:
         return [] if "/watch/?v=" in url else [[f"https://www.facebook.com/watch/?v={clip.group(1)}"]]
-    if _PAGE_FIRST.match(url):  # our own reader was the first look; yt-dlp's can only help with a news page, or if ours no longer fits it
-        unlike = "instagram.com/" in url and not re.search(r"\[Instagram\]|registered users", error)  # not what Instagram has said
+    if _PAGE_FIRST.match(url):
+        unlike = "instagram.com/" in url and not re.search(r"\[Instagram\]|registered users", error)
         return [[url]] if unlike or "tuoitre.vn/" in url or "no such option" in error else []
     if "facebook" in error or is_youtube_url(url):
         return []
     if "Unsupported URL" in error:
         return [_page_reader(url)]
     if re.search(r"please report this issue|expected string or bytes", error):
-        return [_page_reader(url), ["--force-generic-extractor", url]]  # the site has changed: look for a plain video
+        return [_page_reader(url), ["--force-generic-extractor", url]]
     return []
 
 
 def _unpack_folder() -> str:
-    """Where yt-dlp.exe unpacks itself. Its part for TikTok, Instagram and others finds nothing under a path with Vietnamese letters."""
     folder = Path(tempfile.gettempdir())
     if not str(folder).isascii():
         folder = Path(os.environ.get("PUBLIC", r"C:\Users\Public")) / "TrumCuoi_tam"
@@ -408,12 +376,11 @@ def _utf8_env() -> dict[str, str]:
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUTF8"] = "1"
-    env["TMP"] = env["TEMP"] = _unpack_folder()  # yt-dlp.exe asks TMP first, Python TEMP
+    env["TMP"] = env["TEMP"] = _unpack_folder()
     return env
 
 
 def _start(cmd: list[str], **how) -> subprocess.Popen:
-    """Start yt-dlp in a Windows job of its own: stopping it then ends all that it has started, and nothing else."""
     try:
         proc = subprocess.Popen(
             cmd,
@@ -439,13 +406,12 @@ def _start(cmd: list[str], **how) -> subprocess.Popen:
 
 
 def _drop_unpacked(pid: int) -> None:
-    """The yt-dlp.exe of its makers unpacks itself into %TEMP% (31 MB) and leaves that there when it is stopped."""
     for folder in Path(_unpack_folder()).glob(f"_MEI{pid:08x}*"):
         for _ in range(20):
             shutil.rmtree(folder, ignore_errors=True)
             if not folder.exists():
                 break
-            time.sleep(0.1)  # its files are held until the last of it has ended
+            time.sleep(0.1)
 
 
 def _kill_process_tree(proc: subprocess.Popen) -> None:
@@ -472,7 +438,7 @@ def _kill_process_tree(proc: subprocess.Popen) -> None:
     _drop_unpacked(proc.pid)
 
 
-_LOOKING: set[subprocess.Popen] = set()  # yt-dlp processes that read a link just now
+_LOOKING: set[subprocess.Popen] = set()
 
 
 def stop_looking() -> None:
@@ -486,7 +452,6 @@ def probe_url(
     options: DownloadOptions,
     log_cb: Optional[Callable[[str], None]] = None,
 ) -> list[QueueItem]:
-    """Fetch metadata for a single video or expand a playlist into QueueItems."""
     if not env.yt_dlp_path:
         raise RuntimeError("Không tìm thấy yt-dlp trên máy.")
 
@@ -516,7 +481,7 @@ def probe_url(
         try:
             out, err = proc.communicate(timeout=90)
         except subprocess.TimeoutExpired:
-            _kill_process_tree(proc)  # all of it: subprocess.run ends the first process only and then waits for the others
+            _kill_process_tree(proc)
             with contextlib.suppress(subprocess.TimeoutExpired):
                 proc.communicate(timeout=5)
             return [], "The list took too long"
@@ -544,7 +509,7 @@ def probe_url(
             infos, latest = look(way)
             if infos:
                 break
-            if "no such option" in error:  # a yt-dlp too old for our reader: its own answer counts
+            if "no such option" in error:
                 error = latest
 
     items: list[QueueItem] = []
@@ -554,7 +519,6 @@ def probe_url(
         if not re.match(r"^https?://", entry_url, re.I):
             youtube = "youtube" in str(info.get("ie_key") or info.get("extractor") or "").lower()
             entry_url = f"https://www.youtube.com/watch?v={vid_id}" if youtube and vid_id else url
-        # Several videos in one post have the address of the post: remember which one this is
         in_post = info.get("playlist_index") and entry_url in (url, info.get("playlist_webpage_url"))
 
         title = str(info.get("title") or info.get("fulltitle") or entry_url).encode("utf-8", "ignore").decode()
@@ -562,7 +526,6 @@ def probe_url(
         dur_str = format_duration(info["duration"]) if info.get("duration") else info.get("duration_string") or "--:--"
         thumb = info.get("thumbnail") or ""
         if not thumb and isinstance(info.get("thumbnails"), list) and info["thumbnails"]:
-            # Pick a crisp medium thumbnail if available
             thumbs = [t for t in info["thumbnails"] if isinstance(t, dict) and t.get("url")]
             if thumbs:
                 preferred = [t for t in thumbs if 300 <= (t.get("width") or 0) <= 640]
@@ -570,7 +533,7 @@ def probe_url(
         if not thumb and is_youtube_url(entry_url) and re.match(r"^[A-Za-z0-9_-]{11}$", vid_id):
             thumb = f"https://i.ytimg.com/vi/{vid_id}/mqdefault.jpg"
 
-        picture = info.get("format_id") == "picture"  # from our own reader
+        picture = info.get("format_id") == "picture"
         item_opts = DownloadOptions(
             output_dir=options.output_dir,
             quality=PICTURE if picture else options.quality,
@@ -579,7 +542,7 @@ def probe_url(
             prefer_original_audio=options.prefer_original_audio,
             include_playlist=False,
         )
-        own_reader = way[-1].startswith(_PAGE_SCHEME) and not is_youtube_url(entry_url)  # some pages only show a clip of YouTube
+        own_reader = way[-1].startswith(_PAGE_SCHEME) and not is_youtube_url(entry_url)
         marked: list[str] = []
         if info.get("extractor_key") in ("Generic", "HTML5MediaEmbed"):
             mark = f"{zlib.crc32(entry_url.encode('utf-8', 'ignore')):08x}-"
@@ -600,25 +563,19 @@ def probe_url(
             )
         )
 
-    if not items:  # without an error: an empty list, or a page whose clips yt-dlp cannot see (a channel on Rumble)
+    if not items:
         raise (YouTubeBlocked if is_youtube_block(url, error) else RuntimeError)(explain_error(error) if error else NO_VIDEO)
 
     return items
 
 
 def name_template(out_dir: Path, video_id: str = "", tag: str = "") -> str:
-    """'Title [id].ext' for yt-dlp, short enough for Windows whatever the title is. The tag comes after the id.
-
-    The title of a Facebook post is its whole caption, often longer than the 255 characters that
-    a file name can have. The limit is in UTF-8 bytes: no text has more characters than bytes.
-    """
     extra = len(tag) + len(" [].f1234567890123456v.mp4.part-Frag1234.part") + (min(60, len(video_id)) or 20)
     room = 258 - len(str(out_dir)) - extra
     return str(Path(str(out_dir).replace("%", "%%")) / f"%(title).{max(40, min(160, room))}B [%(id).60s]{tag}.%(ext)s")
 
 
 def _files_of_clip(item: QueueItem) -> dict[Path, tuple[int, int]]:
-    """What the folder already has of this clip, with size and time of every file."""
     found: dict[Path, tuple[int, int]] = {}
     if item.video_id:
         for path in Path(item.options.output_dir).glob(f"*{glob_escape(f'[{item.video_id[:60]}]')}*"):
@@ -633,23 +590,16 @@ def _stamp(path: Path) -> tuple[int, int]:
 
 
 def _other_size(have: tuple[int, int], want: tuple[int, int]) -> bool:
-    """Clearly another resolution, by the short side. An unknown size counts as the same."""
     a, b = min(have), min(want)
     return a > 0 and b > 0 and abs(a - b) > 0.08 * max(a, b)
 
 
 def source_args(item: QueueItem, info_file: str = "") -> list[str]:
-    """The end of every yt-dlp command: which video of which page."""
     part = ["--playlist-items", str(item.part)] if item.part else []
     return [*item.extra_args, *part, *(["--abort-on-error", "--load-info-json", info_file] if info_file else [item.source_url or item.url])]
 
 
 def write_page_info(item: QueueItem) -> str:
-    """Hand yt-dlp what our reader has found. Douyin and Xiaohongshu shut the door after too many visits.
-
-    Should a file address have expired by then, yt-dlp goes to `webpage_url` (only with --abort-on-error), that
-    is through our reader again.
-    """
     if not item.page_info:
         return ""
     path = Path(tempfile.gettempdir()) / f"tienich_{item.id}.info.json"
@@ -661,7 +611,6 @@ def write_page_info(item: QueueItem) -> str:
 
 
 def build_media_command(item: QueueItem, env: EnvInfo, info_file: str = "", tag: str = "") -> list[str]:
-    """Construct the yt-dlp command for downloading the main video or MP3 file."""
     if not env.yt_dlp_path:
         raise RuntimeError("Không tìm thấy yt-dlp trên máy.")
 
@@ -678,7 +627,6 @@ def build_media_command(item: QueueItem, env: EnvInfo, info_file: str = "", tag:
         "--no-color",
         "--newline",
         "--windows-filenames",
-        # Also a clip that was stopped just before its pieces were made into a real MP4
         *([] if is_youtube_url(item.url) else ["--fixup", "force"]),
         "--encoding",
         "utf-8",
@@ -699,7 +647,7 @@ def build_media_command(item: QueueItem, env: EnvInfo, info_file: str = "", tag:
     else:
         cmd.extend(["--merge-output-format", "mp4"])
     if is_youtube_url(item.url):
-        cmd.extend(["--sleep-requests", "0.75"])  # it asks several things about every clip
+        cmd.extend(["--sleep-requests", "0.75"])
 
     return [*cmd, *source_args(item, info_file)]
 
@@ -715,23 +663,18 @@ def _subtitle_lang_list(subtitle_mode: str) -> list[str]:
 
 
 def glob_escape(name: str) -> str:
-    """Escape glob meta-characters like [id] so Path.glob finds exact filename prefixes."""
     return glob.escape(name)
 
 
 @dataclass
 class _Outcome:
-    """How one run of yt-dlp ended."""
-
     code: int = 0
-    error: str = ""  # its last "ERROR:" line
-    path: str = ""  # the finished file
-    picture: tuple[int, int] = (0, 0)  # width and height of the file it chose; zeros if the site does not say
+    error: str = ""
+    path: str = ""
+    picture: tuple[int, int] = (0, 0)
 
 
 class DownloadWorker:
-    """Runs queued QueueItems sequentially in a background thread with clean cancellation."""
-
     def __init__(
         self,
         env: EnvInfo,
@@ -768,7 +711,7 @@ class DownloadWorker:
                 return False
             self._running = True
             self._stop_event.clear()
-        self._blocked = ""  # what YouTube has answered in this run, if it takes us for a robot
+        self._blocked = ""
 
         self._thread = threading.Thread(
             target=self._run_loop,
@@ -788,7 +731,7 @@ class DownloadWorker:
     def _run_loop(self, get_next_pending: Callable[[], Optional[QueueItem]], more_to_come: Callable[[], bool]) -> None:
         try:
             while not self._stop_event.is_set():
-                more = more_to_come()  # asked first: what arrives in between is then found
+                more = more_to_come()
                 item = get_next_pending()
                 if item is not None:
                     self._download_item(item)
@@ -856,19 +799,18 @@ class DownloadWorker:
             return
 
         item.output_path = outcome.path
-        if item.title == item.url:  # from a list that gives only addresses (Dailymotion)
+        if item.title == item.url:
             item.title = re.sub(r" \[[^\[\]]*\][^\[\]]*$", "", Path(outcome.path).stem)
 
-        # Phase 2: Optional subtitles (graceful — never fails the already-downloaded video/MP3!)
         langs = _subtitle_lang_list(item.options.subtitle_mode)
-        if langs and not item.source_url and not self._stop_event.is_set():  # our own reader knows no subtitles
+        if langs and not item.source_url and not self._stop_event.is_set():
             item.status = "processing"
             item.speed = ""
             item.eta = ""
             self.on_item_update(item)
             try:
                 self._fetch_subtitles_gracefully(item, langs)
-            except RuntimeError as exc:  # yt-dlp has vanished meanwhile
+            except RuntimeError as exc:
                 item.subtitle_warning = "chưa tải được phụ đề"
                 self.on_log(f"  ⚠ {exc}")
 
@@ -893,29 +835,22 @@ class DownloadWorker:
         self.on_item_done(item)
 
     def _fetch_clip(self, item: QueueItem, info_file: str) -> _Outcome:
-        """Download the clip without touching what the folder already has of it.
-
-        yt-dlp goes by the file name alone: a smaller file from an earlier download counts as finished, and
-        for an MP3 it turns the earlier video into sound and deletes it.
-        """
         before = _files_of_clip(item)
         quality = item.options.quality
 
         def run(tag: str) -> _Outcome:
             outcome = self._run_yt_dlp(item, info_file, tag)
             if outcome.code and "Giving up after" in outcome.error and outcome.path and Path(outcome.path) not in before:
-                # The network broke and pieces are missing, still yt-dlp finishes the file: the next try would take it for the whole clip
                 with contextlib.suppress(OSError):
                     Path(outcome.path).unlink()
                 outcome.path = ""
             return outcome
 
         if quality == "mp3":
-            for half in [path for path in before if path.name.endswith(" mp3.mp3")]:  # stopped while it was being made
+            for half in [path for path in before if path.name.endswith(" mp3.mp3")]:
                 with contextlib.suppress(OSError):
                     half.unlink()
                     del before[half]
-            # The plain name only if there is no video here that yt-dlp could take for the sound
             tag = "" if before and all(path.suffix.lower() in (".mp3", ".srt") for path in before) else " mp3"
             outcome = run(tag)
             if tag and outcome.path.endswith(f"{tag}.mp3"):
@@ -925,13 +860,10 @@ class DownloadWorker:
                     outcome.path = plain
             return outcome
 
-        # yt-dlp also goes on with half a file by the name alone. On YouTube the name of a half file says which
-        # quality it is. Elsewhere it does not, and Facebook does not even say how large its two files are, so
-        # there the quality stands in the name; the usual one goes without.
         tag = "" if quality in ("1080p", PICTURE) or is_youtube_url(item.url) else f" {quality}"
         outcome = run(tag)
         made = Path(outcome.path)
-        if outcome.code == 0 and made in before and before[made] == _stamp(made):  # nothing was downloaded
+        if outcome.code == 0 and made in before and before[made] == _stamp(made):
             width, height = outcome.picture
             if _other_size(probe_video_size(made, self.env), outcome.picture):
                 self.on_log(f"  Thư mục đã có clip này ở cỡ khác, tải thêm bản {width}x{height}.")
@@ -943,7 +875,7 @@ class DownloadWorker:
         proc = _start(cmd, stderr=subprocess.STDOUT, bufsize=1)
         with self._lock:
             self._active_proc = proc
-        if self._stop_event.is_set():  # Stop was pressed while it was being started
+        if self._stop_event.is_set():
             _kill_process_tree(proc)
         return proc
 
@@ -968,7 +900,7 @@ class DownloadWorker:
             if not line:
                 continue
             if outcome.error == "ERROR:" and line.startswith("[download] Got error: "):
-                line = line.replace("[download] Got error:", "ERROR:", 1)  # it writes "ERROR: \r[download] ...": \r ends a line here
+                line = line.replace("[download] Got error:", "ERROR:", 1)
 
             if line.startswith("PROG|"):
                 parts = line.split("|")
@@ -1080,7 +1012,6 @@ class DownloadWorker:
                 detail = err_lines[-1] if err_lines else f"mã lỗi {proc.returncode}"
                 self.on_log(f"  ⚠ Không tải được phụ đề '{lang}': {detail}")
 
-        # Collect any .srt files actually produced
         if item.output_path:
             stem = Path(item.output_path).stem
             parent = Path(item.output_path).parent
@@ -1102,7 +1033,6 @@ class DownloadWorker:
             if none:
                 item.subtitle_warning = "clip này không có phụ đề " + " và ".join({"vi": "tiếng Việt", "en": "tiếng Anh"}[x] for x in none)
 
-        # Optional: embed downloaded .srt files into MP4 via ffmpeg
         if (
             item.options.embed_subs
             and item.options.quality != "mp3"
@@ -1121,7 +1051,7 @@ class DownloadWorker:
         cmd = [self.env.ffmpeg_path, "-y", "-i", str(src)]
         for sp in item.subtitle_paths:
             cmd.extend(["-i", sp])
-        cmd.extend(["-map", "0", "-map", "-0:s"])  # without the subtitles of an earlier time: they come again below
+        cmd.extend(["-map", "0", "-map", "-0:s"])
         for i in range(len(item.subtitle_paths)):
             cmd.extend(["-map", str(i + 1)])
         cmd.extend(["-c", "copy", "-c:s", "mov_text"])

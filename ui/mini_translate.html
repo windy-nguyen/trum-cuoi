@@ -114,7 +114,7 @@
           });
           if (mState.items.length > 30) mState.items.length = 30;
           renderFeed();
-        } else { // the list comes back with the next translation
+        } else {
           $("feed").innerHTML = `<div class="empty-state"><p>${esc((res && res.error) || "Chưa dịch được. Kiểm tra mạng rồi bấm lại.")}</p></div>`;
         }
       } finally {

@@ -1,8 +1,3 @@
-/* Background Service Worker v2.1:
- * 1) HTTP/2 Keep-Alive Google Translate (single + batch) with LRU cache
- * 2) Auto-injects into ALREADY-OPEN YouTube tabs on install/reload (so user doesn't even need F5!)
- */
-
 const CACHE_MAX = 1800;
 const cache = new Map();
 
@@ -101,7 +96,6 @@ async function injectIntoTab(tabId, url) {
   }
 }
 
-// Automatically inject into all already-open YouTube tabs the moment user installs or reloads!
 chrome.runtime.onInstalled.addListener(async () => {
   try {
     const tabs = await chrome.tabs.query({ url: ["https://www.youtube.com/*", "https://m.youtube.com/*"] });

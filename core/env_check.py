@@ -1,5 +1,3 @@
-"""Environment tool detection (yt-dlp, ffmpeg, ffprobe, node/deno)."""
-
 from __future__ import annotations
 
 import os
@@ -13,7 +11,6 @@ from typing import Optional
 
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
-# The installer brings all of these along, TrumCuoi.exe alone has none
 NO_DOWNLOADER, NO_FFMPEG, NO_EARS, NO_CUTTER = (
     f"Máy này chưa có {what}. Cài Trùm Cuối bằng file TrumCuoi-Setup.exe là có đủ."
     for what in ("bộ tải video", "bộ xử lý video (ffmpeg)", "bộ nghe lời nói", "bộ tách nền tự động")
@@ -27,7 +24,7 @@ class EnvInfo:
     ffmpeg_path: Optional[str] = None
     ffmpeg_version: Optional[str] = None
     ffprobe_path: Optional[str] = None
-    js_runtime_name: Optional[str] = None  # "deno" or "node"
+    js_runtime_name: Optional[str] = None
     js_runtime_path: Optional[str] = None
     python_path: Optional[str] = None
     winget_path: Optional[str] = None
@@ -38,7 +35,6 @@ class EnvInfo:
     cuda_devices: int = 0
 
     def python(self, script: Path, *args: str) -> list[str]:
-        """The command for one of the app's helpers in tools/, which talk in UTF-8."""
         return [self.python_path or "", "-u", "-X", "utf8", str(script), *args]
 
     @property
@@ -85,7 +81,6 @@ class EnvInfo:
 
 
 def _find_exe(name: str, extra_candidates: list[Path] | None = None) -> Optional[str]:
-    """What came with the app first: an old one on the PC may lack what the app needs."""
     exe_dir = Path(sys.executable).resolve().parent
     own = [folder / f"{name}.exe" for folder in (exe_dir, exe_dir / "bin")]
     found = next((str(path) for path in own if path.is_file()), None) or shutil.which(name)
@@ -122,7 +117,6 @@ print(*parts, cards)
 
 
 def detect_environment() -> EnvInfo:
-    """Detect required CLI tools on Windows with sensible fallback paths."""
     exe_dir = Path(sys.executable).resolve().parent
     local_app = Path(os.environ.get("LOCALAPPDATA", ""))
     program_files = Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
@@ -137,8 +131,6 @@ def detect_environment() -> EnvInfo:
         local_app / "Programs" / "Python" / "Python312" / "Scripts",
     ]
 
-    # A yt-dlp.exe put next to the app wins over the one installed in Python, which cannot be
-    # updated any more on Python 3.10. A damaged one is passed over. Its first start is slow (it unpacks itself).
     app_dir = Path(__file__).resolve().parent.parent
     yt_dlp_path = yt_ver = None
     for own in dict.fromkeys(d / "yt-dlp.exe" for d in (exe_dir, exe_dir / "bin", app_dir, app_dir / "bin")):
@@ -152,14 +144,14 @@ def detect_environment() -> EnvInfo:
         "ffmpeg",
         [
             local_app / "Microsoft" / "WinGet" / "Links" / "ffmpeg.exe",
-            *sorted(local_app.glob("Microsoft/WinGet/Packages/Gyan.FFmpeg*/*/bin/ffmpeg.exe"), reverse=True),  # where winget may make no link
+            *sorted(local_app.glob("Microsoft/WinGet/Packages/Gyan.FFmpeg*/*/bin/ffmpeg.exe"), reverse=True),
         ],
     )
     ffprobe_path = _find_exe(
         "ffprobe",
         [
             local_app / "Microsoft" / "WinGet" / "Links" / "ffprobe.exe",
-            *sorted(local_app.glob("Microsoft/WinGet/Packages/Gyan.FFmpeg*/*/bin/ffprobe.exe"), reverse=True),  # where winget may make no link
+            *sorted(local_app.glob("Microsoft/WinGet/Packages/Gyan.FFmpeg*/*/bin/ffprobe.exe"), reverse=True),
         ],
     )
 
@@ -178,7 +170,6 @@ def detect_environment() -> EnvInfo:
         ],
     )
 
-    # yt-dlp looks for a Deno of its own accord
     js_name, js_path = ("node", node_path) if node_path else ("deno", deno_path) if deno_path else (None, None)
 
     if yt_dlp_path and not yt_ver:
@@ -194,8 +185,6 @@ def detect_environment() -> EnvInfo:
         [local_app / "Microsoft" / "WindowsApps" / "winget.exe"],
     )
 
-    # A Python with the packages that listen, cut out pictures and speak. The one of the PC comes first, it may be able to use the
-    # graphics card; else the one that came with the app. What Windows itself calls python.exe only opens its store and gives no answer
     python_path, parts = None, [0] * 5
     if getattr(sys, "frozen", False):
         pythons = [shutil.which("python"), *(d.parent / "python.exe" for d in py_script_dirs[1:]), exe_dir / "bin" / "python" / "python.exe"]

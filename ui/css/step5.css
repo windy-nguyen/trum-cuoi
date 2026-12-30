@@ -1,10 +1,6 @@
-/* Step 5: speech to subtitles */
-
-/* A low window: the page scrolls, the text keeps a height one can work in. The margin leaves room for the shadows and focus rings at its edge. */
 #whisperPanel { margin: -6px -14px calc(-5px - var(--m)); padding: 6px 14px calc(5px + var(--m)); overflow-y: auto; }
 #whisperEditor { flex: 1 0 200px; }
 
-/* A start page, then the file, the text while it is heard, and the ways to go on */
 #whisperPanel[data-state="empty"] > :not(.start),
 #whisperPanel:not([data-state="empty"]) > .start,
 #whisperPanel:not([data-state="done"]) > #whisperNext,
@@ -12,5 +8,4 @@
 #whisperPanel[data-state="ready"] #txtWhisperOutput,
 #whisperPanel:not([data-state="ready"]) #whisperHint { display: none; }
 
-/* One row in a narrow window too: the folder gives way, the main button stands last */
 #whisperNext .btn-primary { order: 1; }

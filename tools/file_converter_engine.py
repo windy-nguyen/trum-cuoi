@@ -1,15 +1,3 @@
-"""Step 3 Engine: Versatile Offline File Converter.
-
-Supports:
-- PDF  -> DOCX (pdf2docx), PPTX (high-DPI visual slides OR editable text+image slides),
-          PNG, JPG, TXT, PDF split, PDF merge
-- DOCX -> PDF (Vietnamese UTF-8 via PyMuPDF Story + Windows Arial), MD, TXT
-- PPTX -> PDF, TXT
-- TXT/MD -> DOCX, PDF
-- Image -> PNG, JPG, WebP, BMP, ICO, PDF (single/merged), PPTX (single/merged)
-- Video/Audio -> MP4, MOV, MKV, WebM, GIF, MP3, WAV, M4A, OGG, FLAC (via ffmpeg)
-"""
-
 from __future__ import annotations
 
 import html
@@ -35,7 +23,6 @@ from tools.later import Later
 from tools.vietsub_engine import read_subtitle_text
 
 
-# These three take 40 MB, and most of the time nobody converts anything
 fitz, docx, pptx = Later("pymupdf"), Later("docx"), Later("pptx")
 
 CATEGORY_EXTENSIONS: dict[str, set[str]] = {
@@ -107,8 +94,8 @@ class ConvertOptions:
     target_format: str
     page_range: str = ""
     dpi: int = 180
-    pptx_mode: str = "image"  # "image" (exact layout) | "editable" (text+image shapes)
-    merge_multi: bool = False  # Merge multiple PDFs -> 1 PDF, or multiple images -> 1 PDF/PPTX
+    pptx_mode: str = "image"
+    merge_multi: bool = False
 
 
 @dataclass
@@ -123,7 +110,7 @@ class ConvertItem:
     is_scanned: bool = False
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:10])
     target_format: str = ""
-    status: str = "pending"  # pending | converting | done | error | cancelled
+    status: str = "pending"
     progress: float = 0.0
     output_path: str = ""
     output_name: str = ""
@@ -160,7 +147,6 @@ def detect_category(path: str | Path) -> str:
 
 
 def inspect_convert_file(file_path: str | Path) -> ConvertItem:
-    """Inspect a file quickly to build a rich ConvertItem for the Step 3 queue."""
     p = Path(file_path)
     if not p.is_file():
         raise FileNotFoundError(f"Không tìm thấy file: {p}")
@@ -212,7 +198,6 @@ def inspect_convert_file(file_path: str | Path) -> ConvertItem:
 
 
 def parse_page_range(spec: str, total_pages: int) -> list[int]:
-    """Parse 1-based page range string like '1-5, 8, 10-12' into 0-based page indices."""
     if total_pages <= 0:
         return []
     cleaned = (spec or "").strip().lower()
@@ -256,13 +241,11 @@ def parse_page_range(spec: str, total_pages: int) -> list[int]:
 
 
 def _read_text(src: Path) -> str:
-    """However it was saved: UTF-8, Notepad's "Unicode" or ANSI. Without the signs that no document can hold."""
     text = read_subtitle_text(src).lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
     return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
 
 
 def _windows_font_css() -> tuple[str, Optional[fitz.Archive]]:
-    """Provide embedded Vietnamese-safe Windows font CSS + PyMuPDF Archive for Story PDF export."""
     fonts_dir = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
     reg = "arial.ttf" if (fonts_dir / "arial.ttf").exists() else ("segoeui.ttf" if (fonts_dir / "segoeui.ttf").exists() else "")
     bold = "arialbd.ttf" if (fonts_dir / "arialbd.ttf").exists() else ("segoeuib.ttf" if (fonts_dir / "segoeuib.ttf").exists() else "")
@@ -298,7 +281,6 @@ def _windows_font_css() -> tuple[str, Optional[fitz.Archive]]:
 
 
 def _finish_pdf(pdf: fitz.Document, dest: Path) -> None:
-    """Save it with only the letters that are used. Text copied out of it gets real blanks and hyphens."""
     for xref in range(1, pdf.xref_length()):
         kind, ref = pdf.xref_get_key(xref, "ToUnicode")
         if kind == "xref":
@@ -310,7 +292,6 @@ def _finish_pdf(pdf: fitz.Document, dest: Path) -> None:
 
 
 def _render_html_to_pdf(body_html: str, dest: Path, landscape: bool = False, pictures: Optional[dict[str, bytes]] = None) -> Path:
-    """Render UTF-8 HTML (with full Vietnamese support) into a multi-page PDF via PyMuPDF Story."""
     css, archive = _windows_font_css()
     if pictures:
         archive = archive or fitz.Archive()
@@ -334,12 +315,7 @@ def _render_html_to_pdf(body_html: str, dest: Path, landscape: bool = False, pic
     return dest
 
 
-# ============================================================================
-# PDF CONVERTERS
-# ============================================================================
-
 def _join_words(self: Any, _delete_hyphen: bool = False) -> None:
-    """In place of pdf2docx's own, which puts the blank between two lines only for plain English letters."""
     word = lambda c: c.isalnum() and (ord(c) < 0xE00 or 0x1E00 <= ord(c) < 0x2E80)
     for line, after in zip(self._instances, self._instances[1:]):
         end, begin = getattr(line.spans[-1], "chars", None), getattr(after.spans[0], "chars", None)
@@ -350,7 +326,6 @@ def _join_words(self: Any, _delete_hyphen: bool = False) -> None:
 
 
 def word_maker() -> Any:
-    """The Converter of pdf2docx, with our own parts in it."""
     from tools import little_cv2
 
     sys.modules["cv2"] = little_cv2
@@ -390,15 +365,14 @@ def _pdf_to_docx(
         except Exception:
             note = "Các trang được đưa vào dưới dạng ảnh vì PDF này quá phức tạp"
 
-    # Fallback / Scanned PDF: embed crisp rendered pages cleanly into Word
     word_doc = docx.Document()
     with fitz.open(str(src)) as doc:
         for idx, pno in enumerate(pages, start=1):
             pix = doc[pno].get_pixmap(dpi=max(120, min(240, opts.dpi)))
             size = doc[pno].rect
-            fit = min(1.0, 22 * 72 / max(size.width, size.height))  # Word has no page above 22 inches
+            fit = min(1.0, 22 * 72 / max(size.width, size.height))
             w, h = size.width / 72 * fit, size.height / 72 * fit
-            section = word_doc.sections[0] if idx == 1 else word_doc.add_section()  # begins a new page by itself
+            section = word_doc.sections[0] if idx == 1 else word_doc.add_section()
             section.page_width, section.page_height = docx.shared.Inches(w), docx.shared.Inches(h)
             section.top_margin = section.bottom_margin = section.left_margin = section.right_margin = docx.shared.Inches(0.2)
             picture = io.BytesIO(pix.tobytes("png"))
@@ -413,7 +387,6 @@ def _pdf_to_docx(
 
 
 def _picture_of(doc: fitz.Document, xref: int) -> bytes:
-    """A picture of a PDF as PNG: every kind of picture, with its transparency."""
     pix = fitz.Pixmap(doc, xref)
     if pix.colorspace is None or pix.colorspace.n != 3:
         pix = fitz.Pixmap(fitz.csRGB, pix)
@@ -435,7 +408,6 @@ def _pdf_to_pptx(
         aspect = first_rect.width / max(first_rect.height, 1.0)
 
         prs = pptx.Presentation()
-        # Match PDF page aspect ratio cleanly (standard 13.333" width for landscape or 10" height for portrait)
         if aspect >= 1.0:
             slide_w_in = 13.333
             slide_h_in = max(4.5, min(13.333, slide_w_in / aspect))
@@ -451,13 +423,10 @@ def _pdf_to_pptx(
             slide = prs.slides.add_slide(blank_layout)
             if opts.pptx_mode == "editable":
                 page.remove_rotation()
-            # All slides have the size of the first page: another page is made to fit, in the middle
             k = min(slide_w_in / max(page.rect.width, 1.0), slide_h_in / max(page.rect.height, 1.0))
             left, top = (slide_w_in - page.rect.width * k) / 2, (slide_h_in - page.rect.height * k) / 2
 
             if opts.pptx_mode == "editable":
-
-                # 1. Place embedded images from the PDF page
                 for img_info in page.get_image_info(xrefs=True):
                     xref = img_info.get("xref")
                     bbox = img_info.get("bbox")
@@ -473,9 +442,8 @@ def _pdf_to_pptx(
                             height=pptx.util.Inches(max(0.1, (y1 - y0) * k)),
                         )
                     except Exception:
-                        pass  # one damaged picture does not take the page with it
+                        pass
 
-                # 2. Place editable text boxes preserving font size, bold/italic, color
                 text_dict = page.get_text("dict")
                 for block in text_dict.get("blocks", []):
                     if block.get("type") != 0:
@@ -518,7 +486,6 @@ def _pdf_to_pptx(
                             col = int(sp.get("color") or 0)
                             run.font.color.rgb = pptx.dml.color.RGBColor((col >> 16) & 0xFF, (col >> 8) & 0xFF, col & 0xFF)
             else:
-                # Visual exact-layout mode: high-DPI crisp slide image
                 pix = page.get_pixmap(dpi=max(120, min(300, opts.dpi)), alpha=False)
                 img_bytes = io.BytesIO(pix.tobytes("png"))
                 slide.shapes.add_picture(
@@ -604,7 +571,6 @@ def _pdf_split(src: Path, dest: Path, opts: ConvertOptions) -> tuple[Path, str]:
 
 
 def merge_pdfs(paths: list[str | Path], out_dir: Path, name: str = "Gop_PDF.pdf", page_range: str = "") -> tuple[Path, str]:
-    """page_range counts for every file."""
     out_dir.mkdir(parents=True, exist_ok=True)
     dest = free_name(out_dir / name)
     total = 0
@@ -622,10 +588,6 @@ def merge_pdfs(paths: list[str | Path], out_dir: Path, name: str = "Gop_PDF.pdf"
     return dest, f"Gộp {len(paths)} file ({total} trang)"
 
 
-# ============================================================================
-# WORD / PPTX / TEXT CONVERTERS
-# ============================================================================
-
 _HEADINGS = {"heading 1": 1, "title": 1, "heading 2": 2, "heading 3": 3}
 
 
@@ -641,14 +603,13 @@ def _roman(number: int) -> str:
     return out
 
 
-_COUNTED = {  # how Word writes the numbers of a list
+_COUNTED = {
     "lowerLetter": lambda n: chr(96 + (n - 1) % 26 + 1), "upperLetter": lambda n: chr(64 + (n - 1) % 26 + 1),
     "lowerRoman": lambda n: _roman(n).lower(), "upperRoman": _roman, "decimalZero": lambda n: f"{n:02d}", "none": lambda n: "",
 }
 
 
 def _list_marks(doc: Any) -> Callable[[Any], str]:
-    """What Word itself writes in front of a paragraph and does not keep in its text: a dot, "1.", "Điều 2:", "2.1"."""
     find = lambda element, name: next(iter(element.iterchildren("{*}" + name)), None) if element is not None else None
     value = lambda element, name, default="": next((v for k, v in found.attrib.items() if k.endswith("}val")), default) if (found := find(element, name)) is not None else default
     own = lambda element, name: next((v for k, v in element.attrib.items() if k.endswith("}" + name)), "")
@@ -675,7 +636,7 @@ def _list_marks(doc: Any) -> Callable[[Any], str]:
             return "• "
         counts[shape, at] = counts.get((shape, at), int(value(level, "start", "1") or 1) - 1) + 1
         for key in [key for key in counts if key[0] == shape and key[1] > at]:
-            del counts[key]  # a deeper level begins again
+            del counts[key]
 
         def number(found: re.Match[str]) -> str:
             deep = int(found[1]) - 1
@@ -688,7 +649,6 @@ def _list_marks(doc: Any) -> Callable[[Any], str]:
 
 
 def _own_cells(row: Any) -> list[Any]:
-    """The cells of a table row; a merged one comes once."""
     return list({cell._tc: cell for cell in row.cells}.values())
 
 
@@ -701,7 +661,6 @@ def _docx_to_pdf(src: Path, dest: Path) -> tuple[Path, str]:
     mark = _list_marks(doc)
 
     def paragraph(para: Any) -> str:
-        """With its number, links and pictures."""
         parts = [html.escape(mark(para))]
         for part in para.iter_inner_content():
             for run in getattr(part, "runs", [part]):
@@ -717,7 +676,6 @@ def _docx_to_pdf(src: Path, dest: Path) -> tuple[Path, str]:
         return "".join(parts)
 
     def table(tbl: Any) -> str:
-        """Every paragraph of a row becomes a row of its own: a row higher than a page would lose its end."""
         rows = []
         for number, row in enumerate(tbl.rows):
             cells = [(cell.grid_span, "<br/>".join(map(paragraph, cell.paragraphs)).split("<br/>")) for cell in _own_cells(row)]
@@ -728,7 +686,7 @@ def _docx_to_pdf(src: Path, dest: Path) -> tuple[Path, str]:
         return f"<table>{''.join(rows)}</table>"
 
     chunks = []
-    for element in doc.element.body.iter("{*}p", "{*}tbl"):  # also inside the boxes of a form
+    for element in doc.element.body.iter("{*}p", "{*}tbl"):
         if any(up.tag.endswith(("}tbl", "}txbxContent")) for up in element.iterancestors()):
             continue
         if element.tag.endswith("}tbl"):
@@ -749,7 +707,7 @@ def _docx_to_text_or_md(src: Path, dest: Path, as_md: bool) -> tuple[Path, str]:
     lines: list[str] = []
     doc = docx.Document(str(src))
     mark = _list_marks(doc)
-    for block in doc.iter_inner_content():  # text and tables in the order of the document
+    for block in doc.iter_inner_content():
         if hasattr(block, "rows"):
             rows = [[cell.text.strip().replace("\n", " ") for cell in _own_cells(row)] for row in block.rows]
             if as_md:
@@ -768,7 +726,6 @@ def _docx_to_text_or_md(src: Path, dest: Path, as_md: bool) -> tuple[Path, str]:
 
 
 def _shapes(shapes: Any, sx: float = 1.0, sy: float = 1.0, dx: float = 0.0, dy: float = 0.0) -> Iterator[tuple[Any, fitz.Rect]]:
-    """Every shape of a slide with its place in points, also those in a group (which has a scale of its own)."""
     for shape in shapes:
         if shape.shape_type == 6:
             at = shape._element.grpSpPr.xfrm
@@ -804,7 +761,6 @@ def _pptx_to_txt(src: Path, dest: Path) -> tuple[Path, str]:
 
 
 def _pptx_to_pdf(src: Path, dest: Path) -> tuple[Path, str]:
-    """A page as big as the slide, with every text, table and picture at its place."""
     prs = pptx.Presentation(str(src))
     css, archive = _windows_font_css()
     css += " p { margin: 0; line-height: 1.2; }"
@@ -818,7 +774,7 @@ def _pptx_to_pdf(src: Path, dest: Path) -> tuple[Path, str]:
                     try:
                         page.insert_image(box, stream=shape.image.blob, keep_proportion=False)
                     except Exception:
-                        continue  # a kind of picture that a PDF cannot hold
+                        continue
                 elif shape.has_table:
                     rows = "".join("<tr>" + "".join(f"<td>{html.escape(c.text)}</td>" for c in row.cells) + "</tr>" for row in shape.table.rows)
                     page.insert_htmlbox(box + (0, 0, 0, max(0.0, page.rect.y1 - box.y1)), f"<table>{rows}</table>", css=css, archive=archive)
@@ -833,7 +789,6 @@ def _pptx_to_pdf(src: Path, dest: Path) -> tuple[Path, str]:
 
 
 def _is_rich(src: Path, text: str) -> bool:
-    """Markdown. In a table, a program or subtitles every blank and empty line counts."""
     kind = src.suffix.lower()
     return kind in (".md", ".markdown") or kind == ".txt" and bool(re.search(r"^#{1,3} \S|\*\*[^*\n]+\*\*", text, re.MULTILINE))
 
@@ -892,12 +847,7 @@ def _text_to_pdf(src: Path, dest: Path) -> tuple[Path, str]:
     return dest, ""
 
 
-# ============================================================================
-# IMAGE CONVERTERS (Single & Multi-Image Merge to PDF / PPTX)
-# ============================================================================
-
 def _pictures(path: str | Path) -> list[Image.Image]:
-    """The picture upright and in plain colours; a TIFF can hold several pages."""
     try:
         with Image.open(path) as raw:
             return [read_picture(page) for page in (ImageSequence.Iterator(raw) if raw.format == "TIFF" else [raw])]
@@ -906,7 +856,6 @@ def _pictures(path: str | Path) -> list[Image.Image]:
 
 
 def _on_white(im: Image.Image) -> Image.Image:
-    """For kinds of files that know no transparency."""
     if im.mode in ("RGBA", "LA"):
         im = im.convert("RGBA")
         im = Image.alpha_composite(Image.new("RGBA", im.size, "white"), im)
@@ -968,10 +917,6 @@ def merge_images_to_pptx(paths: list[str | Path], out_dir: Path, name: str = "An
     return dest, f"{len(paths)} ảnh → {len(prs.slides)} slide PPTX"
 
 
-# ============================================================================
-# MEDIA (VIDEO / AUDIO) CONVERTER VIA FFMPEG
-# ============================================================================
-
 _H264 = ["-vf", "crop=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k"]
 _MEDIA = {
     "mp3": ["-vn", "-c:a", "libmp3lame", "-b:a", "192k"],
@@ -1019,7 +964,7 @@ def _convert_media_ffmpeg(
             raise RuntimeError(ffmpeg_problem(err, proc.returncode))
 
     if target_fmt == "gif":
-        with tempfile.TemporaryDirectory(prefix="tienich_gif_", ignore_cleanup_errors=True) as work:  # in one go ffmpeg would keep the whole clip in memory
+        with tempfile.TemporaryDirectory(prefix="tienich_gif_", ignore_cleanup_errors=True) as work:
             colours, small = Path(work) / "mau.png", "fps=12,scale='min(640,iw)':-1:flags=lanczos"
             run([*head, "-vf", f"{small},palettegen"], colours)
             run([*head, "-i", str(colours), "-lavfi", f"{small}[v];[v][1:v]paletteuse", "-loop", "0"], dest)
@@ -1029,10 +974,6 @@ def _convert_media_ffmpeg(
         raise ValueError(f"Không hỗ trợ định dạng media '{target_fmt}'.")
     return dest, ""
 
-
-# ============================================================================
-# ORCHESTRATOR WORKER
-# ============================================================================
 
 def convert_single_item(
     item: ConvertItem,

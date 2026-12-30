@@ -1,5 +1,3 @@
-"""Persistent JSON configuration."""
-
 from __future__ import annotations
 
 import copy
@@ -11,17 +9,16 @@ from typing import Any
 
 from tools.pc_cleanup import known_folder
 
-# Where the results go until the user picks other folders: into Videos, which OneDrive leaves alone
 _RESULTS = Path(known_folder("18989B1D-99B5-455B-841C-AB7C74E4DDFC") or Path.home() / "Videos") / "TrumCuoi"
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "look": {
-        "mood": "day",               # day | night
+        "mood": "day",
     },
     "youtube": {
         "output_dir": str(_RESULTS / "YouTube_Downloads"),
         "quality": "1080p",
-        "subtitle_mode": "none",  # none | vi | en | vi_en
+        "subtitle_mode": "none",
         "include_playlist": False,
         "prefer_original_audio": True,
         "embed_subs": False,
@@ -62,16 +59,16 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "sys_driver": {
         "backup_dir": str(_RESULTS / "Driver_Backup"),
-        "auto_check": True,          # look for new drivers and programs by itself
-        "skip": [],                  # driver versions the user does not want
-        "seen": [],                  # what the user has been told about already
+        "auto_check": True,
+        "skip": [],
+        "seen": [],
     },
     "whisper": {
         "output_dir": str(_RESULTS / "Subtitles_AI"),
         "model": "small",
         "language": "auto",
         "task": "transcribe",
-        "cut_style": "youtube",      # youtube (1-2 short lines) | short (1 line) | full (whole sentences)
+        "cut_style": "youtube",
     },
     "media_studio": {
         "output_dir": str(_RESULTS / "Media_Studio"),
@@ -85,14 +82,14 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "src_lang": "auto",
         "dst_lang": "vi",
         "bilingual_order": "vi_top",
-        "cut_style": "youtube",      # youtube (1-2 short lines) | short (1 line) | full (whole sentences)
-        "sub_scale": 100,            # burned-in text size, % of YouTube's default
+        "cut_style": "youtube",
+        "sub_scale": 100,
         "box_style": True,
         "auto_vi_to_en": True,
-        "dub_voice": "female",       # female | male | google
-        "dub_orig_volume": 15,       # % of the original sound left while the dub speaks (0 = remove)
-        "dub_duck": True,            # original returns to full level in pauses
-        "dub_with_sub": False,       # also burn the subtitles into the dubbed video
+        "dub_voice": "female",
+        "dub_orig_volume": 15,
+        "dub_duck": True,
+        "dub_with_sub": False,
         "live_model": "base",
         "live_src_lang": "auto",
         "live_dst_lang": "vi",
@@ -103,33 +100,33 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "short_video": {
         "output_dir": str(_RESULTS / "Short_Videos"),
-        "frame": "9:16",             # 9:16 | 4:5 | 1:1 | keep
-        "look": "blur",              # blur | fill | black
-        "cut": "normal",             # silent gaps: off | soft | normal | hard
+        "frame": "9:16",
+        "look": "blur",
+        "cut": "normal",
         "speed": 1.0,
-        "words": "same",             # off | same | vi
-        "colour": "yellow",          # yellow | green | pink
+        "words": "same",
+        "colour": "yellow",
         "model": "small",
     },
     "read_aloud": {
         "output_dir": str(_RESULTS / "Voice_Audio"),
         "lang": "vi",
-        "voice": "female",           # female | male | google
+        "voice": "female",
         "speed": 1.0,
         "pitch": 0,
-        "format": "mp3",             # mp3 | wav
+        "format": "mp3",
         "subtitles": False,
     },
     "sound": {
         "output_dir": str(_RESULTS / "Sound_Studio"),
-        "denoise": 2,                # 0 to 3
+        "denoise": 2,
         "clear": True,
         "even": True,
         "music_level": 50,
         "duck": True,
     },
     "ram": {
-        "before": {},                # how the settings of Windows were before Step 13 changed them
+        "before": {},
     },
 }
 
@@ -145,8 +142,6 @@ def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any
 
 
 class AppConfig:
-    """Thread-safe-enough JSON settings store for desktop utility."""
-
     def __init__(self, path: Path) -> None:
         self.path = path
         self.data: dict[str, Any] = copy.deepcopy(DEFAULT_CONFIG)
@@ -166,7 +161,7 @@ class AppConfig:
     def save(self) -> None:
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            with self._save_lock:  # two calls from the page at once must not write into each other
+            with self._save_lock:
                 part = self.path.with_name(self.path.name + ".tmp")
                 part.write_text(json.dumps(self.data, indent=2, ensure_ascii=False), encoding="utf-8")
                 os.replace(part, self.path)

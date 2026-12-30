@@ -1,9 +1,3 @@
-"""Step 4 behind the window: looks for newer drivers and programs by itself, installs what the user picked.
-
-Looking changes nothing on the PC and runs by itself: soon after the start and every few hours while the app is open.
-Whatever does change something is a task: only the user starts one, and one runs at a time.
-"""
-
 from __future__ import annotations
 
 import queue
@@ -20,10 +14,10 @@ from tools.driver_install import drivers_in_use, install_drivers
 from tools.driver_sources import find_new_drivers
 from tools.sys_driver_engine import get_winget_catalog_with_status
 
-DOWNLOADER = "@yt-dlp"  # the app's own video downloader in the list of programs
-FIRST_LOOK = 8  # seconds after the start: the window comes first
+DOWNLOADER = "@yt-dlp"
+FIRST_LOOK = 8
 EVERY = 6 * 3600
-AGAIN = 20 * 60  # a look that failed, for example without a network, is made again after this time
+AGAIN = 20 * 60
 BUSY = "Đang làm việc khác, đợi xong đã."
 _SHOWN = ("key", "name", "count", "maker", "kind", "current", "version", "date", "size", "source", "how", "page", "devices")
 
@@ -51,16 +45,14 @@ class SystemCare:
         self._work: Optional[threading.Thread] = None
         self._watching = False
         self._looking: set[str] = set()
-        self._looked: dict[str, float] = {}  # when a part was looked at with success
-        self._installed: set[str] = set()  # Windows may show the old version of these until the next restart
-        self._rows: dict[str, dict[str, Any]] = {}  # the driver rows as their finder gave them
+        self._looked: dict[str, float] = {}
+        self._installed: set[str] = set()
+        self._rows: dict[str, dict[str, Any]] = {}
         self._downloader: dict[str, Any] = {}
         self._found: dict[str, dict[str, Any]] = {
             "drivers": {"at": "", "updates": [], "notes": [], "error": ""},
             "apps": {"at": "", "updates": [], "apps": [], "note": "", "error": ""},
         }
-
-    # ===== What the page shows =====
 
     @property
     def busy(self) -> bool:
@@ -81,7 +73,6 @@ class SystemCare:
         self._out.put(part)
 
     def _send(self, emit: Callable[[dict[str, Any]], None]) -> None:
-        """Tell the page, in order and with what is true at that moment. While the window closes the page stands still: only this thread waits then."""
         while True:
             event = self._out.get()
             try:
@@ -101,7 +92,6 @@ class SystemCare:
         self._config.set_nested("sys_driver", "auto_check", bool(on))
 
     def skip(self, key: str) -> None:
-        """Do not offer this version of the driver again. The next version shows up as usual."""
         row = self._rows.get(key)
         if row:
             self._config.set_nested("sys_driver", "skip", list(dict.fromkeys([*self._names("skip"), _name(row)]))[-200:])
@@ -110,8 +100,6 @@ class SystemCare:
     def unskip(self) -> None:
         self._config.set_nested("sys_driver", "skip", [])
         self._show("drivers")
-
-    # ===== Looking =====
 
     def start(self) -> None:
         with self._lock:
@@ -125,13 +113,12 @@ class SystemCare:
         while not self._quit.wait(max(1.0, min(60.0, due - time.monotonic()))):
             if time.monotonic() < due or not self._auto or self._task:
                 continue
-            for part in ("drivers", "apps"):  # one after the other, so that the PC hardly notices
+            for part in ("drivers", "apps"):
                 if not self._task and time.monotonic() - self._looked.get(part, float("-inf")) > EVERY - 60:
                     self.look(part, by_itself=True)
             due = time.monotonic() + AGAIN
 
     def look(self, part: str, by_itself: bool = False) -> bool:
-        """Look again. Waits for the end when the watch asks, else goes on in the background."""
         if part not in self._found:
             return False
         with self._lock:
@@ -144,7 +131,7 @@ class SystemCare:
             return True
         try:
             threading.Thread(target=self._look, args=(part, False), daemon=True).start()
-        except RuntimeError:  # the PC has no memory left for one more thread
+        except RuntimeError:
             with self._lock:
                 self._looking.discard(part)
             self._show(part)
@@ -156,7 +143,7 @@ class SystemCare:
             found = getattr(self, f"_look_{part}")()
             if not found.get("error"):
                 found["at"] = time.strftime("%H:%M")
-                self._looked[part] = time.monotonic() - (EVERY - 3600 if found.get("silent") else 0)  # a source gave no answer: again in an hour
+                self._looked[part] = time.monotonic() - (EVERY - 3600 if found.get("silent") else 0)
             self._found[part] = {**self._found[part], "error": "", **found}
         except Exception as exc:
             self._log(f"✖ [Bước 4] {type(exc).__name__}: {exc}")
@@ -173,7 +160,7 @@ class SystemCare:
         if not found.get("ok"):
             return {"error": found.get("error") or "Không dò được driver mới."}
         now = drivers_in_use([d for r in found["updates"] for d in r["devices"]])
-        held = [r for r in found["updates"] if any(d in now and now[d].restart for d in r["devices"])]  # these show their old version until then
+        held = [r for r in found["updates"] if any(d in now and now[d].restart for d in r["devices"])]
         rows = [r for r in found["updates"] if r not in held and _name(r) not in self._installed]
         self._rows = {r["key"]: r for r in rows}
         notes = list(found.get("notes") or [])
@@ -195,15 +182,14 @@ class SystemCare:
                 return silent
 
         answers: dict[str, Any] = {}
-        have = env.yt_dlp_version if env.yt_dlp_path and Path(env.yt_dlp_path).is_file() else None  # a virus scanner may have taken it away
+        have = env.yt_dlp_version if env.yt_dlp_path and Path(env.yt_dlp_path).is_file() else None
         own_look = threading.Thread(target=lambda: answers.update(ask(lambda: find_downloader_update(have), {})), daemon=True)
         own_look.start()
-        # One question to winget after the other: of two that start in the same moment one fails
         apps = ask(lambda: get_winget_catalog_with_status(env), [])
         updates = ask(lambda: find_app_updates(env.winget_path, stop=self._quit), {})
         own_look.join()
 
-        known = self._found["apps"]["updates"]  # what gets no answer this time stays as it was
+        known = self._found["apps"]["updates"]
         rows = updates["apps"] if updates.get("ok") else [a for a in known if a["id"] != DOWNLOADER]
         own = [a for a in known if a["id"] == DOWNLOADER] if not answers.get("ok") else []
         if answers.get("ok") and answers.get("new"):
@@ -220,21 +206,17 @@ class SystemCare:
         return found
 
     def _tell_news(self, part: str) -> None:
-        """Say it once when something new was found, not at every start."""
         skip = self._names("skip")
         rows = [r for r in self._found[part]["updates"] if (_name(r) not in skip if part == "drivers" else r.get("id") == DOWNLOADER)]
         seen = self._names("seen")
         if any(_name(r) not in seen for r in rows):
             news = f"Có {len(rows)} driver mới" if part == "drivers" else "Bộ tải video của app có bản mới" if rows[0]["current"] else "Máy chưa có bộ tải video"
-            text = f"{news}. Vào mục Driver & phần mềm để cài."  # its number 4 is hidden behind the badge at that moment
+            text = f"{news}. Vào mục Driver & phần mềm để cài."
             self._emit({"type": "care_news", "text": text})
             keep = [s for s in seen if s.startswith(DOWNLOADER) == (part == "drivers")]
             self._config.set_nested("sys_driver", "seen", keep + [_name(r) for r in rows])
 
-    # ===== Tasks =====
-
     def forget_installed(self) -> None:
-        """The user puts an old driver back: what this session has installed may be offered again."""
         self._installed.clear()
 
     def stop(self) -> None:
@@ -245,7 +227,7 @@ class SystemCare:
             self._quit.set()
             self.stopping.set()
         if self._work is not None and self._work.is_alive():
-            self._work.join(3)  # it ends its download and clears up behind itself
+            self._work.join(3)
 
     def begin(self, task: str) -> bool:
         with self._lock:
@@ -259,7 +241,6 @@ class SystemCare:
         self._task = ""
 
     def _run(self, task: str, first: str, work: Callable[[], tuple[bool, str]]) -> dict[str, Any]:
-        """Do the work in the background; the line above the page says how it goes and how it ended."""
         if not self.begin(task):
             return {"ok": False, "error": BUSY}
 
@@ -281,7 +262,6 @@ class SystemCare:
         return self.go(self._work)
 
     def go(self, thread: threading.Thread) -> dict[str, Any]:
-        """Start the thread of a task that has begun."""
         try:
             thread.start()
         except RuntimeError as exc:
@@ -306,7 +286,7 @@ class SystemCare:
             key, state, percent, text = p.get("key"), p.get("state") or "", p.get("percent"), p.get("text") or ""
             if key:
                 self._row(key, state, percent, text)
-            if text and state not in ("done", "failed", "stopped") and not (key and state == "wait"):  # "" says what to do in NVIDIA's window
+            if text and state not in ("done", "failed", "stopped") and not (key and state == "wait"):
                 self._say(text, percent)
 
         def work() -> tuple[bool, str]:
@@ -323,7 +303,6 @@ class SystemCare:
         return self._run("drivers", f"Đang chuẩn bị cài {len(chosen)} driver…", work)
 
     def install_apps(self, ids: list[str]) -> dict[str, Any]:
-        """New versions, programs that are not there yet, and the app's own downloader, in one go."""
         ids = [i for i in dict.fromkeys(str(x).strip() for x in ids or []) if i]
         if not ids:
             return {"ok": False, "error": "Chọn ít nhất một phần mềm."}
@@ -356,10 +335,10 @@ class SystemCare:
                 self._row(pid, "install")
                 try:
                     good, text = one(pid, place)
-                except Exception as exc:  # what goes wrong with one program stays with it
+                except Exception as exc:
                     self._log(f"✖ [Bước 4] {type(exc).__name__}: {exc}")
                     good, text = False, "Không làm được. Xem Nhật ký để biết lý do."
-                stopped = not good and self.stopping.is_set()  # stopped by hand is no fault
+                stopped = not good and self.stopping.is_set()
                 done += good
                 failed += not good and not stopped
                 self._log(f"{'✔' if good else '✖'} [Bước 4] {name}: {text}")
@@ -369,9 +348,9 @@ class SystemCare:
                     self._found["apps"]["updates"] = [a for a in self._found["apps"]["updates"] if a["id"] != pid]
                     self._found["apps"]["apps"] = [{**a, "installed": True} if a["id"] == pid else a for a in self._found["apps"]["apps"]]
                 elif stopped and not text.startswith("Đã dừng"):
-                    restart = text  # the maker's installer goes on alone: that has to be said
+                    restart = text
             if done:
-                self._renew_env()  # the other steps use yt-dlp and FFmpeg: these may lie somewhere else now
+                self._renew_env()
             if len(ids) == 1 and not done and text:
                 return False, f"{name}: {text}"
             what = f"{done} trên {len(ids)} phần mềm" if done < len(ids) or len(ids) > 1 else names.get(ids[0], ids[0])
@@ -382,7 +361,6 @@ class SystemCare:
         return self._run("apps", "Đang chuẩn bị cài…", work)
 
     def _downloader_dir(self) -> Path:
-        """One that lies next to the app is found before the one in bin, so that one is replaced."""
         used = self._env().yt_dlp_path
         return self._app_dir if used and Path(used).resolve().parent == self._app_dir else self._app_dir / "bin"
 
@@ -392,5 +370,4 @@ def _plain(text: str) -> str:
 
 
 def _name(row: dict[str, Any]) -> str:
-    """This version of this driver or program. A driver goes by its file: the row's key changes with the port that a device is plugged into."""
     return f"{str(row.get('url') or '').rpartition('/')[2] or row.get('key') or row.get('id')}|{row.get('version')}"

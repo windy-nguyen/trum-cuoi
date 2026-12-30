@@ -12,7 +12,6 @@ python installer\make.py "%BUILD%\dist\TrumCuoi.exe" TrumCuoi-Setup.exe || goto 
 
 echo [3/3] Dua ban moi vao app...
 copy /Y "%BUILD%\dist\TrumCuoi.exe" TrumCuoi.exe >nul 2>nul && goto xong
-rem App dang mo: de ban moi vao ban_moi, app tu hien nut Cap nhat
 if not exist ban_moi mkdir ban_moi
 copy /Y "%BUILD%\dist\TrumCuoi.exe" ban_moi\TrumCuoi.exe >nul || goto loi
 rmdir /s /q "%BUILD%"

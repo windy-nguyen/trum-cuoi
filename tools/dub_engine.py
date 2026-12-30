@@ -1,10 +1,3 @@
-"""Step 8 add-on: AI voice-over (lồng tiếng).
-
-Subtitle lines -> spoken sentences (Edge neural voice, Google voice as fallback) -> each
-sentence fitted to its time slot -> loudness matched to the clip -> original sound ducked
-exactly while someone speaks -> MP4 (optionally with the subtitles burned in).
-"""
-
 from __future__ import annotations
 
 import json
@@ -33,36 +26,30 @@ from tools.subtitle_style import subtitles_filter, write_ass
 from tools.video_cleaner_engine import _kill_proc_tree
 from tools.vietsub_engine import parse_srt_or_vtt
 
-SAMPLE_RATE = 24000            # both TTS services deliver 24 kHz mono
+SAMPLE_RATE = 24000
 BYTES_PER_SEC = SAMPLE_RATE * 2
-MIN_GAP_SEC = 0.06             # breathing room between two voiced sentences
+MIN_GAP_SEC = 0.06
 
-# Sentence building: subtitle lines that belong to one spoken sentence are read in one go.
 GROUP_MAX_GAP = 0.45
 GROUP_MAX_SPAN = 10.0
 GROUP_MAX_CHARS = 220
-JOIN_AHEAD_SEC = 0.5           # ...but only while the voice is still busy when the next line comes up
+JOIN_AHEAD_SEC = 0.5
 
-# Speed limits. Edge speaks faster natively (cleaner than stretching); the rest is time-stretch.
 EDGE_MAX_NATIVE_RATE = 1.35
 MAX_SPEED = {"edge": 1.5, "google": 1.6}
-GOOGLE_BASE_TEMPO = 1.15       # the Google voice is slow-paced; everyone speeds it up a little
-GOOGLE_CHUNK_CHARS = 180       # translate_tts refuses requests longer than ~200 characters
+GOOGLE_BASE_TEMPO = 1.15
+GOOGLE_CHUNK_CHARS = 180
 
-# The last words must be heard before the picture ends. If they do not fit, the last few sentences
-# may begin a little before their subtitle, and as a last resort they are read faster still.
 TAIL_SENTENCES = 4
 TAIL_MAX_EARLY = 1.5
 TAIL_MAX_SPEED = 2.0
 
-# Ducking: a silent "key" track holds a constant level while anyone speaks; a compressor
-# keyed on it lowers the original sound by an exact amount and lets it come back in pauses.
 DUCK_THRESHOLD = 0.002
 DUCK_RATIO = 20.0
-DUCK_HOLD_SEC = 1.2            # pauses shorter than this stay ducked (no pumping)
+DUCK_HOLD_SEC = 1.2
 KEY_RATE = 8000
 
-LOUDNESS_PROBE_SEC = 1200      # measure at most the first 20 minutes of the original
+LOUDNESS_PROBE_SEC = 1200
 
 _USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
 _SENT_END = re.compile(r"[.!?…。！？][\"'”’)\]]*$")
@@ -73,13 +60,12 @@ ProcCb = Optional[Callable[[Optional[subprocess.Popen]], None]]
 
 @dataclass(frozen=True)
 class VoiceSpec:
-    provider: str   # "edge" | "google"
-    voice_id: str   # Edge voice name, or Google language code
-    label: str      # name shown to the user
-    lang: str       # normalized language key (vi, en, zh...)
+    provider: str
+    voice_id: str
+    label: str
+    lang: str
 
 
-# (female, male) Edge neural voices per target language: (voice id, display name)
 EDGE_VOICES: dict[str, tuple[tuple[str, str], tuple[str, str]]] = {
     "vi": (("vi-VN-HoaiMyNeural", "Hoài My"), ("vi-VN-NamMinhNeural", "Nam Minh")),
     "en": (("en-US-AriaNeural", "Aria"), ("en-US-GuyNeural", "Guy")),
@@ -92,7 +78,6 @@ EDGE_VOICES: dict[str, tuple[tuple[str, str], tuple[str, str]]] = {
     "th": (("th-TH-PremwadeeNeural", "Premwadee"), ("th-TH-NiwatNeural", "Niwat")),
 }
 GOOGLE_LANGS = {"vi": "vi", "en": "en", "zh": "zh-CN", "ja": "ja", "ko": "ko", "fr": "fr", "de": "de", "ru": "ru", "th": "th"}
-# Rough reading speed (characters per second) used only to pre-pick an Edge speaking rate.
 CHARS_PER_SEC = {"vi": 19.0, "en": 17.0, "zh": 6.0, "ja": 9.0, "ko": 8.0, "fr": 17.0, "de": 16.0, "ru": 16.0, "th": 15.0}
 
 _PREVIEW_TEXT = {
@@ -110,7 +95,6 @@ def _lang_key(lang: str) -> str:
 
 
 def resolve_voices(lang: str, choice: str) -> tuple[VoiceSpec, Optional[VoiceSpec]]:
-    """Map the UI choice (female | male | google) to (primary voice, fallback voice)."""
     key = _lang_key(lang)
     google = VoiceSpec("google", GOOGLE_LANGS[key], "Chị Google" if key == "vi" else "Google", key)
     if choice == "google":
@@ -121,7 +105,6 @@ def resolve_voices(lang: str, choice: str) -> tuple[VoiceSpec, Optional[VoiceSpe
 
 
 def voice_choices() -> dict[str, list[dict[str, str]]]:
-    """Voice menu per target language, for the UI."""
     out: dict[str, list[dict[str, str]]] = {}
     for key, (female, male) in EDGE_VOICES.items():
         out[key] = [
@@ -144,10 +127,6 @@ def _pause(stop_event: Optional[threading.Event], seconds: float) -> None:
         time.sleep(seconds)
 
 
-# ---------------------------------------------------------------- text -> spoken sentences
-
-
-# (cười), (nhạc nổi lên), (sighs): sounds that are described, not words that are spoken
 _SOUND_CUE = re.compile(
     r"\b(?:tiếng|nhạc|cười|khóc|vỗ tay|cổ vũ|thở|hét|gào|gầm|rên|ho|hắt hơi|hắng giọng|im lặng|thì thầm|lầm bầm|huýt|chuông|còi|gõ cửa"
     r"|ầm ầm|rít|hú|sủa|hót|sấm|động cơ|nói bằng"
@@ -159,30 +138,25 @@ _SOUND_CUE = re.compile(
 
 
 def _read_brackets(m: re.Match[str]) -> str:
-    """(...): a side remark inside a sentence is read, "(tiếng cửa mở)" is left out.
-
-    Subtitles for the deaf put sounds on a line of their own or in front of a sentence, where a remark hardly ever stands.
-    """
     inner = m.group(1).strip()
     before, after = m.string[: m.start()].rstrip(" -–—"), m.string[m.end() :].strip(" .!?…")
     words, sound = len(inner.split()), bool(_SOUND_CUE.search(inner))
     in_sentence = before and before[-1] not in ".!?…"
     if not inner or words <= 5 and (sound or not in_sentence) or words <= 12 and sound and not in_sentence:
         return " "
-    if not before and not after or m.string[: m.start()][-1:].isalnum():  # the whole line, or "f(x)", "anh(chị)"
+    if not before and not after or m.string[: m.start()][-1:].isalnum():
         return f" {inner} "
-    return f"\0 {inner}\0 "  # \0: a comma, where the text has no mark of its own
+    return f"\0 {inner}\0 "
 
 
 _NO_COMMA_NEEDED = re.compile(r"^\0|\0 (?=[,.;:!?…]|$)|(?<=[,.;:!?…])\0")
 
 
 def _speakable(text: str) -> str:
-    """Flatten a subtitle line and drop what has nothing to read aloud (♪, [Music], emoji, link tails)."""
     t = re.sub(r"\s+", " ", str(text or "")).strip()
-    t = re.sub(r"[\[【][^\]】]{0,80}[\]】]", " ", t)  # [Nhạc]
+    t = re.sub(r"[\[【][^\]】]{0,80}[\]】]", " ", t)
     t = re.sub(r"[(（]([^()（）]*)[)）]", _read_brackets, t)
-    t = re.sub(r"https?://(?:www\.)?([^/\s]+)\S*", r"\1", t)  # of a link only the name of the site
+    t = re.sub(r"https?://(?:www\.)?([^/\s]+)\S*", r"\1", t)
     t = "".join(ch for ch in t if ord(ch) < 0x2190 or ch not in "\ufe0f\u200d" and unicodedata.category(ch) not in ("So", "Sk", "Co"))
     t = re.sub(r"\s+", " ", re.sub(r"\s*(?:\0\s*)+", "\0 ", t))
     t = _NO_COMMA_NEEDED.sub("", t).replace("\0", ",").replace(" ,", ",").lstrip(" ,-–—").rstrip(" -–—")
@@ -190,10 +164,6 @@ def _speakable(text: str) -> str:
 
 
 def build_units(segments: list[dict[str, Any]], lang: str = "vi") -> list[dict[str, Any]]:
-    """Subtitle lines -> spoken sentences. Lines that run on without a pause or a full stop
-    are joined so the voice reads them as one sentence instead of choppy fragments. A line that
-    comes up when the voice has long finished the one before starts at its own time: film
-    subtitles without full stops would else be spoken seconds before they are seen."""
     pace = CHARS_PER_SEC.get(_lang_key(lang), 17.0)
     lines: list[dict[str, Any]] = []
     for seg in segments:
@@ -223,7 +193,6 @@ def build_units(segments: list[dict[str, Any]], lang: str = "vi") -> list[dict[s
 
 
 def _estimate_edge_rates(units: list[dict[str, Any]], lang: str, video_duration: float) -> None:
-    """Pre-pick a native speaking rate for sentences that will not fit their slot at normal speed."""
     cps = CHARS_PER_SEC.get(lang, 17.0)
     for i, u in enumerate(units):
         slot_end = units[i + 1]["start"] if i + 1 < len(units) else video_duration
@@ -232,22 +201,16 @@ def _estimate_edge_rates(units: list[dict[str, Any]], lang: str, video_duration:
             room = slot_end - u["start"] - MIN_GAP_SEC
             expected = 0.25 + len(u["text"]) / cps
             rate = expected / room if room > 0.3 else EDGE_MAX_NATIVE_RATE
-        u["native_rate"] = round(min(EDGE_MAX_NATIVE_RATE, max(1.0, rate)) * 20) / 20  # 5 % steps
-
-
-# ---------------------------------------------------------------- speech synthesis
+        u["native_rate"] = round(min(EDGE_MAX_NATIVE_RATE, max(1.0, rate)) * 20) / 20
 
 
 @dataclass
 class Voicing:
-    """What one voice has made of the sentences."""
-
-    clips: dict[int, list[Path]] = field(default_factory=dict)  # sentence index -> MP3 piece(s)
-    unsayable: set[int] = field(default_factory=set)            # the voice has no sound for these (another script)
-    problem: str = ""                                           # not empty: do not trust this run
+    clips: dict[int, list[Path]] = field(default_factory=dict)
+    unsayable: set[int] = field(default_factory=set)
+    problem: str = ""
 
     def complete(self, total: int) -> bool:
-        """Everything voiced, apart from a stray line in another script and, in long clips, about 2.5 %."""
         if self.problem or len(self.clips) < 0.8 * total and len(self.unsayable) > 1:
             return False
         return bool(self.clips) and total - len(self.clips) - len(self.unsayable) <= total // 40
@@ -326,7 +289,6 @@ def _synthesize_edge(
 
 
 def split_text(text: str, limit: int) -> list[str]:
-    """Split a long sentence into pieces of at most `limit` characters at punctuation, else at spaces."""
     text = text.strip()
     if len(text) <= limit:
         return [text]
@@ -362,7 +324,7 @@ def _google_fetch(text: str, lang_code: str, timeout: float = 12.0) -> bytes:
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         reply = resp.read()
-    if reply.lstrip().startswith(b"<"):  # the login page of a Wi-Fi network, not sound
+    if reply.lstrip().startswith(b"<"):
         raise OSError("a web page came back instead of sound")
     return reply
 
@@ -370,7 +332,7 @@ def _google_fetch(text: str, lang_code: str, timeout: float = 12.0) -> bytes:
 def _google_problem(exc: Exception) -> str:
     if isinstance(exc, urllib.error.HTTPError):
         return "Google đang tạm chặn máy này vì gọi quá nhiều" if exc.code == 429 else f"Google trả về lỗi {exc.code}"
-    if isinstance(exc, (OSError, TimeoutError)):  # URLError is an OSError
+    if isinstance(exc, (OSError, TimeoutError)):
         return "không vào được mạng"
     return f"{type(exc).__name__}: {exc}"
 
@@ -386,15 +348,13 @@ def _synthesize_google(
     out_dir.mkdir(parents=True, exist_ok=True)
     result = Voicing()
     lock = threading.Lock()
-    lost = 0  # sentences that failed in every try
+    lost = 0
     reason = ""
 
     def _over() -> bool:
-        # More sentences lost than Voicing.complete() allows: whatever becomes of the rest, this run has failed
         return bool(stop_event and stop_event.is_set()) or lost > len(units) // 40
 
     def _fetch(chunk: str) -> Optional[bytes]:
-        """The MP3; b"" when Google answers but has nothing to say; None when it did not work."""
         nonlocal reason
         empty = 0
         for attempt in range(5):
@@ -410,7 +370,7 @@ def _synthesize_google(
                 if empty == 2:
                     return b""
             except Exception as exc:
-                if getattr(exc, "code", 0) == 400:  # a text it cannot read
+                if getattr(exc, "code", 0) == 400:
                     empty += 1
                     if empty == 2:
                         return b""
@@ -458,10 +418,6 @@ def voice_units(
     on_proc: ProcCb,
     max_attempts: int = 12,
 ) -> tuple[Voicing, VoiceSpec, str]:
-    """Voice every sentence with ONE voice. If the chosen voice cannot do (nearly) all of them,
-    the whole job is redone with the fallback so the dub never switches voice half-way.
-    Returns (what was voiced, voice actually used, reason for the switch or "")."""
-
     def _run(spec: VoiceSpec) -> Voicing:
         if spec.provider == "edge":
             return _synthesize_edge(env, units, spec, work_dir, max_attempts, on_progress, stop_event, on_proc)
@@ -485,11 +441,7 @@ def voice_units(
     raise RuntimeError(f"Chưa tạo được giọng đọc: {reason}. {advice}.")
 
 
-# ---------------------------------------------------------------- audio assembly
-
-
 def _probe(env: EnvInfo, path: Path) -> tuple[float, bool]:
-    """Return (duration_seconds, has_audio_stream). Raises when it is no playable video."""
     if not env.ffprobe_path:
         return 0.0, True
     try:
@@ -510,7 +462,6 @@ def _probe(env: EnvInfo, path: Path) -> tuple[float, bool]:
 
 
 def decode_clip(env: EnvInfo, paths: list[Path], base_tempo: float) -> bytes:
-    """MP3 piece(s) of one sentence -> mono 24 kHz s16le PCM with the silent edges trimmed off."""
     trim = "silenceremove=start_periods=1:start_threshold=-48dB"
     chain = f"{trim},areverse,{trim},areverse"
     if base_tempo > 1.01:
@@ -540,15 +491,13 @@ def _speed_up_pcm(env: EnvInfo, pcm: bytes, tempo: float) -> bytes:
 
 def _plan_track(
     units: list[dict[str, Any]],
-    lengths: list[float],   # seconds of each sentence as it was synthesized
-    speeds: list[float],    # speed already in it
+    lengths: list[float],
+    speeds: list[float],
     max_speed: float,
     video_duration: float,
 ) -> list[tuple[float, float]]:
-    """(start, tempo) per sentence. A sentence longer than its slot is sped up (within the voice's
-    limit); what still overflows pushes the next one later and is won back in pauses."""
     plan: list[tuple[float, float]] = []
-    cursor = -MIN_GAP_SEC  # end of the previous sentence
+    cursor = -MIN_GAP_SEC
     for i, (u, length, speed) in enumerate(zip(units, lengths, speeds)):
         start = max(0.0, u["start"], cursor + MIN_GAP_SEC)
         slot_end = units[i + 1]["start"] if i + 1 < len(units) else video_duration
@@ -561,7 +510,6 @@ def _plan_track(
     if video_duration <= 0 or not plan or cursor <= video_duration:
         return plan
 
-    # The clip is over before the voice is. Go back from the end: read faster, begin earlier.
     first = max(0, len(plan) - TAIL_SENTENCES)
     for limit in (max_speed, TAIL_MAX_SPEED):
         trial = list(plan)
@@ -569,20 +517,18 @@ def _plan_track(
         for i in range(len(plan) - 1, first - 1, -1):
             start, tempo = trial[i]
             if start + lengths[i] / tempo <= end + 0.01:
-                return trial  # from here back everything stays as it was
+                return trial
             fastest = max(tempo, limit / speeds[i], 1.0)
             begin = min(start, max(end - lengths[i] / fastest, units[i]["start"] - TAIL_MAX_EARLY, 0.0))
             trial[i] = (begin, min(fastest, max(1.0, lengths[i] / max(0.1, end - begin))))
             if begin + lengths[i] / trial[i][1] > end + 0.01:
-                break  # does not fit at this speed
+                break
             end = begin - MIN_GAP_SEC
         else:
             if first == 0 or trial[first - 1][0] + lengths[first - 1] / trial[first - 1][1] <= end + 0.01:
                 return trial
 
-    # Not even that is enough: some of the last sentence is cut. Lose as little as possible.
     def _hurry(count: int) -> tuple[list[tuple[float, float]], float]:
-        """The last `count` sentences one after the other, as early and as fast as allowed."""
         kept = plan[: len(plan) - count]
         cursor = kept[-1][0] + lengths[len(kept) - 1] / kept[-1][1] if kept else -MIN_GAP_SEC
         for i in range(len(kept), len(plan)):
@@ -607,12 +553,10 @@ def _render_track(
     on_progress: ProgressCb,
     stop_event: Optional[threading.Event],
 ) -> dict[str, Any]:
-    """Lay every sentence on the timeline."""
     base_tempo = GOOGLE_BASE_TEMPO if spec.provider == "google" else 1.0
     voiced = [u for u in units if u["index"] in clips]
 
     def _for_each(work: Callable[[int], bytes], done: float, label: str) -> list[bytes]:
-        """One small ffmpeg job per sentence, four at a time. Half of this stage's progress."""
         made: list[bytes] = []
         for pcm in pool.map(lambda i: b"" if stop_event and stop_event.is_set() else work(i), range(len(voiced))):
             _check_stop(stop_event)
@@ -634,14 +578,14 @@ def _render_track(
     sped_up = 0
     fastest = 1.0
     max_drift = 0.0
-    written = 0  # bytes
+    written = 0
     with wave.open(str(dest_wav), "wb") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
         wf.setframerate(SAMPLE_RATE)
         for u, pcm, speed, (start, tempo) in zip(voiced, pcms, speeds, plan):
             speed *= max(1.0, tempo)
-            if speed > base_tempo * 1.04:  # faster than this voice's normal pace
+            if speed > base_tempo * 1.04:
                 sped_up += 1
             fastest = max(fastest, speed)
             max_drift = max(max_drift, start - u["start"])
@@ -671,7 +615,6 @@ def measure_lufs(
     stop_event: Optional[threading.Event],
     on_proc: ProcCb,
 ) -> Optional[float]:
-    """Integrated loudness (EBU R128, gated so silence does not count). None when unmeasurable."""
     proc = subprocess.Popen(
         [env.ffmpeg_path, "-hide_banner", "-nostats", "-t", str(LOUDNESS_PROBE_SEC), "-i", str(src), "-map", "0:a:0", "-vn",
          "-af", "ebur128=framelog=verbose", "-f", "null", "-"],
@@ -692,7 +635,6 @@ def measure_lufs(
 
 
 def _duck_spans(placed: list[tuple[float, float, dict[str, Any]]]) -> list[tuple[float, float]]:
-    """Times when someone is speaking: the dubbed sentence itself and the original line under it."""
     spans: list[tuple[float, float]] = []
     for start, end, u in placed:
         spans.append((start - 0.15, end + 0.25))
@@ -709,7 +651,6 @@ def _duck_spans(placed: list[tuple[float, float, dict[str, Any]]]) -> list[tuple
 
 
 def _write_duck_key(dest: Path, spans: list[tuple[float, float]], total_seconds: float, level: float) -> None:
-    """Control track for the ducking compressor: a constant level inside the spans, silence outside."""
     on = struct.pack("<h", max(1, min(32767, int(round(level * 32767)))))
     with wave.open(str(dest), "wb") as wf:
         wf.setnchannels(1)
@@ -729,7 +670,6 @@ def _write_duck_key(dest: Path, spans: list[tuple[float, float]], total_seconds:
 
 
 def _duck_key_level(target_gain: float) -> float:
-    """Key level that makes the compressor settle at exactly `target_gain` (hard knee, peak detection)."""
     g = max(0.01, min(1.0, target_gain))
     return min(0.95, DUCK_THRESHOLD / (g ** (1.0 / (1.0 - 1.0 / DUCK_RATIO))))
 
@@ -749,7 +689,6 @@ def run_ffmpeg(
     on_proc: ProcCb,
     label: str = "Đang ghép tiếng lồng vào video",
 ) -> tuple[int, str]:
-    """Run ffmpeg and tell how far it is. Returns (exit code, its last messages)."""
     proc = subprocess.Popen(
         cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
         bufsize=1, creationflags=CREATE_NO_WINDOW,
@@ -797,8 +736,6 @@ def _mux(
 ) -> None:
     keep_bg = has_audio and orig_volume > 0.005
     fmt = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"
-    # The sound of a clip may start late, have a hole or end early: put it on the clock of the
-    # picture and fill it up with silence, else everything after the gap would move forward
     original = "[0:a:0]aresample=48000:async=1:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=stereo,apad"
     parts = [f"[1:a]{fmt},volume={dub_gain_db:.2f}dB,apad[dub]"]
     inputs = ["-i", str(video), "-i", str(dub_wav)]
@@ -835,7 +772,6 @@ def _mux(
     rc, err = run_ffmpeg(_cmd(reencode if subtitle_vf else ["-c:v", "copy"]), duration, on_progress, stop_event, on_proc)
     _check_stop(stop_event)
     if (rc != 0 or not dest.exists()) and not subtitle_vf:
-        # Picture codec that MP4 cannot hold as-is (some WebM/MKV/AVI) -> re-encode the picture once.
         drop(dest)
         rc, err2 = run_ffmpeg(_cmd(reencode), duration, on_progress, stop_event, on_proc)
         err = err2 or err
@@ -844,18 +780,15 @@ def _mux(
         raise RuntimeError(ffmpeg_problem(err, rc))
 
 
-# ---------------------------------------------------------------- public API
-
-
 def dub_video(
     video_path: str | Path,
     segments: list[dict[str, Any]],
     dest_path: str | Path,
     env: EnvInfo,
     lang: str = "vi",
-    voice_choice: str = "female",      # female | male | google
-    orig_volume: float = 0.15,         # level of the original sound while the dub speaks (0 = remove it)
-    duck: bool = True,                 # True: original returns to full level in pauses; False: stays low throughout
+    voice_choice: str = "female",
+    orig_volume: float = 0.15,
+    duck: bool = True,
     subtitle_path: Optional[str | Path] = None,
     sub_scale: int = 100,
     box_style: bool = True,
@@ -863,7 +796,6 @@ def dub_video(
     stop_event: Optional[threading.Event] = None,
     on_proc: ProcCb = None,
 ) -> dict[str, Any]:
-    """Voice the subtitle lines and mix them over the clip. Returns a stats dict (see keys below)."""
     if not env.ffmpeg_path:
         raise RuntimeError(NO_FFMPEG)
     src = Path(video_path)
@@ -886,7 +818,7 @@ def dub_video(
     try:
         duration, has_audio = _probe(env, src)
         after_end = 0
-        if duration > 0:  # nobody can hear what begins when the picture is over
+        if duration > 0:
             heard = [u for u in units if u["start"] < duration - 0.2]
             after_end = len(units) - len(heard)
             units = heard
@@ -902,7 +834,6 @@ def dub_video(
         if not placed:
             raise RuntimeError("Không dựng được track lồng tiếng.")
 
-        # Loudness: bring the voice to the level of the clip it sits in (never louder than -14 LUFS).
         if on_progress:
             on_progress(73.0, "Đang cân âm lượng giọng lồng với tiếng gốc...")
         keep_bg = has_audio and orig_volume > 0.005
@@ -948,7 +879,6 @@ def synthesize_preview(
     voice_choice: str = "female",
     stop_event: Optional[threading.Event] = None,
 ) -> dict[str, Any]:
-    """One short sample sentence in the chosen voice. Returns {mp3: bytes, voice, fallback, fallback_reason}."""
     primary, fallback = resolve_voices(lang, voice_choice)
     text = _PREVIEW_TEXT.get(primary.lang, _PREVIEW_TEXT["en"])
     units = [{"index": 0, "start": 0.0, "end": 0.0, "text": text, "spans": [], "native_rate": 1.0}]

@@ -1,12 +1,3 @@
-/* Content Script v3.0 — 100% Trusted Types Safe (ZERO innerHTML / ZERO new DOMParser!)
- * Priority order on YouTube:
- *   1) NATIVE YOUTUBE CC MODE (Default when Song ngữ is OFF):
- *      Switches YouTube's OWN CC directly to Vietnamese (0ms delay, 100% identical to YouTube CC, ZERO extra box!)
- *   2) SERVER-TRANSLATED TIMEDTEXT (`&tlang=vi&fmt=json3` — 0ms delay for Bilingual or fallback):
- *      Matches YouTube's compact CC style & cleanly hides native CC via `html.vs-hide-native-cc`!
- *   3) FULL-SENTENCE LIVE CC FALLBACK (Livestreams without tlang, Netflix, Bilibili, HTML5):
- *      Joins wrapped lines into full context so "Hong Kong Giants" never breaks mid-word!
- */
 (() => {
   if (window.__vietsubStudioContentLoadedV3) return;
   window.__vietsubStudioContentLoadedV3 = true;
@@ -19,7 +10,7 @@
   const DEFAULTS = {
     enabled: true,
     dstLang: "vi",
-    dualSub: false,       // Fresh key! Default OFF -> uses YouTube's 100% native 0ms CC directly!
+    dualSub: false,
     hideNative: true,
     fontSize: 19,
     bottomOffset: 58,
@@ -28,7 +19,7 @@
   let cfg = { ...DEFAULTS };
   let videoKey = "";
   let nativeYtActive = false;
-  let nativeTrying = IS_YT;   // Grace period so Native YouTube CC never flashes fallback overlay!
+  let nativeTrying = IS_YT;
   let cuesOrig = [];
   let cuesTr = [];
   let usingTimedText = false;
@@ -82,11 +73,9 @@
   }
 
   function setHideNativeClass(shouldHide) {
-    // Attach on <html> so YouTube's player JS can NEVER strip it and cause double overlapping boxes!
     document.documentElement.classList.toggle("vs-hide-native-cc", !!shouldHide);
   }
 
-  /* Pure DOM creation (ZERO innerHTML -> 100% Trusted Types safe!) */
   function ensureOverlay() {
     const container = getHostContainer();
     if (!container) return false;
@@ -138,7 +127,6 @@
       }
     }
 
-    // Apply style properties directly without recursing
     const needHideNative = !!(cfg.enabled && cfg.hideNative && !nativeYtActive && !nativeTrying);
     setHideNativeClass(needHideNative);
 
@@ -202,7 +190,6 @@
     overlayEl.classList.remove("vs-hidden");
   }
 
-  /* ===== ENGINE 1: 0ms TimedText (Server `tlang=vi` + Batch Fallback for Bilingual) ===== */
   function decodeEntities(str) {
     return String(str || "")
       .replace(/&#(\d+);/g, (_m, d) => String.fromCharCode(parseInt(d, 10)))
@@ -270,7 +257,7 @@
     return -1;
   }
 
-  let retryAt = 0; // after a refusal Google is left alone for a while, else it blocks for much longer
+  let retryAt = 0;
   function pretranslateWindow(centerIdx) {
     if (!cuesOrig.length || cuesTr.length > 0 || !cfg.enabled || nativeYtActive || Date.now() < retryAt) return;
     const start = Math.max(0, centerIdx - 1);
@@ -377,10 +364,8 @@
     });
   }
 
-  /* ===== ENGINE 2: Full-Sentence Live CC Fallback (Livestreams without tlang, Netflix, Bilibili) ===== */
   function readFullCaptionSentence() {
     if (IS_YT) {
-      // Join all visible segments into ONE intact sentence so "Hong Kong Giants" NEVER splits across wrapped lines!
       const segs = document.querySelectorAll(".ytp-caption-window-container .ytp-caption-segment");
       if (!segs.length) return "";
       return Array.from(segs)
@@ -425,7 +410,6 @@
     }
 
     clearTimeout(liveDebounce);
-    // Keep snappy (~55ms) so live speech feels fluid without flickering every single character
     const delay = /[.?!。！？,]$/.test(fullText) ? 15 : 55;
     liveDebounce = setTimeout(() => {
       const seq = ++liveReqSeq;
@@ -443,7 +427,6 @@
     }, delay);
   }
 
-  /* ===== ENGINE 3: Universal HTML5 <video> <track> ===== */
   function hookHtml5TextTracks() {
     if (IS_YT || IS_NETFLIX || IS_BILI) return;
     const vid = getVideo();
@@ -516,7 +499,6 @@
       if (overlayEl) overlayEl.classList.add("vs-hidden");
 
       if (IS_YT && (location.pathname.startsWith("/watch") || location.pathname.startsWith("/live") || location.pathname.startsWith("/shorts"))) {
-        // Retry native YouTube CC activation as player hydrates
         setTimeout(() => triggerNativeYouTubeMode(), 250);
         setTimeout(() => { if (!nativeYtActive) triggerNativeYouTubeMode(); }, 900);
         setTimeout(() => { if (!nativeYtActive && !usingTimedText) triggerNativeYouTubeMode(); }, 2000);

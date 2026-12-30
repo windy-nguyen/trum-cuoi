@@ -1,11 +1,3 @@
-"""The app renews itself, the user only presses the button that shows up.
-
-A new version is fetched from the page where it is published, or somebody has put a newer TrumCuoi.exe into the folder
-"ban_moi" next to the app. A file that runs cannot be written to, but it can be renamed: the old one steps aside, the new one
-takes its name and is started. Only when that one has come up does it give a sign and ask this window to close (main.py, --after),
-so a new version that does not start on this PC changes nothing.
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -27,12 +19,12 @@ from core import PUBLISHED, VERSION
 from tools.app_updates import clear, download, in_use, newest_release
 from tools.video_cleaner_engine import _kill_proc_tree
 
-NAME = "TrumCuoi.exe"  # as it is published, whatever the file is called here
+NAME = "TrumCuoi.exe"
 EVERY = 6 * 3600
-AGAIN = 20 * 60  # after a look that failed, for example without a network
-COME_UP = 120  # seconds that a new version may take to start: a virus scanner reads all of it first
-_WHOLE = b"MEI\x0c\x0b\x0a\x0b\x0e"  # stands at the very end of a program made by PyInstaller
-_INSTALLED = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\TrumCuoi"  # what the installer has told Windows
+AGAIN = 20 * 60
+COME_UP = 120
+_WHOLE = b"MEI\x0c\x0b\x0a\x0b\x0e"
+_INSTALLED = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\TrumCuoi"
 
 _version, _kernel32 = ctypes.WinDLL("version"), ctypes.WinDLL("kernel32", use_last_error=True)
 _kernel32.ReplaceFileW.argtypes = [wintypes.LPCWSTR] * 3 + [wintypes.DWORD, ctypes.c_void_p, ctypes.c_void_p]
@@ -41,7 +33,6 @@ _version.VerQueryValueW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR, ctypes.c_
 
 
 def _numbers(version: str) -> tuple[int, ...]:
-    """'v4.10' -> (4, 10), and the same for 4.10.0."""
     numbers = [int(number) for number in re.findall(r"\d+", version)]
     while numbers and not numbers[-1]:
         numbers.pop()
@@ -49,7 +40,6 @@ def _numbers(version: str) -> tuple[int, ...]:
 
 
 def version_of(program: Path) -> str:
-    """'4.2', as it is written in the file. "" if the file is not there, or somebody is still copying it."""
     name = str(program)
     size = _version.GetFileVersionInfoSizeW(name, None)
     box, at, length = ctypes.create_string_buffer(size or 1), ctypes.c_void_p(), wintypes.UINT()
@@ -64,7 +54,6 @@ def version_of(program: Path) -> str:
 
 
 def _patiently(work: Callable[[], None], seconds: float) -> None:
-    """A virus scanner, or a program that has just ended, can hold a file for a moment."""
     end = time.monotonic() + seconds
     while True:
         try:
@@ -76,7 +65,6 @@ def _patiently(work: Callable[[], None], seconds: float) -> None:
 
 
 def give_sign(old: int) -> None:
-    """The new version has come up: the old process may let its window close now. Windows keeps the sign until this program ends."""
     _kernel32.CreateEventW(None, True, True, f"TrumCuoi.{old}")
 
 
@@ -85,33 +73,31 @@ def _has_sign() -> bool:
 
 
 def put_back(app: Path) -> None:
-    """The new version cannot open its window here, and the old one is closed already: that one takes its place again, and this program ends."""
     folder = app.with_name("ban_moi")
     old = next(folder.glob("cu-*.exe"), None)
     if old:
         os.replace(app, folder / f"hong-{uuid.uuid4().hex[:8]}.exe")
         os.replace(old, app)
         subprocess.Popen([str(app), f"--failed={VERSION}"], cwd=app.parent, env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"})
-        os._exit(1)  # at once: the old one cannot open while this one is there
+        os._exit(1)
 
 
 class SelfUpdate:
     def __init__(self, app: Path, emit: Callable[[dict[str, Any]], None], log: Callable[[str], None], at_work: Callable[[], bool]) -> None:
         self._app, self._folder = app, app.with_name("ban_moi")
         self._emit, self._log, self._at_work = emit, log, at_work
-        self._one = threading.Lock()  # one look at a time
-        self._leaving = False  # the new version is starting
-        self._bad = ""  # a version that did not start here
-        self._had = ""  # a version that was fetched once: not again and again, whatever has become of it
-        self.ready = ""  # the version that lies in the folder and can take over
-        self.updated = False  # this is the first start after an update
-        self.failed = ""  # what to tell the user if that update has been taken back
+        self._one = threading.Lock()
+        self._leaving = False
+        self._bad = ""
+        self._had = ""
+        self.ready = ""
+        self.updated = False
+        self.failed = ""
 
     def start(self) -> None:
         threading.Thread(target=self._watch, daemon=True).start()
 
     def refuse(self, version: str) -> str:
-        """This version does not run here: it is not offered again. The answer is what the user is told."""
         self._bad, self.ready = version, ""
         self.failed = f"Bản {version} không chạy được trên máy này. App vẫn dùng bản {VERSION}."
         return self.failed
@@ -120,16 +106,14 @@ class SelfUpdate:
         self._tell_windows()
         due = 0.0
         while True:
-            time.sleep(5)  # the window comes first
+            time.sleep(5)
             if not self._leaving:
                 self._tidy()
                 self._see()
                 if time.monotonic() >= due:
-                    good = self.look()["ok"]  # on a slow line this takes long
+                    good = self.look()["ok"]
                     due = time.monotonic() + (EVERY if good else AGAIN)
             time.sleep(10)
-
-    # ===== Is there a new version? =====
 
     def _see(self) -> None:
         there = version_of(self._folder / NAME)
@@ -139,9 +123,8 @@ class SelfUpdate:
             self._emit({"type": "update", "ready": ready})
 
     def look(self) -> dict[str, Any]:
-        """Ask for a newer version, and fetch it. The answer is a sentence for whoever asked by hand."""
         if not getattr(sys, "frozen", False):
-            return {"ok": True, "text": "App đang chạy từ mã nguồn."}  # sys.executable is Python here: that must not be replaced
+            return {"ok": True, "text": "App đang chạy từ mã nguồn."}
         with self._one:
             self._see()
             found = newest_release(PUBLISHED, NAME, r"v?\d+\.\d+(?:\.\d+)?") if PUBLISHED else {}
@@ -173,7 +156,7 @@ class SelfUpdate:
                 return trouble
             self._had = version
             _patiently(lambda: os.replace(part, self._folder / NAME), 10)
-            for _ in range(40):  # a virus scanner may still hold it
+            for _ in range(40):
                 self._see()
                 if self.ready and _numbers(self.ready) == _numbers(version):
                     return ""
@@ -185,13 +168,10 @@ class SelfUpdate:
         finally:
             clear(part)
             with contextlib.suppress(OSError):
-                self._folder.rmdir()  # only if nothing has come of it
-
-    # ===== Change over =====
+                self._folder.rmdir()
 
     def apply(self) -> dict[str, Any]:
-        """Start the new version in the place of this one. It closes this window as soon as it has come up."""
-        if self._leaving:  # pressed twice
+        if self._leaving:
             return {"ok": True}
         if self._at_work():
             return {"ok": False, "error": "App đang làm dở việc. Đợi xong hoặc bấm Dừng, rồi cập nhật nhé."}
@@ -209,7 +189,7 @@ class SelfUpdate:
             self._leaving = False
             return again
         try:
-            _kernel32.SetDllDirectoryW(None)  # else the new one inherits it and looks for its parts among those of this one
+            _kernel32.SetDllDirectoryW(None)
             new = subprocess.Popen([str(self._app), f"--after={os.getpid()}"], cwd=self._app.parent, env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"})
         except OSError as exc:
             self._log(f"✖ {exc}")
@@ -221,14 +201,12 @@ class SelfUpdate:
         return {"ok": True}
 
     def _change_places(self, aside: Path) -> None:
-        """In one step: at no moment is there no app."""
         if not _kernel32.ReplaceFileW(str(self._app), str(self._folder / NAME), str(aside), 0, None, None):
             raise ctypes.WinError(ctypes.get_last_error())
         with contextlib.suppress(OSError):
-            os.remove(f"{self._app}:Zone.Identifier")  # "from the internet", which the new file takes over from the old one
+            os.remove(f"{self._app}:Zone.Identifier")
 
     def _guard(self, new: subprocess.Popen, version: str, aside: Path) -> None:
-        """If all goes well, this window is closed while we wait here."""
         with contextlib.suppress(subprocess.TimeoutExpired):
             new.wait(COME_UP)
         if _has_sign():
@@ -239,8 +217,6 @@ class SelfUpdate:
         self._emit({"type": "update", "ready": "", "failed": told})
 
     def _go_back(self, aside: Path, to: str) -> None:
-        """This version takes its place again, the new one gets the name `to`."""
-
         def back() -> None:
             if self._app.exists():
                 os.replace(self._app, self._folder / to)
@@ -251,21 +227,16 @@ class SelfUpdate:
         self._leaving = False
 
     def may_close(self) -> bool:
-        """Not while the new version is starting: only this one can put itself back if that fails."""
         return not self._leaving or _has_sign()
 
-    # ===== Behind an update =====
-
     def _tidy(self) -> None:
-        """The version before this one can go once it has ended. What else lies in the folder is not ours, nor a folder that somebody has just made."""
         for old in [*self._folder.glob("cu-*.exe"), *self._folder.glob("hong-*.exe")]:
             with contextlib.suppress(OSError):
                 os.chmod(old, stat.S_IWRITE)
                 old.unlink()
-                self._folder.rmdir()  # only if it is empty now
+                self._folder.rmdir()
 
     def _tell_windows(self) -> None:
-        """The list of installed programs in the settings of Windows shows the version, too."""
         with contextlib.suppress(OSError), winreg.OpenKey(winreg.HKEY_CURRENT_USER, _INSTALLED, access=winreg.KEY_READ | winreg.KEY_WRITE) as key:
             if os.path.normcase(winreg.QueryValueEx(key, "InstallLocation")[0]) == os.path.normcase(self._app.parent):
                 winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, VERSION)

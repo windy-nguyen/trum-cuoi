@@ -1,5 +1,3 @@
-"""Step 10 engine: a written text becomes a sound file, read by the voices that also dub videos in Step 8."""
-
 from __future__ import annotations
 
 import re
@@ -22,18 +20,16 @@ from tools.export_file import drop, ffmpeg_problem, put_in_place, temp_name
 from tools.subtitle_cutter import build_sentences, cut_original
 from tools.whisper_engine import segments_to_srt
 
-PIECE_CHARS = 240        # read in one go: a sentence or two, so that the voice keeps its melody
-PAUSE_SENTENCE = 0.22    # between two pieces of a paragraph
+PIECE_CHARS = 240
+PAUSE_SENTENCE = 0.22
 PAUSE_PARAGRAPH = 0.6
-LOUDNESS = -16.0         # LUFS, loud enough for a phone
+LOUDNESS = -16.0
 
-# "Nam: Chào bạn" at the start of a line: another voice reads that line
 _SPEAKER = re.compile(r"^\s*(nam|nữ|google)\s*[:：]\s*(?=\S)", re.IGNORECASE)
 _SPEAKERS = {"nam": "male", "nữ": "female", "google": "google"}
 
 
 def script_of(text: str, voice: str) -> list[dict[str, Any]]:
-    """The text in pieces to be read: {text, voice, last: is it the end of a paragraph?}."""
     plain = clean_ai_text(unicodedata.normalize("NFC", text), TextCleanOptions(normalize_typography=False, strip_markdown=True))["cleaned_text"]
     pieces: list[dict[str, Any]] = []
     for line in plain.split("\n"):
@@ -54,15 +50,14 @@ def read_aloud(
     text: str,
     dest: Path,
     lang: str = "vi",
-    voice: str = "female",      # female | male | google
+    voice: str = "female",
     speed: float = 1.0,
-    pitch: int = 0,             # Hz, the Microsoft voices only
+    pitch: int = 0,
     subtitles: bool = False,
     on_progress: ProgressCb = None,
     stop_event: Optional[threading.Event] = None,
     on_proc: ProcCb = None,
 ) -> dict[str, Any]:
-    """Read the text into dest (.mp3 or .wav). Returns {path, srt_path, seconds, lost, note}."""
     pieces = script_of(text, voice)
     if not pieces:
         raise RuntimeError("Chưa có chữ nào để đọc.")

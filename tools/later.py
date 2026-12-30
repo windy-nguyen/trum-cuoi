@@ -1,5 +1,3 @@
-"""Libraries that are loaded when something needs them: most of the time only a few steps are used, and the window comes up sooner."""
-
 from __future__ import annotations
 
 import importlib
@@ -16,11 +14,11 @@ def load(name: str) -> Any:
     with _lock:
         if name in sys.modules:
             return sys.modules[name]
-        os.environ[_ONE_THREAD] = "1"  # else numpy sets 350 MB aside for calculations that this app never makes
+        os.environ[_ONE_THREAD] = "1"
         try:
             return importlib.import_module(name)
         finally:
-            del os.environ[_ONE_THREAD]  # the programs that the app starts may need them
+            del os.environ[_ONE_THREAD]
 
 
 class Later:

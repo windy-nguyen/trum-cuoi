@@ -1,21 +1,3 @@
-"""External worker: synthesize one MP3 per line with Microsoft Edge TTS (edge-tts).
-
-Runs under the system Python (like whisper_worker_cli.py) so the frozen EXE stays small.
-
-The Edge read-aloud service is free but flaky for some voices (it sometimes accepts a
-connection and never sends audio). So every line is voiced with *hedged* attempts: a
-watchdog on the first audio byte, a parallel backup attempt when the first one is slow,
-and many retries. If the voice looks down altogether the worker stops early so the caller
-can switch to its fallback voice instead of wasting minutes.
-
-Prints one JSON object per line on stdout:
-  {"event": "segment", "index": N, "path": "..."}      line N is ready
-  {"event": "skip", "index": N}                        line N could not be voiced
-  {"event": "skip", "index": N, "unsayable": true}     ...because this voice cannot read it (another script)
-  {"event": "done", "ok": M, "total": T}
-  {"event": "error", "kind": "...", "error": "..."}    fatal: missing_dep | unhealthy | crash
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -25,14 +7,14 @@ import sys
 from collections import deque
 from pathlib import Path
 
-FIRST_AUDIO_TIMEOUT = 6.0   # a healthy request starts streaming in ~0.5-1.5 s
-STREAM_TIMEOUT = 25.0       # hard limit for one whole attempt
-HEDGE_DELAY = 2.0           # no result after this long -> start a parallel backup attempt
+FIRST_AUDIO_TIMEOUT = 6.0
+STREAM_TIMEOUT = 25.0
+HEDGE_DELAY = 2.0
 MAX_PARALLEL_PER_LINE = 2
-UNSAYABLE_AFTER = 2         # this many answers "done, no audio" -> the voice has no sound for the line
-HEALTH_WINDOW = 16          # judge the voice on its most recent finished attempts...
-HEALTH_MIN_ATTEMPTS = 12    # ...once at least this many are in...
-HEALTH_MIN_RATE = 0.25      # ...and give up if fewer than this share succeeded
+UNSAYABLE_AFTER = 2
+HEALTH_WINDOW = 16
+HEALTH_MIN_ATTEMPTS = 12
+HEALTH_MIN_RATE = 0.25
 
 
 class VoiceUnhealthy(Exception):
@@ -61,17 +43,14 @@ def _emit(obj: dict) -> None:
 
 
 class _Unsayable(Exception):
-    """The service worked through the line and had nothing to say."""
+    pass
 
 
 def _is_unsayable(exc: Exception) -> bool:
-    # Exactly NoAudioReceived: its subclass ConnectionClosedBeforeAudio is a fault of the service.
-    # Older edge-tts versions (no close_code) raise it for dropped connections as well.
     return type(exc).__name__ == "NoAudioReceived" and hasattr(exc, "close_code")
 
 
 async def _attempt(edge_tts, text: str, voice: str, rate: str, pitch: str) -> bytes:
-    """One synthesis attempt. Returns MP3 bytes, or b"" on any failure/timeout."""
     loop = asyncio.get_running_loop()
     buf = bytearray()
     first_audio = loop.create_future()
@@ -104,7 +83,6 @@ async def _attempt(edge_tts, text: str, voice: str, rate: str, pitch: str) -> by
 
 
 async def _speak_line(edge_tts, item: dict, voice: str, max_attempts: int, stats: Stats, strict: bool) -> bytes:
-    """The MP3 of one line, b"" when it did not work out. Raises _Unsayable or VoiceUnhealthy."""
     text = str(item["text"])
     rate, pitch = str(item.get("rate") or "+0%"), str(item.get("pitch") or "+0Hz")
     running: set = set()
@@ -121,13 +99,13 @@ async def _speak_line(edge_tts, item: dict, voice: str, max_attempts: int, stats
             can_hedge = parallel < MAX_PARALLEL_PER_LINE and started < max_attempts
             done, running = await asyncio.wait(running, timeout=HEDGE_DELAY if can_hedge else None, return_when=asyncio.FIRST_COMPLETED)
             if not done:
-                parallel += 1  # slow -> race a backup attempt against it
+                parallel += 1
                 continue
             for t in done:
                 try:
                     data = t.result()
                 except _Unsayable:
-                    empty_answers += 1  # says nothing about the health of the voice
+                    empty_answers += 1
                     if empty_answers >= UNSAYABLE_AFTER:
                         raise
                     continue
@@ -188,7 +166,7 @@ async def _main_async(args: argparse.Namespace) -> int:
 
     try:
         failed = await _round(items, announce_skip=False)
-        if failed:  # one more pass for the stragglers once everything else is through
+        if failed:
             await asyncio.sleep(1.5)
             failed = await _round(failed, announce_skip=True)
     except VoiceUnhealthy:

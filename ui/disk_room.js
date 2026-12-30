@@ -1,19 +1,17 @@
-/* Step 13: room on the drives. Junk, the tree of folders, the biggest files, files that lie there twice; the view RAM is in ram_room.js */
-
 const dk = (moreSteps[13] = {
   page: "step13_disk",
   options: {},
   view: "junk",
   drives: [],
-  junk: null, // groups; null = not looked yet
-  off: new Set(["shader_cache", "recycle_bin"]), // unticked: games make the first one again, the second is gone for good
-  states: {}, // how far a group is: id -> {state, text}
-  opened: new Set(), // unfolded: groups of junk, folders of the tree
-  room: null, // the drive or folder that was looked at
-  below: {}, // folder -> what lies in it
+  junk: null,
+  off: new Set(["shader_cache", "recycle_bin"]),
+  states: {},
+  opened: new Set(),
+  room: null,
+  below: {},
   big: [],
-  twins: null, // groups of files; null = not looked yet
-  picked: new Map(), // what goes into the bin: path -> size
+  twins: null,
+  picked: new Map(),
 });
 const DK_VIEWS = {
   junk: { title: "Có thể dọn", desc: "Dọn thứ phần mềm bỏ lại. Bấm Xem file để xem trước.", note: "Xóa hẳn, không qua Thùng rác." },
@@ -26,8 +24,6 @@ const folderOf = (path) => path.slice(0, path.lastIndexOf("\\") + 1);
 const dayText = (time) => (time ? new Date(time * 1000).toLocaleDateString("vi") : "");
 const isInside = (path, folder) => path.startsWith(folder.replace(/\\$/, "") + "\\");
 const pickedAbove = (path) => [...dk.picked.keys()].some((up) => isInside(path, up));
-
-/* ===== The views ===== */
 
 const dkRows = {
   junk() {
@@ -89,8 +85,6 @@ const dkFile = (f, keep = false) => `<label class="list-row">${dkTick(f)}
   ${keep ? '<span class="pill pill-done">Nên giữ</span>' : f.junk ? '<span class="pill pill-done">Xóa được</span>' : ""}
   <span class="dk-size">${roomText(f.size)}</span><span class="dk-day">${dayText(f.time)}</span>${dkShow(f)}</label>`;
 
-/* ===== The page ===== */
-
 dk.render = function () {
   const { view, room, running, junk } = dk;
   const { title, desc, note } = DK_VIEWS[view];
@@ -133,7 +127,6 @@ dk.render = function () {
 };
 dk.changed = dk.render;
 
-// The junk and the drives are looked at when the page is seen for the first time, and after every change
 async function lookAtStep13(again = false) {
   if (!api() || dk.looking || (dk.junk && !again)) return;
   dk.looking = true;
@@ -157,7 +150,6 @@ function showDk(view) {
   lookAtDk();
 }
 
-// Looking for junk keeps the drives busy for a while: not for somebody who only wants to see the RAM. That view stopped when the page was left
 const lookAtDk = () => (dk.view === "ram" ? lookAtRam(true) : state.activePage === dk.page && lookAtStep13());
 
 window.__onJunkRow = function (row) {
@@ -170,10 +162,10 @@ dk.ended = async function (event) {
     Object.assign(dk, { room: event.room, big: event.big, twins: null, below: {} });
     dk.picked.clear();
     dk.opened.clear();
-    hideEndedStrip("strip13"); // the list says it all
+    hideEndedStrip("strip13");
   }
   if (event.twins) dk.twins = event.twins;
-  else if (!dk.twins && dk.view === "twins" && dk.room && !event.ok) dk.view = "tree"; // the search was stopped
+  else if (!dk.twins && dk.view === "twins" && dk.room && !event.ok) dk.view = "tree";
   if (event.gone) {
     const left = (f) => !event.gone.some((path) => f.path === path || isInside(f.path, path));
     dk.big = dk.big.filter(left);
@@ -185,7 +177,7 @@ dk.ended = async function (event) {
     dk.below = Object.fromEntries(open.map((path, i) => [path, below[i]]));
     dk.render();
   }
-  if (dk.view === "twins" && dk.room && !dk.twins) setTimeout(() => showDk("twins")); // it had to wait for this job
+  if (dk.view === "twins" && dk.room && !dk.twins) setTimeout(() => showDk("twins"));
   if (event.tweaked) lookAtRam(true);
   if (event.gone || event.cleaned) {
     await lookAtStep13(true);
@@ -195,7 +187,7 @@ dk.ended = async function (event) {
 
 dk.bind = function () {
   bindRam();
-  $("page-step13_disk").addEventListener("keydown", (e) => e.repeat && e.key === "Enter" && e.preventDefault()); // a key held down is one press, not a "yes, really"
+  $("page-step13_disk").addEventListener("keydown", (e) => e.repeat && e.key === "Enter" && e.preventDefault());
   $("dkModes").addEventListener("click", (e) => {
     const b = e.target.closest("[data-mode]");
     if (b) showDk(b.dataset.mode);
@@ -223,7 +215,7 @@ dk.bind = function () {
   $("dkList").addEventListener("click", async (e) => {
     const show = e.target.closest("[data-show]");
     const group = e.target.closest("[data-open]");
-    if (show || group) e.preventDefault(); // they stand in the label of a tick box
+    if (show || group) e.preventDefault();
     if (show) return api().reveal_file_path(show.dataset.show);
     const folder = e.target.closest("[data-folder]");
     const key = group ? group.dataset.open : folder && !e.target.matches("input") && folder.dataset.folder;
@@ -243,16 +235,16 @@ dk.bind = function () {
       const same = dk.view === "twins" && dk.twins.find((files) => files.some((f) => f.path === path));
       if (same && same.every((f) => f.path === path || dk.picked.has(f.path))) showToast("Nhóm nào cũng phải giữ lại ít nhất một file.", "warn");
       else {
-        [...dk.picked.keys()].filter((below) => isInside(below, path)).forEach((below) => dk.picked.delete(below)); // they go with their folder
+        [...dk.picked.keys()].filter((below) => isInside(below, path)).forEach((below) => dk.picked.delete(below));
         dk.picked.set(path, +size);
       }
     }
     dk.render();
   });
   $("btnDkGo").addEventListener("click", (e) => {
-    if (e.detail > 1) return; // a double click is one press, not a "yes, really"
+    if (e.detail > 1) return;
     const ids = (dk.junk || []).filter((g) => g.bytes && !dk.off.has(g.id)).map((g) => g.id);
-    const ask = dk.view !== "junk" || ids.includes("recycle_bin"); // the bin holds things of the user
+    const ask = dk.view !== "junk" || ids.includes("recycle_bin");
     clearTimeout(dk.timer);
     if (ask && !dk.sure) {
       dk.sure = true;

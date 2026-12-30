@@ -1,6 +1,3 @@
-/* Step 2: cleaner for text, pictures and videos */
-
-/* The page shows what can be done now: choose a file, or work on it */
 #cleanerImagePanel[data-state="empty"] > :not(.start),
 #cleanerVideoPanel[data-state="empty"] > :not(.start),
 #cleanerImagePanel[data-state="ready"] > .start,
@@ -8,18 +5,16 @@
 #cleanerTextPanel[data-state="empty"] [data-when="ready"],
 #cleanerTextPanel[data-state="ready"] [data-when="empty"] { display: none; }
 
-/* ===== Text: before and after side by side, both heads equally high ===== */
 .wm-panes { flex: 1; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--gap); }
-.wm-panes > .editor-pane { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; overflow: visible; /* the options open over it */ }
+.wm-panes > .editor-pane { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; overflow: visible; }
 .wm-panes .pane-title { line-height: calc(var(--h-sm) + 6px); }
-@media (min-width: 1220px) and (min-height: 755px) { /* one row, however much was found */
+@media (min-width: 1220px) and (min-height: 755px) {
   .wm-panes .pane-head { flex-wrap: nowrap; column-gap: 9px; }
   .wm-panes .pane-head .btn-ghost { padding-inline: 7px; }
   .wm-panes .pane-title, .wm-panes .pane-meta { white-space: nowrap; }
 }
 .wm-view { overflow-y: auto; padding: 14px var(--pad); font-size: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 
-/* Traces: marked in the text, and counted in the line below in the same colours */
 .wm-mark { margin: 0 1px; padding: 1px 5px; border-radius: 6px; font: 600 12.5px var(--font-mono); }
 .wm-mark.invisible { background: var(--bad-bg); color: var(--bad); }
 .wm-mark.space { background: var(--warn-bg); color: var(--warn); }
@@ -37,20 +32,17 @@
 .wm-opts .toggle-pill { gap: 24px; color: var(--ink2); font-weight: 400; font-size: 13px; white-space: normal; }
 .wm-opts strong { display: block; font-size: 14px; color: var(--ink); }
 
-/* ===== Pictures and videos: tools, the picture, the moment, the files in one frame ===== */
 .wm-work { min-width: 0; }
-.wm-work .pane-head { flex-wrap: nowrap; min-height: 60px; /* with or without the tools: the picture does not jump */ }
+.wm-work .pane-head { flex-wrap: nowrap; min-height: 60px; }
 .wm-work .pane-head .note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #brushSizeWrap input { width: 94px; }
 .wm-frame { position: relative; flex-shrink: 0; }
 .wm-frame > img { display: block; }
-.wm-frame > img[src=""] { visibility: hidden; /* the file could not be opened */ }
+.wm-frame > img[src=""] { visibility: hidden; }
 .wm-frame > canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
 
-/* Before and after over each other, --split says how far the line stands from the left */
 .wm-compare { --split: 50%; position: absolute; inset: 0; overflow: hidden; background: var(--field); cursor: ew-resize; touch-action: none; }
 .wm-compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-/* What is left of a cut picture stays where it was */
 .wm-compare[data-cut="crop_bottom"] > img { object-position: top; }
 .wm-compare[data-cut="crop_top"] > img { object-position: bottom; }
 .wm-before { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--split)) 0 0); }
@@ -69,17 +61,14 @@
 .wm-file.active { background: var(--sel); color: var(--acc); }
 .wm-file > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ===== The panel on the right: its scrollbar stands in the padding, so that nothing moves when it comes ===== */
 .wm-side { padding-right: calc(var(--pad) - 12px); scrollbar-gutter: stable; }
 .wm-source { gap: 0; padding-bottom: 14px; border-bottom: 1.5px solid var(--line); }
 .wm-source strong, .wm-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wm-source strong { user-select: text; }
 .wm-meta, .wm-note { font-size: 13.5px; color: var(--ink2); }
 .wm-side .link { font-family: var(--font-sans); font-size: 13.5px; }
-/* Four choices in two rows, in the looks of .segmented; for a logo they stand like the corners of the picture */
 .wm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 4px; border-radius: 15px; background: var(--field); box-shadow: inset 0 0 0 1.5px var(--field-line); }
 .wm-grid .seg-btn { padding: 0 6px; }
-/* A small picture with the logo in this corner */
 .wm-grid [data-corner]::before { content: ""; width: 19px; height: 15px; margin-right: 2px; border: 2px solid currentColor; border-radius: 5px; background: linear-gradient(currentColor, currentColor) var(--at) / 7px 6px no-repeat; }
 .wm-grid [data-corner="top_left"] { --at: left top; }
 .wm-grid [data-corner="top_right"] { --at: right top; }
@@ -91,11 +80,9 @@
 .wm-tag-row span { font-size: 12.5px; color: var(--ink3); }
 .wm-tag-row p { display: -webkit-box; overflow: hidden; font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; user-select: text; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 
-/* ===== The foot: one row, only the path gives way ===== */
 .wm-foot { flex-wrap: nowrap; }
 .wm-foot .save-to { flex: 1; }
 .wm-foot select { flex-shrink: 0; height: calc(var(--h-lg) - 6px); margin-left: 8px; }
-/* A wheel while Python works: in the button that was pressed, which keeps its width, or on the picture that is on its way */
 .wm-busy { position: relative; color: transparent; }
 .wm-busy:disabled { opacity: 1; }
 .wm-busy::after, .wm-wait::after { content: ""; position: absolute; width: 18px; height: 18px; border: 3px solid color-mix(in srgb, var(--on) 35%, transparent); border-top-color: var(--on); border-radius: 50%; animation: spin 0.75s linear infinite; }
@@ -103,7 +90,7 @@
 .wm-busy::after { inset: 0; margin: auto; }
 .wm-wait::after { top: 16px; right: 16px; }
 
-@media (max-width: 880px) { /* only when the page was made larger */
+@media (max-width: 880px) {
   .wm-foot { flex-wrap: wrap; }
   .wm-foot .save-to { flex: 1 1 300px; }
 }

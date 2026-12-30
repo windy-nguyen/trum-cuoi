@@ -1,8 +1,3 @@
-"""Step 2 Engine: AI Text Watermark/Format Cleaner & Image Metadata/Watermark Removal.
-
-Pure Pillow + NumPy implementation (fast, self-contained, zero OpenCV 126 MB bloat).
-"""
-
 from __future__ import annotations
 
 import base64
@@ -24,9 +19,6 @@ from tools.later import Later
 
 np = Later("numpy")
 
-# ============================================================================
-# PART A — TEXT AI WATERMARK & FORMATTING CLEANER
-# ============================================================================
 
 INVISIBLE_CHAR_NAMES: dict[int, str] = {
     0x00AD: "Soft Hyphen (SHY)",
@@ -80,23 +72,22 @@ SPECIAL_SPACE_NAMES: dict[int, str] = {
     0x3000: "Ideographic Full-Width Space",
 }
 
-# Cyrillic & Greek confusable lookalikes sometimes injected as text watermarks
 HOMOGLYPH_MAP: dict[str, str] = {
-    "\u0410": "A", "\u0430": "a",  # Cyrillic A/a
-    "\u0412": "B",                 # Cyrillic Ve
-    "\u0421": "C", "\u0441": "c",  # Cyrillic Es
-    "\u0415": "E", "\u0435": "e",  # Cyrillic Ie
-    "\u041d": "H",                 # Cyrillic En
-    "\u0406": "I", "\u0456": "i",  # Cyrillic dotted I
-    "\u0408": "J", "\u0458": "j",  # Cyrillic Je
-    "\u041a": "K",                 # Cyrillic Ka
-    "\u041c": "M",                 # Cyrillic Em
-    "\u041e": "O", "\u043e": "o",  # Cyrillic O
-    "\u0420": "P", "\u0440": "p",  # Cyrillic Er
-    "\u0405": "S", "\u0455": "s",  # Cyrillic Dze
-    "\u0422": "T",                 # Cyrillic Te
-    "\u0425": "X", "\u0445": "x",  # Cyrillic Ha
-    "\u0423": "Y", "\u0443": "y",  # Cyrillic U/y
+    "\u0410": "A", "\u0430": "a",
+    "\u0412": "B",
+    "\u0421": "C", "\u0441": "c",
+    "\u0415": "E", "\u0435": "e",
+    "\u041d": "H",
+    "\u0406": "I", "\u0456": "i",
+    "\u0408": "J", "\u0458": "j",
+    "\u041a": "K",
+    "\u041c": "M",
+    "\u041e": "O", "\u043e": "o",
+    "\u0420": "P", "\u0440": "p",
+    "\u0405": "S", "\u0455": "s",
+    "\u0422": "T",
+    "\u0425": "X", "\u0445": "x",
+    "\u0423": "Y", "\u0443": "y",
     "\u0391": "A", "\u0392": "B", "\u0395": "E", "\u0396": "Z",
     "\u0397": "H", "\u0399": "I", "\u039a": "K", "\u039c": "M",
     "\u039d": "N", "\u039f": "O", "\u03a1": "P", "\u03a4": "T",
@@ -140,9 +131,9 @@ def _is_emoji_codepoint(cp: int) -> bool:
 def _is_invisible_watermark_cp(cp: int) -> bool:
     if cp in INVISIBLE_CHAR_NAMES:
         return True
-    if 0xE0000 <= cp <= 0xE007F:  # Unicode Tag Block (invisible watermark/prompt encoding)
+    if 0xE0000 <= cp <= 0xE007F:
         return True
-    if 0xFE00 <= cp <= 0xFE0F or 0xE0100 <= cp <= 0xE01EF:  # Variation selectors
+    if 0xFE00 <= cp <= 0xFE0F or 0xE0100 <= cp <= 0xE01EF:
         return True
     return False
 
@@ -158,7 +149,6 @@ def _describe_invisible_cp(cp: int) -> str:
 
 
 def _strip_markdown_formatting(text: str) -> tuple[str, int]:
-    """Remove common AI Markdown syntax cleanly while preserving readable structure."""
     changes = 0
 
     def _sub(pattern: str, repl: str, src: str, flags: int = 0) -> str:
@@ -168,32 +158,24 @@ def _strip_markdown_formatting(text: str) -> tuple[str, int]:
         return new_src
 
     out = text
-    # Code fences ```lang\n...\n``` -> keep inner text
     out = _sub(r"```[a-zA-Z0-9_+-]*\n?", "", out)
-    # Headings ### Title -> Title
     out = _sub(r"^[ \t]{0,3}#{1,6}[ \t]+", "", out, flags=re.MULTILINE)
-    # Horizontal rules --- / *** / ___
     out = _sub(r"^[ \t]*(?:[-*_][ \t]*){3,}$", "", out, flags=re.MULTILINE)
-    # Blockquotes > text -> text
     out = _sub(r"^[ \t]*>[ \t]?", "", out, flags=re.MULTILINE)
-    # Markdown links [label](url) -> label (url); a picture leaves its label
     out = _sub(r"!\[([^\]]*)\]\([^)]+\)", r"\1", out)
     out = _sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1 (\2)", out)
-    # Bold / italic / strikethrough / inline code
     out = _sub(r"\*\*\*([^\*\n]+?)\*\*\*", r"\1", out)
     out = _sub(r"\*\*([^\*\n]+?)\*\*", r"\1", out)
     out = _sub(r"__([^_\n]+?)__", r"\1", out)
-    out = _sub(r"(?<!\w)\*(?=\S)([^\*\n]+?)(?<=\S)\*(?!\w)", r"\1", out)  # not in 5 * 3 * 2
+    out = _sub(r"(?<!\w)\*(?=\S)([^\*\n]+?)(?<=\S)\*(?!\w)", r"\1", out)
     out = _sub(r"(?<!\w)_([^_\n]+?)_(?!\w)", r"\1", out)
     out = _sub(r"~~([^~\n]+?)~~", r"\1", out)
     out = _sub(r"`([^`\n]+?)`", r"\1", out)
-    # Normalize fancy AI bullets (•, ▪, ◦, ‣, *, +) at start of lines to "- "
     out = _sub(r"^([ \t]*)[•▪▫◦‣●○■□✦✧★☆➤➢→*+][ \t]+", r"\1- ", out, flags=re.MULTILINE)
     return out, changes
 
 
 def _fake_letters(src: str) -> set[int]:
-    """Where a Cyrillic or Greek letter stands in for a Latin one: in a word with Latin letters, or if nothing here is really Russian or Greek."""
     real = any("\u0370" <= ch <= "\u04ff" and ch not in HOMOGLYPH_MAP for ch in src)
     words = (m for m in re.finditer(r"[^\W\d_]+", src) if not real or re.search(r"[A-Za-z\u00c0-\u024f\u1e00-\u1eff]", m[0]))
     return {i for word in words for i in range(word.start(), word.end()) if src[i] in HOMOGLYPH_MAP}
@@ -207,7 +189,6 @@ def _is_json(text: str) -> bool:
 
 
 def clean_ai_text(raw_text: str, opts: Optional[TextCleanOptions] = None) -> dict[str, Any]:
-    """Inspect and clean AI invisible watermarks, typography, homoglyphs, and Markdown."""
     opts = opts or TextCleanOptions()
     src = raw_text.replace("\r\n", "\n").replace("\r", "\n")
 
@@ -218,7 +199,6 @@ def clean_ai_text(raw_text: str, opts: Optional[TextCleanOptions] = None) -> dic
     total_typography = 0
     total_markdown = 0
 
-    # Build annotated preview segments (cap length for UI responsiveness)
     annotated: list[dict[str, str]] = []
     out_chars: list[str] = []
     n = len(src)
@@ -229,9 +209,7 @@ def clean_ai_text(raw_text: str, opts: Optional[TextCleanOptions] = None) -> dic
         prev_cp = ord(src[idx - 1]) if idx > 0 else 0
         next_cp = ord(src[idx + 1]) if idx + 1 < n else 0
 
-        # 1. Invisible watermark characters
         if _is_invisible_watermark_cp(cp):
-            # Preserve legitimate ZWJ/VS16 strictly attached to emojis
             is_emoji_joiner = (
                 (cp == 0x200D and (_is_emoji_codepoint(prev_cp) or _is_emoji_codepoint(next_cp)))
                 or (cp == 0xFE0F and (_is_emoji_codepoint(prev_cp) or next_cp == 0x20E3 or prev_cp in (0xA9, 0xAE) or 0x203C <= prev_cp <= 0x3299))
@@ -248,7 +226,6 @@ def clean_ai_text(raw_text: str, opts: Optional[TextCleanOptions] = None) -> dic
                 out_chars.append(ch)
                 continue
 
-        # 2. Non-standard spaces (U+202F NNBSP, U+00A0 NBSP, thin space, etc.)
         if cp in SPECIAL_SPACE_NAMES:
             code_str = f"U+{cp:04X}"
             name = SPECIAL_SPACE_NAMES[cp]
@@ -259,7 +236,6 @@ def clean_ai_text(raw_text: str, opts: Optional[TextCleanOptions] = None) -> dic
             out_chars.append(" " if opts.normalize_spaces else ch)
             continue
 
-        # 3. Homoglyph lookalikes (Cyrillic/Greek masquerading as Latin)
         if idx in fakes:
             code_str = f"U+{cp:04X}"
             replacement = HOMOGLYPH_MAP[ch]
@@ -280,9 +256,8 @@ def clean_ai_text(raw_text: str, opts: Optional[TextCleanOptions] = None) -> dic
 
     cleaned = "".join(out_chars)
 
-    # 4. AI Typography normalization (smart quotes, em-dash, en-dash, ellipsis)
     if opts.normalize_typography:
-        json_text = _is_json(src)  # in there " ends a text
+        json_text = _is_json(src)
         for old_ch, new_ch, label in TYPOGRAPHY_REPLACEMENTS:
             c = 0 if new_ch == '"' and json_text else cleaned.count(old_ch)
             if c:
@@ -290,22 +265,19 @@ def clean_ai_text(raw_text: str, opts: Optional[TextCleanOptions] = None) -> dic
                 total_typography += c
                 hidden_counts[(f"U+{ord(old_ch):04X}", label, "typography")] += c
 
-        # Em-dash (—) and En-dash (–) / Figure dash (‒)
         em_cnt, en_cnt = cleaned.count("\u2014"), cleaned.count("\u2013") + cleaned.count("\u2012")
-        cleaned = re.sub(r"^[ \t]*[\u2012-\u2014][ \t]*", "- ", cleaned, flags=re.MULTILINE)  # somebody speaks
+        cleaned = re.sub(r"^[ \t]*[\u2012-\u2014][ \t]*", "- ", cleaned, flags=re.MULTILINE)
         if em_cnt:
             cleaned = re.sub(r"[ \t]*\u2014[ \t]*", " - ", cleaned)
             total_typography += em_cnt
             hidden_counts[("U+2014", "Em-Dash AI (—)", "typography")] += em_cnt
 
         if en_cnt:
-            # Keep tight dash between digits (e.g. 2024–2026 -> 2024-2026), spaced elsewhere
             cleaned = re.sub(r"(?<=\d)[\u2013\u2012](?=\d)", "-", cleaned)
             cleaned = re.sub(r"[ \t]*[\u2013\u2012][ \t]*", " - ", cleaned)
             total_typography += en_cnt
             hidden_counts[("U+2013", "En-Dash (–)", "typography")] += en_cnt
     else:
-        # Still count em-dashes / smart quotes for report visibility
         for old_ch, _new_ch, label in TYPOGRAPHY_REPLACEMENTS:
             c = cleaned.count(old_ch)
             if c:
@@ -315,15 +287,13 @@ def clean_ai_text(raw_text: str, opts: Optional[TextCleanOptions] = None) -> dic
             if c:
                 hidden_counts[(f"U+{dash_cp:04X}", dash_label, "typography")] += c
 
-    # 5. Strip Markdown formatting (optional)
     if opts.strip_markdown:
         cleaned, total_markdown = _strip_markdown_formatting(cleaned)
 
-    # 6. Clean whitespace & normalize Vietnamese Unicode to NFC
     if opts.clean_whitespace:
         cleaned = unicodedata.normalize("NFC", cleaned)
         cleaned = re.sub(r"[ \t]+$", "", cleaned, flags=re.MULTILINE)
-        cleaned = re.sub(r"(?<=\S) {2,}", " ", cleaned)  # tabs are the cells of a table
+        cleaned = re.sub(r"(?<=\S) {2,}", " ", cleaned)
         cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
         cleaned = cleaned.strip()
 
@@ -347,10 +317,6 @@ def clean_ai_text(raw_text: str, opts: Optional[TextCleanOptions] = None) -> dic
     }
 
 
-# ============================================================================
-# PART B — IMAGE AI METADATA INSPECTOR & WATERMARK REMOVAL ENGINE
-# ============================================================================
-
 RAW_MARKER_PATTERNS: list[tuple[bytes, str]] = [
     (b"c2pa", "C2PA Content Credentials"),
     (b"jumb", "JUMBF Provenance Box"),
@@ -370,7 +336,6 @@ RAW_MARKER_PATTERNS: list[tuple[bytes, str]] = [
 
 
 def _read_cbor_text_after_key(blob: bytes, key: str) -> str:
-    """Read an exact CBOR UTF-8 text value immediately following a CBOR text key."""
     kb = key.encode("utf-8")
     if len(kb) < 24:
         key_bytes = bytes([0x60 + len(kb)]) + kb
@@ -397,7 +362,6 @@ def _read_cbor_text_after_key(blob: bytes, key: str) -> str:
 
 
 def _parse_c2pa_summary(raw_bytes: bytes) -> Optional[dict[str, Any]]:
-    """Extract human-readable C2PA / Content Credentials claims (AI model, issuer, timestamp, actions)."""
     low = raw_bytes.lower()
     if b"c2pa" not in low and b"cabx" not in low and b"jumb" not in low:
         return None
@@ -438,7 +402,6 @@ def _parse_c2pa_summary(raw_bytes: bytes) -> Optional[dict[str, Any]]:
         "spec_version": "",
     }
 
-    # Exact CBOR text decoding for softwareAgent {name, version}
     sa_pos = c2pa_blob.find(b"softwareAgent")
     sa_slice = c2pa_blob[sa_pos : sa_pos + 256] if sa_pos >= 0 else c2pa_blob
     agent_val = _read_cbor_text_after_key(sa_slice, "name")
@@ -453,7 +416,6 @@ def _parse_c2pa_summary(raw_bytes: bytes) -> Optional[dict[str, Any]]:
                 summary["agent"] = known_agent
                 break
 
-    # Claim generator / Organization issuer
     cg_pos = c2pa_blob.find(b"claim_generator_info")
     if cg_pos >= 0:
         cg_name = _read_cbor_text_after_key(c2pa_blob[cg_pos : cg_pos + 256], "name")
@@ -473,17 +435,14 @@ def _parse_c2pa_summary(raw_bytes: bytes) -> Optional[dict[str, Any]]:
                 summary["issuer"] = cand
                 break
 
-    # Digital source type (IPTC)
     m_dst = re.search(r"digitalsourcetype/([A-Za-z0-9_-]+)", joined, re.I)
     if m_dst:
         summary["source_type"] = m_dst.group(1)
 
-    # C2PA spec version
     spec_v = _read_cbor_text_after_key(c2pa_blob, "specVersion")
     if spec_v:
         summary["spec_version"] = spec_v
 
-    # Creation timestamp (ISO 8601 UTC -> local time)
     m_ts = re.search(r"(20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d+)?Z", joined)
     if m_ts:
         try:
@@ -499,7 +458,6 @@ def _parse_c2pa_summary(raw_bytes: bytes) -> Optional[dict[str, Any]]:
 
 
 def inspect_image_metadata(image_path: str | Path) -> dict[str, Any]:
-    """Inspect image dimensions, format, and all AI/EXIF/XMP/PNG/C2PA metadata headers."""
     p = Path(image_path)
     if not p.exists():
         raise FileNotFoundError(f"Không tìm thấy ảnh: {p}")
@@ -523,7 +481,6 @@ def inspect_image_metadata(image_path: str | Path) -> dict[str, Any]:
         fmt = img.format or p.suffix.lstrip(".").upper()
         mode = img.mode
 
-        # PNG / WebP / JPEG info dictionary
         for k, v in (img.info or {}).items():
             kl = str(k).lower()
             if kl in (
@@ -548,7 +505,6 @@ def inspect_image_metadata(image_path: str | Path) -> dict[str, Any]:
                 preview = str(v)
             _add_tag("Header", str(k), preview)
 
-        # EXIF tags
         try:
             exif = img.getexif()
             if exif:
@@ -564,7 +520,6 @@ def inspect_image_metadata(image_path: str | Path) -> dict[str, Any]:
         except Exception:
             pass
 
-    # Deep C2PA extraction
     c2pa_info = _parse_c2pa_summary(raw_bytes)
     if c2pa_info:
         if c2pa_info.get("agent") or c2pa_info.get("model"):
@@ -583,7 +538,6 @@ def inspect_image_metadata(image_path: str | Path) -> dict[str, Any]:
         if c2pa_info.get("chunk"):
             _add_tag("C2PA", "Khối dữ liệu ẩn", c2pa_info["chunk"])
 
-    # Scan raw bytes for other C2PA / JUMBF / XMP / AI generator markers
     lower_bytes = raw_bytes.lower()
     for needle, label in RAW_MARKER_PATTERNS:
         if needle.lower() in lower_bytes:
@@ -604,7 +558,6 @@ def inspect_image_metadata(image_path: str | Path) -> dict[str, Any]:
 
 
 def _pil_to_data_url(img: Image.Image, max_dim: int = 1280) -> str:
-    """Encode PIL Image as compact PNG/JPEG data URL for snappy WebView preview."""
     preview = img
     if max(img.size) > max_dim:
         preview = img.copy()
@@ -621,10 +574,9 @@ def _pil_to_data_url(img: Image.Image, max_dim: int = 1280) -> str:
 
 
 def _plain_colours(img: Image.Image) -> Image.Image:
-    """Upright, 8 bits, transparency as a channel, colours in sRGB: the clean copy carries no notes on how to read it."""
     img = ImageOps.exif_transpose(img)
     profile = img.info.get("icc_profile")
-    if img.mode.startswith("I"):  # 16 bits: Pillow's own conversion would turn everything above 255 white
+    if img.mode.startswith("I"):
         arr = np.asarray(img).astype(np.float64)
         img = Image.fromarray(np.clip(arr / 257.0 if arr.max() > 255 else arr, 0, 255).round().astype(np.uint8), mode="L")
     elif "transparency" in img.info or img.mode == "PA":
@@ -639,21 +591,19 @@ def _plain_colours(img: Image.Image) -> Image.Image:
                 if alpha is not None:
                     img.putalpha(alpha)
         except (ImageCms.PyCMSError, OSError, ValueError):
-            pass  # a damaged profile: the colours stay as they are
+            pass
     return img
 
 
 def read_picture(raw: Image.Image) -> Image.Image:
-    """The same for a picture that is resized or saved as another type: it comes as L, LA, RGB or RGBA."""
     img = _plain_colours(raw)
-    if img.mode == "F":  # measured values: from 0 to 1 in most files
+    if img.mode == "F":
         arr = np.asarray(img)
         img = Image.fromarray(np.clip(arr * (255.0 if arr.max() <= 1 else 1 / 257 if arr.max() > 255 else 1.0), 0, 255).round().astype(np.uint8), mode="L")
     return img if img.mode in ("L", "LA", "RGB", "RGBA") else img.convert("RGB")
 
 
 def load_image_for_editor(image_path: str | Path) -> dict[str, Any]:
-    """Load an image, inspect its metadata, and return an oriented preview data URL."""
     info = inspect_image_metadata(image_path)
     with Image.open(image_path) as raw_img:
         oriented = _plain_colours(raw_img)
@@ -675,23 +625,18 @@ def _feather_mask(mask_bool: np.ndarray, radius: float = 2.2) -> np.ndarray:
     pil_m = Image.fromarray((mask_bool.astype(np.uint8) * 255), mode="L")
     blurred = pil_m.filter(ImageFilter.GaussianBlur(radius=radius))
     alpha = np.asarray(blurred, dtype=np.float32) / 255.0
-    # Guarantee full opacity inside the original core mask
     return np.maximum(alpha, mask_bool.astype(np.float32))
 
 
 def _pyramid_harmonic_inpaint(rgb: np.ndarray, mask_bool: np.ndarray) -> np.ndarray:
-    """Multi-scale coarse-to-fine harmonic PDE inpainting in vectorized NumPy."""
     work = rgb.astype(np.float32)
 
-    # Build pyramid down to coarse resolution
     levels: list[tuple[np.ndarray, np.ndarray]] = [(work, mask_bool)]
     cur_img, cur_m = work, mask_bool
     while min(cur_img.shape[0], cur_img.shape[1]) > 12 and cur_m.any():
         nh = max(4, cur_img.shape[0] // 2)
         nw = max(4, cur_img.shape[1] // 2)
-        # Downsample known pixels cleanly (normalized convolution)
         known = (~cur_m).astype(np.float32)[..., None]
-        # Simple 2x2 box pooling (trim odd edge if needed)
         eh, ew = nh * 2, nw * 2
         sub_img = cur_img[:eh, :ew] * known[:eh, :ew]
         sub_k = known[:eh, :ew]
@@ -704,7 +649,6 @@ def _pyramid_harmonic_inpaint(rgb: np.ndarray, mask_bool: np.ndarray) -> np.ndar
         if next_m.sum() <= 2:
             break
 
-    # Initialize coarsest level masked pixels with mean of known pixels
     coarsest_img, coarsest_m = levels[-1]
     if coarsest_m.any():
         known_pixels = coarsest_img[~coarsest_m]
@@ -722,7 +666,6 @@ def _pyramid_harmonic_inpaint(rgb: np.ndarray, mask_bool: np.ndarray) -> np.ndar
         y_dn = np.minimum(ys + 1, hh - 1)
         x_lt = np.maximum(xs - 1, 0)
         x_rt = np.minimum(xs + 1, ww - 1)
-        # 8-neighbor isotropic discrete Laplacian kernel (4-cardinal weight 0.2, 4-diagonal weight 0.05)
         for _ in range(iters):
             avg = (
                 0.20 * (out[y_up, xs] + out[y_dn, xs] + out[ys, x_lt] + out[ys, x_rt])
@@ -731,7 +674,6 @@ def _pyramid_harmonic_inpaint(rgb: np.ndarray, mask_bool: np.ndarray) -> np.ndar
             out[ys, xs] = avg
         return out
 
-    # Coarse-to-fine reconstruction
     reconstructed = _relax(coarsest_img, coarsest_m, iters=60)
     for lvl_idx in range(len(levels) - 2, -1, -1):
         target_img, target_m = levels[lvl_idx]
@@ -742,7 +684,6 @@ def _pyramid_harmonic_inpaint(rgb: np.ndarray, mask_bool: np.ndarray) -> np.ndar
         up_arr = np.asarray(up_pil, dtype=np.float32)
         merged = target_img.copy()
         merged[target_m] = up_arr[target_m]
-        # More relaxation iterations at coarser levels, crisp convergence at full res
         iters = 35 if lvl_idx == 0 else 45
         reconstructed = _relax(merged, target_m, iters=iters)
 
@@ -750,7 +691,6 @@ def _pyramid_harmonic_inpaint(rgb: np.ndarray, mask_bool: np.ndarray) -> np.ndar
 
 
 def _synthesize_texture_detail(orig_rgb: np.ndarray, harmonic_rgb: np.ndarray, mask_bool: np.ndarray) -> np.ndarray:
-    """Frequency-separated detail transfer from best-matching clean neighbor shift."""
     h, w, _ = orig_rgb.shape
     ys, xs = np.where(mask_bool)
     if len(ys) == 0:
@@ -760,18 +700,15 @@ def _synthesize_texture_detail(orig_rgb: np.ndarray, harmonic_rgb: np.ndarray, m
     x0, x1 = int(xs.min()), int(xs.max()) + 1
     mh, mw = y1 - y0, x1 - x0
 
-    # Extract high-frequency detail of original image (orig - smooth)
     orig_u8 = np.clip(orig_rgb, 0, 255).astype(np.uint8)
     low_u8 = np.asarray(Image.fromarray(orig_u8, mode="RGB").filter(ImageFilter.GaussianBlur(radius=3.0)), dtype=np.float32)
     high_freq = orig_rgb.astype(np.float32) - low_u8
 
-    # Ring collar around the mask to score candidate source offsets
     ring = _dilate_mask(mask_bool, 6) & (~mask_bool)
     ry, rx = np.where(ring)
     if len(ry) < 8:
         return harmonic_rgb
 
-    # Try clean shifts in 8 directions around the mask bounding box
     step_y = mh + 4
     step_x = mw + 4
     candidates = [
@@ -792,12 +729,10 @@ def _synthesize_texture_detail(orig_rgb: np.ndarray, harmonic_rgb: np.ndarray, m
     for dy, dx in candidates:
         sy = ys + dy
         sx = xs + dx
-        # Ensure entire shifted patch lies cleanly inside image and outside mask
         if sy.min() < 0 or sy.max() >= h or sx.min() < 0 or sx.max() >= w:
             continue
         if mask_bool[sy, sx].any():
             continue
-        # Score boundary color compatibility using collar pixels
         sry = np.clip(ry + dy, 0, h - 1)
         srx = np.clip(rx + dx, 0, w - 1)
         valid_r = ~mask_bool[sry, srx]
@@ -812,10 +747,8 @@ def _synthesize_texture_detail(orig_rgb: np.ndarray, harmonic_rgb: np.ndarray, m
     out = harmonic_rgb.copy()
     if best_shift is not None:
         dy, dx = best_shift
-        # Blend shifted high-frequency texture onto smooth harmonic base
         out[ys, xs] = np.clip(harmonic_rgb[ys, xs] + 0.85 * high_freq[ys + dy, xs + dx], 0, 255)
     else:
-        # Fallback: match subtle Gaussian film grain from border ring
         ring_std = float(np.std(high_freq[ry, rx]))
         if ring_std > 0.5:
             rng = np.random.default_rng(42)
@@ -825,7 +758,6 @@ def _synthesize_texture_detail(orig_rgb: np.ndarray, harmonic_rgb: np.ndarray, m
 
 
 def _refine_bright_corner_mask(rgb: np.ndarray, box_mask: np.ndarray) -> np.ndarray:
-    """Optionally tighten a corner box mask onto high-contrast / bright logo pixels."""
     ys, xs = np.where(box_mask)
     if len(ys) < 16:
         return box_mask
@@ -833,7 +765,6 @@ def _refine_bright_corner_mask(rgb: np.ndarray, box_mask: np.ndarray) -> np.ndar
     x0, x1 = int(xs.min()), int(xs.max()) + 1
     patch = rgb[y0:y1, x0:x1].astype(np.float32)
     gray = 0.299 * patch[..., 0] + 0.587 * patch[..., 1] + 0.114 * patch[..., 2]
-    # Compare against blurred local background inside the box
     bg = np.asarray(
         Image.fromarray(np.clip(gray, 0, 255).astype(np.uint8), mode="L").filter(ImageFilter.GaussianBlur(radius=9)),
         dtype=np.float32,
@@ -842,7 +773,7 @@ def _refine_bright_corner_mask(rgb: np.ndarray, box_mask: np.ndarray) -> np.ndar
     thresh = max(14.0, float(np.percentile(diff, 84)))
     detected = diff >= thresh
     if detected.sum() < 12 or detected.sum() > (detected.size * 0.85):
-        return box_mask  # Fallback to full box if logo fills box or faint
+        return box_mask
     refined_local = _dilate_mask(detected, 3)
     out = np.zeros_like(box_mask, dtype=bool)
     out[y0:y1, x0:x1] = refined_local & box_mask[y0:y1, x0:x1]
@@ -850,7 +781,6 @@ def _refine_bright_corner_mask(rgb: np.ndarray, box_mask: np.ndarray) -> np.ndar
 
 
 def build_corner_mask(width: int, height: int, corner: str, pct_w: float = 0.14, pct_h: float = 0.11) -> np.ndarray:
-    """Create a boolean mask targeting one of the 4 common AI logo corners."""
     mask = np.zeros((height, width), dtype=bool)
     bw = max(24, int(round(width * pct_w)))
     bh = max(24, int(round(height * pct_h)))
@@ -866,12 +796,10 @@ def build_corner_mask(width: int, height: int, corner: str, pct_w: float = 0.14,
 
 
 def decode_mask_data_url(mask_data_url: str, target_size: tuple[int, int]) -> np.ndarray:
-    """Decode a PNG data URL painted on the HTML canvas into a full-resolution boolean mask."""
     if not mask_data_url or "," not in mask_data_url:
         return np.zeros((target_size[1], target_size[0]), dtype=bool)
     raw = base64.b64decode(mask_data_url.split(",", 1)[1])
     with Image.open(io.BytesIO(raw)) as m_img:
-        # Use alpha channel or luminance where user painted non-zero strokes
         rgba = m_img.convert("RGBA").resize(target_size, Image.Resampling.NEAREST)
         arr = np.asarray(rgba)
         return (arr[..., 3] > 20) & ((arr[..., 0] > 20) | (arr[..., 1] > 20) | (arr[..., 2] > 20))
@@ -880,11 +808,10 @@ def decode_mask_data_url(mask_data_url: str, target_size: tuple[int, int]) -> np
 def clean_image_pil(
     src_img: Image.Image,
     mask_bool: Optional[np.ndarray] = None,
-    inpaint_mode: str = "texture",  # "smooth" | "texture"
+    inpaint_mode: str = "texture",
     refine_logo: bool = False,
     pixel_hygiene: bool = False,
 ) -> Image.Image:
-    """Return a brand-new metadata-free PIL Image with optional region inpainting."""
     oriented = ImageOps.exif_transpose(src_img)
     has_alpha = oriented.mode in ("RGBA", "LA")
     alpha_band = oriented.getchannel("A") if has_alpha else None
@@ -914,18 +841,15 @@ def clean_image_pil(
         else:
             filled = harmonic
 
-        # Smooth feathered blend across expanded boundary so edges vanish naturally
         alpha_f = _feather_mask(roi_mask, radius=2.2)[..., None]
         blended = roi_rgb.astype(np.float32) * (1.0 - alpha_f) + filled * alpha_f
         rgb[ry0:ry1, rx0:rx1] = np.clip(np.round(blended), 0, 255).astype(np.uint8)
 
     if pixel_hygiene:
-        # Gentle imperceptible pixel normalization (re-quantize clean sRGB without visible shift)
         rng = np.random.default_rng()
         dither = rng.integers(-1, 2, size=rgb.shape, dtype=np.int16)
         rgb = np.clip(rgb.astype(np.int16) + dither, 0, 255).astype(np.uint8)
 
-    # Construct brand-new PIL Image with ZERO metadata / EXIF / XMP / C2PA chunks
     clean = Image.fromarray(rgb, mode="RGB")
     if alpha_band is not None:
         clean.putalpha(alpha_band.copy())
@@ -933,7 +857,6 @@ def clean_image_pil(
 
 
 def save_clean_image(clean_img: Image.Image, dest_path: str | Path, out_format: str = "same") -> Path:
-    """Save clean image with zero EXIF/XMP/PNG text/C2PA metadata."""
     dest = Path(dest_path)
     dest.parent.mkdir(parents=True, exist_ok=True)
     fmt = out_format.lower()
@@ -965,7 +888,6 @@ def process_image_file(
     out_format: str = "same",
     return_preview: bool = True,
 ) -> dict[str, Any]:
-    """Process an image (strip metadata + optional watermark removal), optionally saving to disk."""
     src_path = Path(image_path)
     with Image.open(src_path) as raw_img:
         oriented = _plain_colours(raw_img)

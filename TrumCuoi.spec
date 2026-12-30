@@ -1,6 +1,3 @@
-# -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec for Trùm Cuối (Single-file Windows EXE)."""
-
 import sys
 
 from PyInstaller.utils.hooks import collect_all, collect_data_files
@@ -10,7 +7,6 @@ sys.path.insert(0, SPECPATH)
 from core import VERSION
 
 numbers = tuple(int(n) for n in f"{VERSION}.0.0".split(".")[:4])
-# The name that Task Manager and the properties of the file show, and the version that an update goes by
 about = VSVersionInfo(
     ffi=FixedFileInfo(filevers=numbers, prodvers=numbers),
     kids=[
@@ -63,12 +59,11 @@ for pkg in ("webview", "pythonnet", "clr_loader"):
     binaries += b
     hiddenimports += h
 
-# Critical: python-docx and python-pptx load default XML templates at runtime
 for pkg in ("docx", "pptx", "pdf2docx", "pymupdf"):
-    datas += [(file, place) for file, place in collect_data_files(pkg) if "mupdf-devel" not in place]  # those are for writing programs in C
+    datas += [(file, place) for file, place in collect_data_files(pkg) if "mupdf-devel" not in place]
 
 excludes = [
-    "cv2",  # tools/little_cv2.py stands in for it
+    "cv2",
     "tkinter",
     "_tkinter",
     "scipy",
@@ -109,7 +104,6 @@ a = Analysis(
     optimize=1,
 )
 
-# Strip unused 25+ MB opencv_videoio_ffmpeg DLL (pdf2docx only uses cv2 image/contour ops)
 a.binaries = [b for b in a.binaries if "opencv_videoio_ffmpeg" not in b[0].lower()]
 
 pyz = PYZ(a.pure)

@@ -1,8 +1,3 @@
-"""Step 13: what holds the RAM, giving back what lies idle, and closing programs. Settings of Windows are in ram_settings.py.
-
-A program goes on running and loses nothing when its pages go: it gets back what it needs, a moment later than usual.
-"""
-
 from __future__ import annotations
 
 import base64
@@ -41,23 +36,21 @@ user32.DestroyIcon.argtypes = [wintypes.HICON]
 version.VerQueryValueW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR, ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(wintypes.UINT)]
 _EachWindow = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
 
-_LOOK, _TRIM, _END = 0x1000, 0x0100, 0x0001  # rights: PROCESS_QUERY_LIMITED_INFORMATION, _SET_QUOTA, _TERMINATE
+_LOOK, _TRIM, _END = 0x1000, 0x0100, 0x0001
 _PAGE = 4096
-# What these start is a program of its own
 _STARTERS = {"system", "smss.exe", "wininit.exe", "winlogon.exe", "services.exe", "svchost.exe", "userinit.exe", "sihost.exe", "explorer.exe"}
-_SHELLS = {"cmd.exe", "powershell.exe"}  # lie in Windows' folder, but the user started them
-_CONSOLES = ("conhost.exe", "openconsole.exe")  # the second one comes with Windows Terminal
-_SYSTEM = "windows"  # the key of everything that belongs to Windows
-# Games end themselves when another program reaches for their memory, and so do their guards
+_SHELLS = {"cmd.exe", "powershell.exe"}
+_CONSOLES = ("conhost.exe", "openconsole.exe")
+_SYSTEM = "windows"
 _HANDS_OFF = ("robloxplayer", "fivem", "anticheat", "battleye", "faceit", *(f"\\{folder}" for folder in (
     "riot ", "steamapps\\", "epic games\\", "xboxgames\\", "garena\\", "hoyoplay\\", "ea games\\", "ubisoft\\", "overwatch\\", "world of warcraft\\")))
 
-QUIET = 10.0  # a process counts as idle after so many seconds of doing next to nothing. After 3 s a third of the pages came back at once
-WORTH = 2 << 20  # less than that in one process is not worth the trouble
-SMALL = 50 << 20  # programs below that are shown as one line
+QUIET = 10.0
+WORTH = 2 << 20
+SMALL = 50 << 20
 
 
-class _Process(ctypes.Structure):  # SYSTEM_PROCESS_INFORMATION
+class _Process(ctypes.Structure):
     _fields_ = [
         ("next", wintypes.ULONG), ("threads", wintypes.ULONG), ("own", ctypes.c_int64), ("faults", wintypes.ULONG), ("most_threads", wintypes.ULONG),
         ("cycles", ctypes.c_uint64), ("born", ctypes.c_int64), ("user", ctypes.c_int64), ("kernel", ctypes.c_int64),
@@ -68,18 +61,18 @@ class _Process(ctypes.Structure):  # SYSTEM_PROCESS_INFORMATION
     ]
 
 
-class _ImageName(ctypes.Structure):  # SYSTEM_PROCESS_ID_INFORMATION
+class _ImageName(ctypes.Structure):
     _fields_ = [("pid", ctypes.c_size_t), ("length", wintypes.USHORT), ("room", wintypes.USHORT), ("text", ctypes.c_void_p)]
 
 
-class _Lists(ctypes.Structure):  # SYSTEM_MEMORY_LIST_INFORMATION, in pages
+class _Lists(ctypes.Structure):
     _fields_ = [
         ("zeroed", ctypes.c_size_t), ("free", ctypes.c_size_t), ("modified", ctypes.c_size_t), ("no_write", ctypes.c_size_t), ("bad", ctypes.c_size_t),
         ("standby", ctypes.c_size_t * 8), ("reused", ctypes.c_size_t * 8), ("for_pagefile", ctypes.c_size_t),
     ]
 
 
-class _Totals(ctypes.Structure):  # PERFORMANCE_INFORMATION, in pages
+class _Totals(ctypes.Structure):
     _fields_ = [("size", wintypes.DWORD)] + [(name, ctypes.c_size_t) for name in (
         "commit", "limit", "most_commit", "total", "available", "cache", "kernel", "paged", "nonpaged", "page")] + [
         (name, wintypes.DWORD) for name in ("handles", "processes", "threads")]
@@ -91,21 +84,20 @@ class Process:
     parent: int
     born: int
     name: str
-    own: int  # bytes of RAM that only this process uses, as Task Manager shows them
-    promised: int  # bytes that Windows has promised it, in RAM or on the drive (commit)
-    cycles: int  # work done so far
+    own: int
+    promised: int
+    cycles: int
     session: int
 
 
 def processes() -> dict[int, Process]:
-    """All processes, in one look and without opening any of them."""
     size = 1 << 20
     while True:
         box = ctypes.create_string_buffer(size)
         needed = wintypes.ULONG()
-        if ntdll.NtQuerySystemInformation(5, box, size, ctypes.byref(needed)) & 0xFFFFFFFF != 0xC0000004:  # STATUS_INFO_LENGTH_MISMATCH
+        if ntdll.NtQuerySystemInformation(5, box, size, ctypes.byref(needed)) & 0xFFFFFFFF != 0xC0000004:
             break
-        size = needed.value + (1 << 18)  # more may start in the meantime
+        size = needed.value + (1 << 18)
     found, at = {}, ctypes.addressof(box)
     while True:
         p = _Process.from_address(at)
@@ -118,7 +110,6 @@ def processes() -> dict[int, Process]:
 
 
 def totals() -> dict[str, int]:
-    """The figures of Task Manager, in bytes."""
     t, lists = _Totals(size=ctypes.sizeof(_Totals)), _Lists()
     kernel32.K32GetPerformanceInfo(ctypes.byref(t), t.size)
     ntdll.NtQuerySystemInformation(80, ctypes.byref(lists), ctypes.sizeof(lists), None)
@@ -127,7 +118,6 @@ def totals() -> dict[str, int]:
 
 
 def _path(pid: int) -> str:
-    """The file it runs from, the way the kernel writes it: \\Device\\HarddiskVolume3\\Windows\\explorer.exe. The process is not opened."""
     text = ctypes.create_unicode_buffer(2048)
     ask = _ImageName(pid, 0, 4096, ctypes.addressof(text))
     return text.value if ntdll.NtQuerySystemInformation(88, ctypes.byref(ask), ctypes.sizeof(ask), None) == 0 else ""
@@ -141,7 +131,6 @@ def _windows_folder() -> str:
 
 
 def _title(path: str) -> str:
-    """What the maker calls the program, else the name of its file."""
     path = rf"\\?\GLOBALROOT{path}"
     size = version.GetFileVersionInfoSizeW(path, None)
     box, at, length = ctypes.create_string_buffer(size or 1), ctypes.c_void_p(), wintypes.UINT()
@@ -153,7 +142,6 @@ def _title(path: str) -> str:
 
 
 def icon_of(path: str) -> str:
-    """The icon of a program as a data URL; "" = it has none. path: as _path() gives it."""
     import clr
 
     clr.AddReference("System.Drawing")
@@ -174,15 +162,14 @@ def icon_of(path: str) -> str:
 
 
 def _windows() -> dict[int, list[int]]:
-    """Process -> its windows on the taskbar."""
     found: dict[int, list[int]] = defaultdict(list)
 
     def each(hwnd: int, _: int) -> bool:
-        if user32.IsWindowVisible(hwnd) and not user32.GetWindow(hwnd, 4) and not user32.GetWindowLongW(hwnd, -20) & 0x80:  # GW_OWNER, WS_EX_TOOLWINDOW
+        if user32.IsWindowVisible(hwnd) and not user32.GetWindow(hwnd, 4) and not user32.GetWindowLongW(hwnd, -20) & 0x80:
             hidden, pid = wintypes.DWORD(), wintypes.DWORD()
-            dwmapi.DwmGetWindowAttribute(hwnd, 14, ctypes.byref(hidden), 4)  # DWMWA_CLOAKED. 2: it lies on another virtual desktop
+            dwmapi.DwmGetWindowAttribute(hwnd, 14, ctypes.byref(hidden), 4)
             if hidden.value in (0, 2) and user32.GetWindowTextLengthW(hwnd):
-                inner = user32.FindWindowExW(hwnd, None, "Windows.UI.Core.CoreWindow", None)  # a Store app stands in a frame of Windows
+                inner = user32.FindWindowExW(hwnd, None, "Windows.UI.Core.CoreWindow", None)
                 user32.GetWindowThreadProcessId(inner or hwnd, ctypes.byref(pid))
                 found[pid.value].append(hwnd)
         return True
@@ -192,31 +179,27 @@ def _windows() -> dict[int, list[int]]:
 
 
 def _console(pid: int) -> int:
-    """The conhost.exe that a command writes to; 0: it is no command, or cannot be asked."""
     host, handle = ctypes.c_size_t(), kernel32.OpenProcess(_LOOK, False, pid)
     if handle:
-        ntdll.NtQueryInformationProcess(wintypes.HANDLE(handle), 49, ctypes.byref(host), ctypes.sizeof(host), None)  # ProcessConsoleHostProcess
+        ntdll.NtQueryInformationProcess(wintypes.HANDLE(handle), 49, ctypes.byref(host), ctypes.sizeof(host), None)
         kernel32.CloseHandle(handle)
     return host.value & ~3
 
 
 def _speed() -> int:
-    """Cycles of one core in a second."""
     with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
         return winreg.QueryValueEx(key, "~MHz")[0] * 1_000_000
 
 
 @dataclass
 class Program:
-    """What the user opened, with everything that it started."""
-
     key: str
     title: str
     members: list[Process]
-    windows: list[int]  # on the taskbar
-    front: bool = False  # one of the two that the user has worked with last
-    locked: str = ""  # why it cannot be closed from here
-    hung: bool = False  # none of its windows has answered for a while
+    windows: list[int]
+    front: bool = False
+    locked: str = ""
+    hung: bool = False
 
     @property
     def ram(self) -> int:
@@ -224,51 +207,45 @@ class Program:
 
     @property
     def held(self) -> str:
-        """Why it must not be ended by force. It may be asked to close."""
         if self.locked or self.windows and not self.hung:
             return self.locked or "App đang mở, có thể có phần chưa lưu."
         return "Có lệnh đang chạy ở bên trong. Bạn thoát ở chính app đó." if any(p.name.lower() in _CONSOLES for p in self.members) else ""
 
 
 class RamRoom:
-    """Looks from time to time. What a process did between two looks tells whether it stands idle."""
-
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._first = self._at = 0.0  # the first and the last look
-        self._work: dict[tuple[int, int], int] = {}  # process -> cycles it had used by then
-        self._quiet: dict[tuple[int, int], float] = {}  # process -> since when it has done next to nothing
+        self._first = self._at = 0.0
+        self._work: dict[tuple[int, int], int] = {}
+        self._quiet: dict[tuple[int, int], float] = {}
         self._paths: dict[tuple[int, int], str] = {}
         self._consoles: dict[tuple[int, int], int] = {}
-        self._open: dict[tuple[int, int], bool] = {}  # does Windows let this app take its pages?
+        self._open: dict[tuple[int, int], bool] = {}
         self._titles: dict[str, str] = {}
-        self._hung: dict[int, float] = {}  # window -> since when it does not answer
-        self._system, self._speed, self._session = _windows_folder(), _speed(), processes()[os.getpid()].session  # another session is another user's
+        self._hung: dict[int, float] = {}
+        self._system, self._speed, self._session = _windows_folder(), _speed(), processes()[os.getpid()].session
 
     def _idle(self, p: Process) -> float:
-        """For how many seconds it has done next to nothing."""
         return self._at - self._quiet.get((p.pid, p.born), self._at)
 
     def programs(self) -> list[Program]:
         with self._lock:
             running, now = processes(), time.monotonic()
-            hung = self._hung if now - self._at <= QUIET else {}  # what was before a pause says nothing
-            if now - self._at >= 1:  # two looks in the same moment say nothing
-                little = (now - self._at) * self._speed / 1000  # a thousandth of one core
+            hung = self._hung if now - self._at <= QUIET else {}
+            if now - self._at >= 1:
+                little = (now - self._at) * self._speed / 1000
                 was, self._work = self._work, {(p.pid, p.born): p.cycles for p in running.values()}
                 self._quiet = {i: self._quiet.get(i, now) if i in was and cycles - was[i] <= little else now for i, cycles in self._work.items()}
                 self._paths, self._consoles, self._open = ({i: x for i, x in known.items() if i in self._work} for known in (self._paths, self._consoles, self._open))
                 self._first, self._at = self._first or now, now
             windows = _windows()
             self._hung = {w: hung.get(w, now) for its in windows.values() for w in its if user32.IsHungAppWindow(w)}
-            # They come from the front to the back. What always stays on top (WS_EX_TOPMOST) need not be what the user works with
             last_used = [pid for pid, its in windows.items() if pid != os.getpid() and not all(user32.GetWindowLongW(w, -20) & 0x8 for w in its)][:2]
 
             def starter(p: Process) -> Optional[Process]:
                 up = running.get(p.parent)
-                if up and up is not p and up.born <= p.born:  # else its number was given to a younger process
+                if up and up is not p and up.born <= p.born:
                     return up if up.session == p.session and up.name.lower() not in _STARTERS else None
-                # Git Bash ends itself when it hands over to a command: the console still knows where that one belongs
                 i = (p.pid, p.born)
                 if i not in self._consoles:
                     self._consoles[i] = _console(p.pid) if p.session else 0
@@ -277,7 +254,7 @@ class RamRoom:
             found: dict[str, Program] = {}
             for p in running.values():
                 top, passed = p, {p.pid}
-                while top.pid not in windows and (up := starter(top)) and up.pid not in passed:  # with a window it is a program of its own: a game that Steam started
+                while top.pid not in windows and (up := starter(top)) and up.pid not in passed:
                     top = up
                     passed.add(top.pid)
                 program = self._program(found, top, windows)
@@ -286,14 +263,12 @@ class RamRoom:
                 if p.pid == os.getpid():
                     program.title, program.locked, program.front = "App này", "Bạn đang dùng app này.", True
             for program in found.values():
-                # Not at once: on a PC short of RAM many programs pause. And a second copy that still answers may hold unsaved work
                 program.hung = bool(program.windows) and all(now - self._hung.get(w, now) >= QUIET for w in program.windows)
                 if not program.windows and program.key != _SYSTEM and not program.locked:
-                    program.title = self._heaviest(program)  # a command that waits for others: it goes by what does the work
+                    program.title = self._heaviest(program)
             return sorted(found.values(), key=lambda program: -program.ram)
 
     def _present(self) -> list[Program]:
-        """The programs after a pause: of the time in between only the average is known, so see who is at work right now."""
         if time.monotonic() - self._at > QUIET:
             self.programs()
             time.sleep(1)
@@ -316,7 +291,7 @@ class RamRoom:
         if i not in self._paths:
             self._paths[i] = _path(top.pid)
         key = self._paths[i].lower()
-        if top.name.lower() in _CONSOLES and top.session == self._session:  # what started these commands is gone
+        if top.name.lower() in _CONSOLES and top.session == self._session:
             program = found.setdefault("commands", Program("commands", "Lệnh đang chạy ngầm", [], [], locked="Đây là việc đang chạy dở của một app khác, tắt ngang sẽ hỏng việc."))
         elif top.session != self._session or not key or key.startswith(self._system) and top.name.lower() not in _SHELLS:
             program = found.setdefault(_SYSTEM, Program(_SYSTEM, "Windows", [], [], locked="Windows cần để chạy."))
@@ -325,8 +300,6 @@ class RamRoom:
         program.windows += [w for w in windows.get(top.pid, []) if w not in program.windows]
         return program
 
-    # ===== What the page shows =====
-
     def look(self) -> dict[str, Any]:
         found, now = [program for program in self._present() if program.key != _SYSTEM], totals()
         idle, small = self._spare(found), [program for program in found if program.ram < SMALL]
@@ -334,10 +307,10 @@ class RamRoom:
             **now,
             "idle": sum(p.own for p in idle),
             "idle_count": len(idle),
-            "sure": self._at - self._first >= QUIET,  # before that nobody can have been idle long enough
+            "sure": self._at - self._first >= QUIET,
             "apps": [self._row(program) for program in found if program.ram >= SMALL],
             "rest": [len(small), sum(program.ram for program in small)],
-            "system": now["used"] - sum(program.ram for program in found),  # Windows, drivers, and what several programs share
+            "system": now["used"] - sum(program.ram for program in found),
         }
 
     def _row(self, program: Program) -> dict[str, Any]:
@@ -347,17 +320,13 @@ class RamRoom:
             "count": len(program.members), "parts": count.most_common(6), "locked": program.locked, "window": bool(program.windows), "held": program.held,
         }
 
-    # ===== Giving back =====
-
     def _spare(self, found: list[Program]) -> list[Process]:
-        """Processes whose pages can go without anybody noticing."""
         return [
             p for program in found if program.key != _SYSTEM and not program.front for p in program.members
             if p.own >= WORTH and self._idle(p) >= QUIET and not any(part in program.key + p.name.lower() for part in _HANDS_OFF) and self._lets_us(p)
         ]
 
     def _lets_us(self, p: Process) -> bool:
-        """Windows refuses when the process runs with more rights than this app."""
         i = (p.pid, p.born)
         if i not in self._open:
             handle = kernel32.OpenProcess(_LOOK | _TRIM, False, p.pid)
@@ -365,7 +334,6 @@ class RamRoom:
         return self._open[i]
 
     def give_back(self) -> tuple[int, int]:
-        """Take the pages of the processes that stand idle. Returns from how many, and how many bytes."""
         spare = self._spare(self._present())
         for p in spare:
             handle = kernel32.OpenProcess(_LOOK | _TRIM, False, p.pid)
@@ -378,23 +346,18 @@ class RamRoom:
 
     @staticmethod
     def write_down() -> None:
-        """Pages with something new in them are free only when Windows has them on the drive. It takes its time over that, so ask
-        for it now. Needs no rights; waits until it is done."""
-        ntdll.NtSetSystemInformation(80, ctypes.byref(ctypes.c_int(3)), 4)  # SystemMemoryListInformation, MemoryFlushModifiedList
-
-    # ===== Closing =====
+        ntdll.NtSetSystemInformation(80, ctypes.byref(ctypes.c_int(3)), 4)
 
     def close(self, key: str, force: bool) -> str:
-        """Ask a program to close, as the X of its windows does, or end it with everything that it started. Returns what is in the way."""
         program = next((x for x in self.programs() if x.key == key), None)
         if program is None:
-            return ""  # it is gone already
+            return ""
         if program.locked or force and program.held:
             return program.locked or program.held
         if force:
-            done = [_end(p) for p in sorted(program.members, key=lambda p: p.born)]  # the oldest first: it cannot start the others again
+            done = [_end(p) for p in sorted(program.members, key=lambda p: p.born)]
         elif not program.windows:
-            return ""  # they are closed already
+            return ""
         else:
             if not all(map(user32.IsWindowEnabled, program.windows)):
                 return f"{program.title} đang mở một hộp thoại. Bạn trả lời nó trước đã."
@@ -402,8 +365,8 @@ class RamRoom:
             for window in program.windows:
                 pid = wintypes.DWORD()
                 user32.GetWindowThreadProcessId(window, ctypes.byref(pid))
-                user32.AllowSetForegroundWindow(pid)  # its question about unsaved work may come to the front
-                done.append(user32.PostMessageW(window, 0x0010, 0, 0))  # WM_CLOSE
+                user32.AllowSetForegroundWindow(pid)
+                done.append(user32.PostMessageW(window, 0x0010, 0, 0))
         return "" if any(done) else f"Windows không cho app này đóng {program.title}. Bạn đóng ở chính cửa sổ của nó."
 
 
@@ -413,6 +376,6 @@ def _end(p: Process) -> bool:
         return False
     times = [ctypes.c_uint64() for _ in range(4)]
     kernel32.GetProcessTimes(handle, *map(ctypes.byref, times))
-    done = times[0].value == p.born and kernel32.TerminateProcess(handle, 1)  # the number may belong to another process by now
+    done = times[0].value == p.born and kernel32.TerminateProcess(handle, 1)
     kernel32.CloseHandle(handle)
     return bool(done)

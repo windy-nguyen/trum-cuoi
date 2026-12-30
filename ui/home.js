@@ -1,7 +1,4 @@
-/* The home page: what to do with a link or a file, a tile for every step, how the PC is doing.
-   And what belongs to the whole window: day or night, the toy boxes on the start pages, files dropped anywhere. */
-
-const PAGES = [...document.querySelectorAll("#sidebarNav .nav-item")].map((b) => ({ page: b.dataset.page, name: b.querySelector(".nav-title").textContent })); // by number of the step, 0 = home
+const PAGES = [...document.querySelectorAll("#sidebarNav .nav-item")].map((b) => ({ page: b.dataset.page, name: b.querySelector(".nav-title").textContent }));
 const STEP_ABOUT = [
   "", "Dán link YouTube, Facebook, TikTok, Instagram, X và nhiều trang khác.", "Xóa logo và dấu AI trong chữ, ảnh, video.",
   "Đổi qua lại giữa Word, PDF, PowerPoint, ảnh, video, âm thanh.", "Tìm driver, phần mềm mới. Xem máy và ổ đĩa còn khỏe không.", "Nghe video rồi chép lời thành phụ đề.",
@@ -9,18 +6,15 @@ const STEP_ABOUT = [
   "Đổi sang khung dọc, có chữ chạy theo lời nói.", "Dán bài viết vào, app đọc thành file để lồng vào video.", "Lọc ồn, tăng giọng, thêm nhạc nền.",
   "Đổi tên cả loạt file cho gọn, làm một lần là xong.", "Dọn file rác, xem thứ gì chiếm chỗ, làm nhẹ RAM.",
 ];
-// Which steps can take a file, the three likeliest first
 const TAKES = { video: [8, 6, 9, 5, 11, 2, 3, 12], sound: [11, 5, 3, 8, 12], rare_sound: [11, 5, 8, 12], image: [7, 2, 3, 12], convert: [3, 12], text: [10, 2, 3, 12], data: [2, 3, 12], subtitle: [8, 10, 3, 12], rare_subtitle: [8, 10, 12], folder: [12, 13], other: [12] };
 const HOME_HINT = "Word, PDF, ảnh, video hay link YouTube, TikTok đều được.";
-const home = { files: [], timer: null }; // files: {path, name, kind} that wait for the step to be chosen
+const home = { files: [], timer: null };
 
 const keyCap = (n, style = "") => `<span class="block" data-t="${n}" style="${style}"><svg aria-hidden="true"><use href="#t${n}"></use></svg></span>`;
 
-/* ===== The toy box: a box with a face, and keys that come out of it ===== */
-const TOY_FILES = { doc: ["file-text", 1], image: ["image", 4], video: ["film", 6], sound: ["music", 12], folder: ["folder", 0], clip: ["film", 8] }; // sign and colour
-const TOY_PLACES = [[], [[116, -4, 108, -7]], [[78, 10, 90, -12], [172, 4, 92, 9]], [[56, 26, 78, -16], [204, 26, 78, 15], [126, -10, 90, -3]]]; // x, y, size, tilt; the last one lies on top
+const TOY_FILES = { doc: ["file-text", 1], image: ["image", 4], video: ["film", 6], sound: ["music", 12], folder: ["folder", 0], clip: ["film", 8] };
+const TOY_PLACES = [[], [[116, -4, 108, -7]], [[78, 10, 90, -12], [172, 4, 92, 9]], [[56, 26, 78, -16], [204, 26, 78, 15], [126, -10, 90, -3]]];
 
-// things: [step or kind of file, x, y, size, tilt]
 function toyBox(things) {
   const keys = things.map(([what, x, y, size, tilt], n) => {
     const style = `--s: ${size}px; --px: ${x}; --py: ${y}; --tilt: ${tilt}; --n: ${n}`;
@@ -36,16 +30,14 @@ function toyBox(things) {
       <g class="shades"><path d="M108 144h124v8.500l-5 2.500c-1 14-9.500 21-22 21-13 0-21.500-6.500-25-18.500-2.500-3-17.500-3-20 0-3.500 12-12 18.500-25 18.500-12.500 0-21-7-22-21l-5-2.500z" fill="#120d22"/><path d="M125 151l10 15M191 151l10 15" stroke="#fff" stroke-width="4.600" stroke-linecap="round" opacity=".85"/></g></svg></div>`;
 }
 
-// <div data-toy="image video">: these kinds of files come out of its box
 function fillToy(el, kinds = el.dataset.toy) {
   const things = kinds.split(" ");
   el.innerHTML = toyBox(things.map((what, i) => [what, ...TOY_PLACES[things.length][i]]));
 }
 
-/* ===== Day or night. Python keeps it, and paints the title bar in the colour of the page ===== */
 function tellLook() {
   if (!api()) return;
-  const parts = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).slice(0, 3).map(Number); // "rgb(243, 239, 255)" or "color(srgb 0.95 0.94 1)"
+  const parts = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).slice(0, 3).map(Number);
   const whole = getComputedStyle(document.body).backgroundColor.startsWith("color(") ? 255 : 1;
   api().set_look(document.documentElement.dataset.mood || "day", `#${parts.map((v) => Math.round(v * whole).toString(16).padStart(2, "0")).join("")}`);
 }
@@ -57,7 +49,6 @@ function setMood(mood) {
 }
 const otherMood = () => (document.documentElement.dataset.mood === "night" ? "day" : "night");
 
-/* ===== The home page ===== */
 function renderHome() {
   const { files } = home;
   const links = files.length ? 0 : countInputUrls($("inpHome").value);
@@ -73,7 +64,6 @@ function renderHome() {
   document.querySelectorAll("#homeTiles .tile").forEach((b) => b.classList.toggle("fit", fits.includes(+b.dataset.go)));
 }
 
-// The steps that can take all of these files
 function stepsFor(files) {
   const [first = [], ...others] = [...new Set(files.map((f) => f.kind))].map((kind) => TAKES[kind]);
   return first.filter((n) => others.every((steps) => steps.includes(n)));
@@ -85,7 +75,6 @@ function homeFiles(files) {
   renderHome();
 }
 
-// Files from anywhere: the open step takes them if it can, else the home page asks what to do with them
 function takeFiles(files) {
   if (!files.length) return;
   if (document.body.classList.contains("opening")) return showToast("Đang mở file trước, đợi chút rồi thả lại.", "warn");
@@ -100,7 +89,7 @@ async function openIn(n, files) {
   if (!files.length) return;
   clearHome();
   setStatus(`Đang mở ${files[0].name}…`, true);
-  document.body.classList.add("opening"); // the keys hop in their box until the file is there
+  document.body.classList.add("opening");
   try {
     await FILE_OPENERS[n](files);
   } finally {
@@ -120,7 +109,7 @@ async function pasteHome() {
   if (files.length) return homeFiles(files);
   if (!text) return showToast("Chưa có gì để dán. Copy link hoặc file trước đã.", "warn");
   home.files = [];
-  $("inpHome").value = text.replace(/\s+/g, " "); // it is one line: several links must not grow together
+  $("inpHome").value = text.replace(/\s+/g, " ");
   renderHome();
 }
 
@@ -137,7 +126,6 @@ async function goHome() {
   if (files.length) homeFiles(files);
 }
 
-// How the PC is doing, looked at again and again while somebody sees it
 async function lookAtHome() {
   clearTimeout(home.timer);
   if (!api() || state.activePage !== "home") return;
@@ -150,16 +138,15 @@ async function lookAtHome() {
     $("lblPcRoom").textContent = roomText(free);
     $("pcMeter").style.width = `${full * 100}%`;
     const busy = ram >= 0.8, tight = full >= 0.92;
-    $("pcCells").parentElement.dataset.t = busy ? 6 : 13; // red only when it runs short
+    $("pcCells").parentElement.dataset.t = busy ? 6 : 13;
     $("pcMeter").parentElement.parentElement.dataset.t = tight ? 6 : 12;
     $("btnHomePc").classList.toggle("fine", !busy && !tight);
-    $("btnHomePc").dataset.view = tight && !busy ? "junk" : "ram"; // what it opens in Step 13
+    $("btnHomePc").dataset.view = tight && !busy ? "junk" : "ram";
   }
   clearTimeout(home.timer);
   home.timer = setTimeout(lookAtHome, 4000);
 }
 
-/* ===== What happens where ===== */
 document.querySelectorAll("[data-toy]").forEach((el) => fillToy(el));
 $("homeToy").innerHTML = toyBox([[10, 58, 38, 62, -19], [4, 232, 44, 58, 19], [1, 112, -6, 70, -7], [6, 184, 0, 62, 10], [2, 98, 72, 52, 9], [13, 196, 74, 50, 8], [3, 147, 64, 54, -5]]);
 $("homeTiles").insertAdjacentHTML("afterbegin", PAGES.slice(1).map(({ name }, i) => `<button class="tile" data-go="${i + 1}" data-t="${i + 1}">${keyCap(i + 1)}${name}<i>${i + 1}</i></button>`).join(""));
@@ -170,7 +157,6 @@ renderHome();
 $("btnMood").setAttribute("aria-checked", String(document.documentElement.dataset.mood === "night"));
 $("btnMood").addEventListener("click", () => setMood(otherMood()));
 
-// Pointing at a tile says what the step does; pressing the box changes the mood
 const say = (text) => home.files.length || $("inpHome").value || ($("homeHint").textContent = text || HOME_HINT);
 ["pointerover", "focusin"].forEach((what) => $("homeTiles").addEventListener(what, (e) => { const b = e.target.closest(".tile"); if (b) say(STEP_ABOUT[b.dataset.go]); }));
 ["pointerleave", "focusout"].forEach((what) => $("homeTiles").addEventListener(what, () => say()));
@@ -188,8 +174,8 @@ $("btnHomePc").addEventListener("click", () => {
   switchPage("step13_disk");
 });
 $("inpHome").addEventListener("input", () => { home.files = []; renderHome(); });
-$("inpHome").addEventListener("focus", () => home.files.length && $("inpHome").select()); // it says the name of the file: what comes now takes its place
-$("inpHome").addEventListener("paste", (e) => { // files that were copied in Explorer
+$("inpHome").addEventListener("focus", () => home.files.length && $("inpHome").select());
+$("inpHome").addEventListener("paste", (e) => {
   if (!e.clipboardData.files.length) return;
   e.preventDefault();
   pasteHome();
@@ -205,8 +191,6 @@ document.addEventListener("keydown", (e) => {
   pasteHome();
 });
 
-// Files dropped on the window: the page cannot see their paths, pywebview can. A link comes as text: the box for links takes it.
-// Any other text falls into a text box by itself, as everywhere in Windows
 const takesLinks = () => ["home", "step1_youtube"].includes(state.activePage);
 const isOurs = ({ dataTransfer: { types }, target }) => types.includes("Files") || types.includes("text/uri-list") && (takesLinks() || !target.closest("input, textarea, [contenteditable]"));
 let dragEnd = null;
@@ -214,7 +198,7 @@ let dragEnd = null;
   if (!isOurs(e)) return;
   e.preventDefault();
   document.body.classList.add("dragging");
-  clearTimeout(dragEnd); // it comes again and again while something is held over the window
+  clearTimeout(dragEnd);
   dragEnd = setTimeout(() => document.body.classList.remove("dragging"), 600);
 }));
 addEventListener("drop", async (e) => {
@@ -237,7 +221,6 @@ addEventListener("drop", async (e) => {
   renderHome();
 });
 
-// The eyes of the box follow the mouse
 addEventListener("pointermove", (e) => {
   if (state.activePage !== "home" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const pupils = $("homeToy").querySelector(".pupil");
@@ -248,7 +231,6 @@ addEventListener("pointermove", (e) => {
   pupils.style.transform = `translate(${((x / far) * step).toFixed(1)}px, ${((y / far) * step).toFixed(1)}px)`;
 }, { passive: true });
 
-// The coloured part of a slider reaches to its knob, also when the app moves it
 const sliderValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
 document.querySelectorAll('input[type="range"]').forEach((el) => {
   const paint = () => el.style.setProperty("--v", `${((el.valueAsNumber - el.min) / (el.max - el.min)) * 100}%`);
@@ -257,6 +239,5 @@ document.querySelectorAll('input[type="range"]').forEach((el) => {
   paint();
 });
 
-// All scripts are there now: begin as soon as Python can be called
 window.addEventListener("pywebviewready", initApp);
 if (api()) initApp();

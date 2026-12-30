@@ -1,16 +1,13 @@
-/* Steps 9 to 12: short videos, text to speech, sound, new file names; what they share also serves Step 13 (disk_room.js).
-   Each has settings (data-opt="9.name"), one job at a time (the line strip9) and a folder for its files (data-save-to). */
-
 const moreSteps = {
   9: {
     page: "step9_short", section: "short_video", see: "Xem video",
     options: { frame: "9:16", look: "blur", shift: 0.5, words: "same", colour: "yellow", model: "small", title: "", cut: "normal", speed: 1, start: 0, end: 0 },
-    video: null, at: 0, lines: null, // lines: what is said, [{at, text}]; null = not listened to yet
+    video: null, at: 0, lines: null,
   },
   10: {
     page: "step10_voice", section: "read_aloud", see: "Nghe file",
     options: { lang: "vi", voice: "female", speed: 1, pitch: 0, format: "mp3", subtitles: false },
-    name: "", // of the file that was opened
+    name: "",
   },
   11: {
     page: "step11_sound", section: "sound", see: "Mở file",
@@ -24,10 +21,8 @@ const moreSteps = {
   },
 };
 const { 9: sv, 10: ra, 11: sd, 12: td } = moreSteps;
-Object.values(moreSteps).forEach((step) => (step.kept = {})); // choices of the user that this PC cannot serve now, see standIn
+Object.values(moreSteps).forEach((step) => (step.kept = {}));
 const fileName = (path) => path.split(/[\\/]/).pop();
-
-/* ===== What the pages share ===== */
 
 function showMoreOptions(n) {
   const { options } = moreSteps[n];
@@ -39,7 +34,6 @@ function showMoreOptions(n) {
   });
 }
 
-// A choice that needs a missing tool steps aside for another one. It comes back when the tool is there, and it is what gets saved
 function standIn(n, name, missing, value) {
   const { options, kept } = moreSteps[n];
   if (missing && !(name in kept)) [kept[name], options[name]] = [options[name], value];
@@ -79,7 +73,6 @@ function moreStrip(n, text, how = {}) {
   $(`strip${n}`).querySelector(".progress-fill").classList.toggle("processing", how.progress === null);
 }
 
-// call starts a job in Python; from then on its events tell how far it is
 async function startMore(n, call) {
   const step = moreSteps[n];
   if (!api() || step.running) return;
@@ -113,9 +106,8 @@ window.__onMoreEvent = function (event) {
   step.render();
 };
 
-/* ===== Sound samples: one at a time, a second click stops it ===== */
 const player = new Audio();
-let playing = null; // the button whose sound is being heard
+let playing = null;
 
 function playSample(button, url, from = 0) {
   player.src = url;
@@ -138,8 +130,6 @@ function renderSamples() {
     label(b, sd.trying === b.dataset.sdPlay ? `<span class="spinner"></span><span>Đợi chút…</span>` : `${icon("play")}<span>${b.dataset.sdPlay === "before" ? "Bản gốc" : "Sau khi chỉnh"}</span>`)
   );
 }
-
-/* ===== Step 9: short videos ===== */
 
 function setSvVideo(info) {
   Object.assign(sv, { video: info, lines: null, at: info.preview_time || 0 });
@@ -189,7 +179,6 @@ function markSvLine() {
 
 const svTexts = () => (sv.lines || []).map((line) => line.text);
 
-// The picture comes from the real run of ffmpeg. While one is being made the next one waits, and only the last counts.
 function drawSv(wait = 0) {
   if (!sv.video) return;
   $("imgSv").classList.add("old");
@@ -210,7 +199,7 @@ function drawSv(wait = 0) {
 }
 
 sv.changed = function (name) {
-  if (["words", "model", "start", "end"].includes(name)) sv.lines = null; // they are of another part or language now
+  if (["words", "model", "start", "end"].includes(name)) sv.lines = null;
   sv.render();
   if (["frame", "look", "shift", "words", "colour", "title"].includes(name)) drawSv(250);
 };
@@ -230,7 +219,7 @@ sv.open = async function (how, paths) {
     const info = await api().load_video_info(r.path);
     return info.ok ? { ok: true, files: [info.video] } : info;
   };
-  if (sv.running) return showToast("Đang làm dở video trước. Đợi xong hoặc bấm Dừng rồi chọn lại.", "warn"); // what is heard now would stand under the other clip
+  if (sv.running) return showToast("Đang làm dở video trước. Đợi xong hoặc bấm Dừng rồi chọn lại.", "warn");
   const r = await { pick: () => api().pick_videos(paths && paths.slice(0, 1)), paste: () => api().paste_video_from_clipboard(), last }[how]();
   if (r.error) showToast(r.error, "warn");
   if (!r.ok || !r.files.length) return;
@@ -263,8 +252,6 @@ sv.bind = function () {
   });
   $("btnSvRun").addEventListener("click", () => run(false));
 };
-
-/* ===== Step 10: text to speech ===== */
 
 ra.render = function () {
   const { options: o, running } = ra;
@@ -327,8 +314,6 @@ ra.bind = function () {
   $("btnRaRun").addEventListener("click", () => startMore(10, () => api().voice_start(box.value, ra.options, ra.name)));
 };
 
-/* ===== Step 11: sound ===== */
-
 const isSound = (path) => /\.(mp3|wav|m4a|aac|ogg|opus|flac|wma)$/i.test(path);
 
 function renderSd() {
@@ -380,7 +365,7 @@ sd.open = async function (how, paths) {
 async function trySd(which) {
   const button = document.querySelector(`[data-sd-play="${which}"]`);
   if (playing === button) return stopSample();
-  const other = playing && playing.dataset.sdPlay; // from one to the other at the same place, to compare
+  const other = playing && playing.dataset.sdPlay;
   const file = sd.files[sd.active] || sd.files[0];
   const key = JSON.stringify([file.path, sd.at, sd.options]);
   if (sd.tried.key !== key) {
@@ -431,8 +416,6 @@ sd.bind = function () {
   });
 };
 
-/* ===== Step 12: new file names ===== */
-
 const TD_ROWS = 400;
 
 td.render = function () {
@@ -475,7 +458,6 @@ td.open = async function (how, paths) {
 };
 
 td.bind = function () {
-  // The files have new names now: the list follows, and what was added to the names is not added once more
   const renamed = (r, done) => {
     const now = new Map(r.done);
     td.paths = td.paths.map((path) => now.get(path) || path);
@@ -506,8 +488,6 @@ td.bind = function () {
   });
 };
 
-/* ===== Start ===== */
-
 const pathsOf = (files) => files.map((f) => f.path);
 FILE_OPENERS[9] = (files) => sv.open("pick", pathsOf(files));
 FILE_OPENERS[10] = (files) => {
@@ -519,7 +499,7 @@ FILE_OPENERS[12] = (files) => td.open("files", pathsOf(files));
 
 WHEN_TOOLS_KNOWN.push(() => {
   document.querySelectorAll('[data-opt="9.words"] .seg-btn:not([data-value="off"])').forEach((b) => { b.disabled = lacks("has_whisper"); });
-  standIn(9, "words", lacks("has_whisper"), "off"); // the video can be made without words
+  standIn(9, "words", lacks("has_whisper"), "off");
   $("lblSvNoEars").textContent = noEars();
   $("lblSvNoEars").classList.toggle("hidden", !noEars());
   standIn(10, "voice", lacks("has_edge_voices") && (ra.kept.voice || ra.options.voice) !== "google", "google");
@@ -566,7 +546,7 @@ window.__initMoreSteps = function (boot) {
   document.querySelectorAll("[data-pick]").forEach((b) => b.addEventListener("click", async () => {
     const [n, how] = b.dataset.pick.split(".");
     closePops();
-    b.disabled = true; // the dialog is open, or a long clip is being read
+    b.disabled = true;
     await moreSteps[n].open(how);
     b.disabled = false;
   }));

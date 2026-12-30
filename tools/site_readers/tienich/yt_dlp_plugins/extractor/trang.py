@@ -1,11 +1,3 @@
-"""Extra page reader for yt-dlp: finds the video on pages that yt-dlp cannot read by itself, and the pictures of a post.
-
-It only answers to addresses written as "trang:<address of the page>". The app writes them that way
-(see tools/youtube_engine.py) for Douyin, Xiaohongshu, Kuaishou, Threads, Instagram posts, Rumble Shorts, The Guardian and Vietnamese news sites, or
-when a page could not be read. So it has no part in downloads from YouTube, Facebook and every other
-site that yt-dlp knows. All it uses is what the page shows to anyone who opens it without an account.
-"""
-
 import contextlib
 import json
 import re
@@ -28,9 +20,8 @@ COMPUTER = {
 
 
 def _walk(node):
-    """Every dict inside a JSON value, the outer ones first."""
     queue = [node]
-    for item in queue:  # grows while it is read
+    for item in queue:
         if isinstance(item, dict):
             yield item
             queue.extend(item.values())
@@ -39,7 +30,6 @@ def _walk(node):
 
 
 def _dig(node, *path):
-    """node[a][b]..., or None as soon as something is missing."""
     for key in path:
         try:
             node = node[key]
@@ -54,7 +44,7 @@ def _seconds(milliseconds):
 
 def _title(*texts):
     for text in texts:
-        words = re.sub(r"\[话题\]", "", str(text or ""))  # Xiaohongshu writes tags as #word[话题]#
+        words = re.sub(r"\[话题\]", "", str(text or ""))
         words = " ".join(re.sub(r"(#[^#\s]+)#", r"\1 ", words).split())
         if words:
             return words[:200]
@@ -62,8 +52,7 @@ def _title(*texts):
 
 
 def _picture(address):
-    """A picture in the shape of a video file. The app knows it by this format_id (tools/youtube_engine.py)."""
-    kind = re.search(r"[=_]dst-(\w+)", address) or re.search(r"\.(\w+)(?:\?|$)", address)  # "..._n.png?stp=dst-jpg_e35" is a JPEG
+    kind = re.search(r"[=_]dst-(\w+)", address) or re.search(r"\.(\w+)(?:\?|$)", address)
     ext = next((x for x in ("png", "webp", "heic", "gif") if kind and kind[1].startswith(x)), "jpg")
     return [{"url": address, "format_id": "picture", "ext": ext}]
 
@@ -89,15 +78,11 @@ class TrangIE(InfoExtractor):
                 return read(page_url)
         return self._article(page_url)
 
-    # ---- helpers
-
     def _open(self, url, headers):
         page, answer = self._download_webpage_handle(url, None, headers=headers, note="Reading the page")
         return page, answer.url
 
     def _open_until(self, good, url, headers):
-        """The page as soon as good(page, address) finds something in it. These sites answer with an empty
-        page now and then, or for a while after many visits: ask once more, then leave them alone."""
         for pause in (2, 0):
             page, final_url = self._open(url, headers)
             result = good(page, final_url)
@@ -108,7 +93,6 @@ class TrangIE(InfoExtractor):
         raise ExtractorError("The page came back empty: Too Many Requests", expected=True)
 
     def _state(self, page, name):
-        """The JSON that a page keeps in a script: window.<name> = {...}"""
         found = re.search(rf"{name}\s*=\s*(?={{)", page)
         if not found:
             return None
@@ -124,18 +108,16 @@ class TrangIE(InfoExtractor):
     def _gone(self):
         return ExtractorError("This clip is no longer available", expected=True)
 
-    # ---- sites
-
     def _douyin(self, page_url):
         number = r"(?:/(?:video|note|slides)/|modal_id=|aweme_id=|item_ids=)(\d{15,})"
         found = re.search(number, page_url)
-        if not found and not re.match(r"https?://v\.", page_url):  # a profile, a search...
+        if not found and not re.match(r"https?://v\.", page_url):
             raise UnsupportedError(page_url)
 
         def read(page, address):
             nonlocal found
             found = found or re.search(number, address)
-            if not found:  # a short link to a profile or a live
+            if not found:
                 raise UnsupportedError(page_url)
             return self._state(page, r"window\._ROUTER_DATA")
 
@@ -193,7 +175,7 @@ class TrangIE(InfoExtractor):
                     "filesize": int_or_none(stream.get("size")),
                 })
         key = _dig(video, "consumer", "originVideoKey")
-        if key:  # the file as it was uploaded: often 1080p while the streams are 720p
+        if key:
             address = f"https://sns-video-bd.xhscdn.com/{key}"
             answer = self._request_webpage(address, number, note="Checking the original file", errnote=False, fatal=False)
             if answer:
@@ -231,7 +213,6 @@ class TrangIE(InfoExtractor):
         if not found:
             raise UnsupportedError(page_url)
         posts = [x["photo"] for x in _walk(state) if _dig(x, "photo", "mainMvUrls") is not None]
-        # Should the page also hold other clips: `share_info` says which one is which
         code = lambda x: (re.search(r"photoId=(\w+)", str(x.get("share_info"))) or [None, None])[1]
         post = next((x for x in posts if code(x) is None or found.group(1) in (code(x), str(x.get("photoId")))), None)
         if post is None:
@@ -280,9 +261,8 @@ class TrangIE(InfoExtractor):
                     continue
         if not posts:
             raise self._gone() if "video_versions" not in page else UnsupportedError(page_url)
-        # What the post shows, else what the post that it quotes shows. Pictures of its own do not keep us from the video of that one
         plays = lambda x: x.get("video_versions")
-        shows = lambda x: plays(x) or (not x.get("carousel_media") and _dig(x, "image_versions2", "candidates", 0, "url"))  # one of several has its own picture
+        shows = lambda x: plays(x) or (not x.get("carousel_media") and _dig(x, "image_versions2", "candidates", 0, "url"))
         parts = []
         for post in posts:
             parts = [x for x in post.get("carousel_media") or [post] if shows(x)]
@@ -299,7 +279,7 @@ class TrangIE(InfoExtractor):
         address = f"https://www.threads.com/@{author}/post/{code}" if author else final_url
         entries, seen = [], set()
         for part in parts:
-            picture = _dig(part, "image_versions2", "candidates", 0, "url")  # the largest one stands first
+            picture = _dig(part, "image_versions2", "candidates", 0, "url")
             files = {urllib.parse.urlparse(x["url"]).path: x["url"] for x in part.get("video_versions") or [{"url": picture}] if x.get("url")}
             if not files or seen & set(files):
                 continue
@@ -323,10 +303,9 @@ class TrangIE(InfoExtractor):
         return self.playlist_result(entries, code, title, webpage_url=address)
 
     def _instagram(self, page_url):
-        """A post of videos, pictures or both. yt-dlp finds all of it, but has no use for a picture."""
-        from yt_dlp.extractor.instagram import InstagramIE  # not above: without it the other sites still work
+        from yt_dlp.extractor.instagram import InstagramIE
 
-        if not InstagramIE.suitable(page_url):  # instagram.com/share/p/... leads to the post
+        if not InstagramIE.suitable(page_url):
             page_url = self._open(page_url, COMPUTER)[1]
         if not InstagramIE.suitable(page_url):
             raise UnsupportedError(page_url)
@@ -334,12 +313,11 @@ class TrangIE(InfoExtractor):
         read = reader._extract_product_media
 
         def look(media):
-            kinds.append(media.get("media_type"))  # 1 is a picture, 2 a video
+            kinds.append(media.get("media_type"))
             return read(media)
 
         reader._extract_product_media, reader.raise_no_formats = look, lambda *_, **__: None
         post = reader.extract(page_url)
-        # A video can come without its file. It also has a picture, but nobody wants its cover in the place of it
         parts = [x for x, kind in zip(post.get("entries") or [post], kinds) if x.get("formats") or (x.get("thumbnails") and kind != 2)]
         if not parts:
             raise ExtractorError("Instagram shows this video to registered users only", expected=True)
@@ -350,14 +328,13 @@ class TrangIE(InfoExtractor):
                 "id": f"{code}_{n}" if len(parts) > 1 else code,
                 "title": title,
                 "webpage_url": address,
-                "formats": part.get("formats") or _picture(part["thumbnails"][-1]["url"]),  # the best one stands last
+                "formats": part.get("formats") or _picture(part["thumbnails"][-1]["url"]),
             })
         if len(parts) == 1:
             return parts[0]
         return self.playlist_result(parts, code, title, webpage_url=address)
 
     def _rumble(self, page_url):
-        """A vertical clip ("Shorts"). Its page also holds the next clips of the feed, others every time."""
         page, final_url = self._open(page_url, COMPUTER)
         found = re.search(r"/shorts/(v\w+)", final_url)
         if not found:
@@ -398,8 +375,6 @@ class TrangIE(InfoExtractor):
         }
 
     def _guardian(self, page_url):
-        """The Guardian turns yt-dlp away, but not a program that says its own name. Its older videos stand in a <video>
-        with several files, the newer ones as addresses in the page, and some are only on YouTube."""
         page, final_url = self._open(page_url, {"User-Agent": "TrumCuoi"})
         text = unescapeHTML(page).replace("\\/", "/")
         groups = [re.findall(r'<source[^>]+src="([^"]+)"', unescapeHTML(x)) for x in re.findall(r"<video\b.*?</video>", page, re.S)]
@@ -417,7 +392,7 @@ class TrangIE(InfoExtractor):
                 if address.endswith(".m3u8"):
                     found = self._extract_m3u8_formats(address, name, "mp4", m3u8_id="hls", fatal=False)
                     for x in found:
-                        if not x.get("height") and (x.get("tbr") or 0) > 800:  # up to 2014 the list does not say how large they are
+                        if not x.get("height") and (x.get("tbr") or 0) > 800:
                             x.update(width=1024, height=576)
                     formats += found
                 elif re.search(r"\.mp4$|format=video/mp4$", address):
@@ -440,20 +415,19 @@ class TrangIE(InfoExtractor):
         return entries[0] if len(entries) == 1 else self.playlist_result(entries, entries[0]["id"], title, webpage_url=final_url)
 
     def _article(self, page_url):
-        """News sites built with the same system (Tuổi Trẻ, Thanh Niên, Người Lao Động, VTV...), then any other page."""
         page, final_url = self._open(page_url, COMPUTER)
         files = {}
         for tag in re.findall(r"<[a-z]+\s[^<>]*\btype=[\"']VideoStream[\"'][^<>]*>", page):
             about = extract_attributes(tag)
             address = about.get("data-vid") or ""
-            if not address and about.get("data-src"):  # a player with the name of the file in its address
+            if not address and about.get("data-src"):
                 query = urllib.parse.parse_qs(urllib.parse.urlparse(unescapeHTML(about["data-src"])).query)
                 name = re.sub(r"^[a-z]+/", "", (query.get("vid") or [""])[0])
                 address = urllib.parse.urljoin(about["data-src"], "/" + name) if name else ""
             address = re.sub(r"^(?://|(?!https?://))", "https://", address.strip()) if address.strip() else ""
             if re.search(r"\.(?:mp4|m3u8)$", urllib.parse.urlparse(address).path):
                 files.setdefault(address, about.get("data-thumb"))
-        if not files:  # any other page: its only video address, if there is exactly one
+        if not files:
             text = unescapeHTML(page).replace("\\/", "/").replace("\\u002F", "/").replace("\\u0026", "&")
             found = re.findall(r"(?:https?:)?//[^\s\"'<>\\]+?\.(?:mp4|m3u8)(?:\?[^\s\"'<>\\]*)?(?=[\"'<\s\\])", text)
             files = {urllib.parse.urljoin(final_url, x): None for x in found if not re.search(r"\.gif\.mp4|/ads?/|thumb|preview", x)}
@@ -462,8 +436,8 @@ class TrangIE(InfoExtractor):
         visitor = {"Referer": final_url, "User-Agent": COMPUTER["User-Agent"]}
         first = next(iter(files))
         files = {x: thumb for x, thumb in files.items() if self._is_valid_url(x, None, headers=visitor)}
-        if not files:  # the address is on the page, but only the player of the site may open it
-            self._request_webpage(first, None, headers=visitor)  # says so if the file is gone or the network is down
+        if not files:
+            self._request_webpage(first, None, headers=visitor)
             raise ExtractorError("This site keeps its videos from download tools (HTTP Error 403)", expected=True)
         title = _title(self._og_search_title(page, default=None), self._html_extract_title(page, default=None), final_url)
         picture = self._og_search_thumbnail(page, default=None)
@@ -479,7 +453,7 @@ class TrangIE(InfoExtractor):
                 "webpage_url": final_url,
                 "http_headers": visitor,
             }
-            if any(x["id"] == entry["id"] for x in entries):  # /1/index.m3u8 and /2/index.m3u8
+            if any(x["id"] == entry["id"] for x in entries):
                 entry["id"] += f"_{len(entries) + 1}"
             if address.partition("?")[0].endswith(".m3u8"):
                 entry["formats"] = self._extract_m3u8_formats(address, entry["id"], "mp4", headers=visitor)

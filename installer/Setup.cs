@@ -1,13 +1,3 @@
-// The installer of Trùm Cuối, and the program that takes it off the PC again.
-//
-// TrumCuoi-Setup.exe is this program with the packed files behind it (make.py puts it together). A copy without files lies as
-// GoCaiDat.exe next to the installed app and removes it. Windows 10 and 11 have all that it needs (.NET Framework 4, cabinet.dll).
-// Everything goes into the user's own folders and settings, so Windows never asks for administrator rights.
-//
-// /S        without a window; the exit code is 0 if all went well
-// /D=path   another folder
-// /noicon   nothing on the desktop
-
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -28,16 +18,13 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Cài đặt Trùm Cuối")]
 [assembly: AssemblyProduct("Trùm Cuối")]
-[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)] // not from the folder that it was downloaded into
-[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.2")] // else it refuses every path of more than 259 letters
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.2")]
 
-/// <summary>What can go wrong in a way that the user can do something about. The message is for them.</summary>
 sealed class Trouble : Exception
 {
     public Trouble(string message) : base(message) { }
 }
-
-// ===== The files behind this program =====
 
 sealed class Pack
 {
@@ -58,7 +45,7 @@ sealed class Pack
     {
         public long At;
         public int Packed, Plain;
-        public readonly List<Piece> Pieces = new List<Piece>(); // one after the other they fill the block
+        public readonly List<Piece> Pieces = new List<Piece>();
     }
 
     sealed class Target : IDisposable
@@ -75,13 +62,12 @@ sealed class Pack
 
     const string Sign = "TRUMCUOI";
     public readonly List<Item> Items = new List<Item>();
-    public long Own; // how long this program is without them
+    public long Own;
     readonly List<Block> blocks = new List<Block>();
     readonly string source;
 
     Pack(string source) { this.source = source; }
 
-    /// <summary>null: no files lie behind this program, or the file is not whole.</summary>
     public static Pack Open(string source)
     {
         using (FileStream file = File.OpenRead(source))
@@ -115,7 +101,7 @@ sealed class Pack
     public void Unpack(string folder, HashSet<Item> wanted, Action<long> written, CancellationToken stop)
     {
         List<Block> todo = blocks.Where(b => b.Pieces.Any(p => wanted.Contains(p.Item))).ToList();
-        Dictionary<Item, Target> targets = new Dictionary<Item, Target>(); // the files that are being written
+        Dictionary<Item, Target> targets = new Dictionary<Item, Target>();
         try
         {
             foreach (Item item in wanted) if (item.Size == 0) new Target(Path.Combine(folder, item.Path)).Dispose();
@@ -124,7 +110,7 @@ sealed class Pack
             {
                 byte[] plain = next.GetAwaiter().GetResult();
                 Block coming = i + 1 < todo.Count ? todo[i + 1] : null;
-                if (coming != null) next = Task.Run(() => Load(coming)); // while this one is being written
+                if (coming != null) next = Task.Run(() => Load(coming));
                 int at = 0;
                 foreach (Piece piece in todo[i].Pieces)
                 {
@@ -163,7 +149,7 @@ sealed class Pack
             file.Seek(block.At, SeekOrigin.Begin);
             file.Read(packed, 0, packed.Length);
         }
-        if (block.Packed == block.Plain) return packed; // had been packed before, more cannot be done with it
+        if (block.Packed == block.Plain) return packed;
         byte[] plain = new byte[block.Plain];
         IntPtr tool, length;
         if (!CreateDecompressor(5, IntPtr.Zero, out tool)) throw new Trouble("Windows trên máy này không mở được gói cài đặt.");
@@ -175,7 +161,7 @@ sealed class Pack
         return plain;
     }
 
-    [DllImport("cabinet.dll")] static extern bool CreateDecompressor(uint kind, IntPtr memory, out IntPtr tool); // 5 = LZMS
+    [DllImport("cabinet.dll")] static extern bool CreateDecompressor(uint kind, IntPtr memory, out IntPtr tool);
     [DllImport("cabinet.dll")] static extern bool Decompress(IntPtr tool, byte[] packed, IntPtr size, byte[] plain, IntPtr room, out IntPtr length);
     [DllImport("cabinet.dll")] static extern bool CloseDecompressor(IntPtr tool);
 }
@@ -186,7 +172,6 @@ static class Text
 
     public static string Hex(byte[] bytes) { return BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant(); }
 
-    /// <summary>What went wrong, in words for the user.</summary>
     public static string Of(Exception problem)
     {
         if (problem is Trouble) return problem.Message;
@@ -196,33 +181,29 @@ static class Text
     }
 }
 
-// ===== What is done to the PC =====
-
 static class Job
 {
     public const string App = "TrumCuoi.exe", Remover = "GoCaiDat.exe", Python = @"bin\python";
-    const string Key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\TrumCuoi"; // core/self_update.py knows it, too
+    const string Key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\TrumCuoi";
     static readonly string[] Settings = { "config.json", "danh_sach_tai.json" };
-    public static readonly string Me = Assembly.GetExecutingAssembly().Location; // Application.ExecutablePath gets lost in a folder like "Tr%C3%B9m"
+    public static readonly string Me = Assembly.GetExecutingAssembly().Location;
 
     static string LinkIn(Environment.SpecialFolder place) { return Path.Combine(Environment.GetFolderPath(place, Environment.SpecialFolderOption.Create), "Trùm Cuối.lnk"); }
     static string Desktop { get { return LinkIn(Environment.SpecialFolder.DesktopDirectory); } }
     static string StartMenu { get { return LinkIn(Environment.SpecialFolder.Programs); } }
     public static bool OnDesktop { get { return File.Exists(Desktop); } }
 
-    /// <summary>Where the app is installed now, else null.</summary>
     public static string Installed()
     {
         using (RegistryKey key = Registry.CurrentUser.OpenSubKey(Key))
         {
             string folder = key == null ? null : key.GetValue("InstallLocation") as string;
-            return folder != null && Directory.Exists(folder) ? folder : null; // also if the program itself is missing: a virus scanner may have taken it
+            return folder != null && Directory.Exists(folder) ? folder : null;
         }
     }
 
     public static string UsualFolder { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\TrumCuoi"); } }
 
-    /// <summary>4.1 of the program itself, null if there is none.</summary>
     public static Version VersionOf(string program)
     {
         if (!File.Exists(program)) return null;
@@ -230,17 +211,15 @@ static class Job
         return new Version(about.FileMajorPart, about.FileMinorPart, about.FileBuildPart, about.FilePrivatePart);
     }
 
-    /// <summary>4.1, or 4.1.1</summary>
     public static string Short(Version version) { return version.ToString(version.Build > 0 ? 3 : 2); }
 
-    static List<Process> Open() // not that of somebody else who is logged on, too
+    static List<Process> Open()
     {
         Process self = Process.GetCurrentProcess();
         return Process.GetProcessesByName("TrumCuoi").Where(app => app.SessionId == self.SessionId && app.Id != self.Id).ToList();
     }
     public static bool IsOpen { get { return Open().Count > 0; } }
 
-    /// <summary>Close the app like a press on its X does: it stops its work and saves what it has to save.</summary>
     static void CloseApp()
     {
         for (int i = 0; IsOpen; i++)
@@ -255,14 +234,14 @@ static class Job
     {
         if (File.Exists(Path.Combine(folder, "TrumCuoi.spec"))) throw new Trouble("Trong thư mục này là mã nguồn của Trùm Cuối. Chọn chỗ khác nhé.");
         bool made = !Directory.Exists(folder);
-        string box = Path.Combine(folder, "_cai"); // everything is unpacked here first: what is there now stays whole until the end
+        string box = Path.Combine(folder, "_cai");
         try
         {
             CloseApp();
-            if (Directory.Exists(box)) Patiently(() => Directory.Delete(box, true)); // from an installation that was cut off
+            if (Directory.Exists(box)) Patiently(() => Directory.Delete(box, true));
             Directory.CreateDirectory(box);
             HashSet<Pack.Item> wanted = new HashSet<Pack.Item>(pack.Items.Where(item => !IsThere(item, folder)));
-            if (wanted.Any(IsPython)) wanted.UnionWith(pack.Items.Where(IsPython)); // that folder is replaced as a whole: no file of an older one may stay in it
+            if (wanted.Any(IsPython)) wanted.UnionWith(pack.Items.Where(IsPython));
             long all = wanted.Sum(item => item.Size), done = 0, free, total, whole;
             if (GetDiskFreeSpaceEx(box, out free, out total, out whole) && free < all + (50L << 20)) throw new Trouble(string.Format("Ổ đĩa này không đủ chỗ, cần {0} MB trống. Dọn bớt hoặc chọn ổ khác nhé.", (all >> 20) + 50));
             if (wanted.Count > 0) pack.Unpack(box, wanted, length => { done += length; tell((double)done / all); }, stop);
@@ -275,13 +254,13 @@ static class Job
             }
             stop.ThrowIfCancellationRequested();
 
-            CloseApp(); // somebody may have opened it again meanwhile
+            CloseApp();
             foreach (Pack.Item item in wanted) if (!IsPython(item)) Put(Path.Combine(box, item.Path), Path.Combine(folder, item.Path));
             if (wanted.Any(IsPython)) PutPython(box, Path.Combine(folder, Python));
             Put(remover, Path.Combine(folder, Remover));
 
-            string beside = Path.GetDirectoryName(Me), settings = Path.Combine(beside, Settings[0]); // the app was used without an installation up to now: its settings come along
-            if (File.Exists(Path.Combine(beside, App)) && !File.Exists(Path.Combine(folder, Settings[0])) && File.Exists(settings) && Regex.IsMatch(File.ReadAllText(settings), @"""youtube""\s*:\s*\{")) // ours, not another program's
+            string beside = Path.GetDirectoryName(Me), settings = Path.Combine(beside, Settings[0]);
+            if (File.Exists(Path.Combine(beside, App)) && !File.Exists(Path.Combine(folder, Settings[0])) && File.Exists(settings) && Regex.IsMatch(File.ReadAllText(settings), @"""youtube""\s*:\s*\{"))
                 foreach (string name in Settings) if (File.Exists(Path.Combine(beside, name))) File.Copy(Path.Combine(beside, name), Path.Combine(folder, name), true);
             TellWindows(folder, pack);
             Link(StartMenu, folder);
@@ -290,11 +269,10 @@ static class Job
         finally
         {
             Try(() => Directory.Delete(box, true));
-            if (made) Try(() => Directory.Delete(folder)); // only if nothing has come into it
+            if (made) Try(() => Directory.Delete(folder));
         }
     }
 
-    /// <summary>The same file lies there already, or one that has renewed itself since: the app and its downloader do that.</summary>
     static bool IsThere(Pack.Item item, string folder)
     {
         string path = Path.Combine(folder, item.Path);
@@ -307,7 +285,6 @@ static class Job
 
     static bool IsPython(Pack.Item item) { return item.Path.StartsWith(Python); }
 
-    /// <summary>Put a file into its place. An old one goes only in the moment in which the new one is there, else it stays.</summary>
     static void Put(string from, string to)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(to));
@@ -330,7 +307,7 @@ static class Job
     static void PutPython(string box, string to)
     {
         string old = Path.Combine(box, "python_cu");
-        if (Directory.Exists(to)) // as a whole: if one file in it is in use, nothing happens to the others
+        if (Directory.Exists(to))
             try { Patiently(() => Directory.Move(to, old)); }
             catch (Exception) { throw new Trouble(Busy(to)); }
         Directory.CreateDirectory(Path.GetDirectoryName(to));
@@ -351,7 +328,6 @@ static class Job
         return Path.GetFileName(path) + " đang được phần mềm khác dùng. Đóng phần mềm đó, hoặc khởi động lại máy, rồi bấm Thử lại nhé.";
     }
 
-    /// <summary>What has just ended, or a virus scanner, can hold a file a moment longer.</summary>
     static void Patiently(Action work)
     {
         for (int i = 0; ; i++)
@@ -383,14 +359,13 @@ static class Job
             key.SetValue("NoModify", 1, RegistryValueKind.DWord);
             key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
         }
-        SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); // so that the icons show up at once
+        SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
     }
 
     public static void Remove(string folder, bool settingsToo)
     {
         CloseApp();
         foreach (string link in new[] { Desktop, StartMenu }) if (PointsInto(link, folder)) Try(() => File.Delete(link));
-        // By name: whatever else somebody has put into the folder is not ours
         List<string> names = new List<string> { App, @"bin\yt-dlp.exe", @"bin\ffmpeg.exe", @"bin\ffprobe.exe", @"bin\node.exe", @"bin\GIAY-PHEP.txt", Python, "Vietsub_Browser_Extension", "ban_moi", "_cai" };
         if (settingsToo) names.AddRange(Settings);
         foreach (string path in names.Select(name => Path.Combine(folder, name)))
@@ -404,27 +379,25 @@ static class Job
         }
         if (settingsToo) foreach (string models in Models()) Try(() => Directory.Delete(models, true));
         Try(() => Directory.Delete(Path.Combine(folder, "bin")));
-        Try(() => Directory.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDocuments), @"..\TrumCuoi_tam"))); // if tools/youtube_engine.py has made it; it is empty while nothing is downloaded
+        Try(() => Directory.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDocuments), @"..\TrumCuoi_tam")));
         using (RegistryKey key = Registry.CurrentUser.OpenSubKey(Key))
             if (key == null || !string.Equals(key.GetValue("InstallLocation") as string, folder, StringComparison.OrdinalIgnoreCase)) return;
         Registry.CurrentUser.DeleteSubKeyTree(Key, false);
         SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
     }
 
-    /// <summary>What the app has fetched from the net to listen and to cut out pictures: tools/whisper_worker_cli.py, tools/onnx_rembg_cli.py.</summary>
     static IEnumerable<string> Models()
     {
-        yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TienIchTongHop"); // the first name of the app
+        yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TienIchTongHop");
         string store = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @".cache\huggingface\hub");
         if (Directory.Exists(store)) foreach (string model in Directory.GetDirectories(store)) if (Regex.IsMatch(Path.GetFileName(model), "^models--(Systran|mobiuslabsgmbh)--faster-whisper-")) yield return model;
     }
 
-    /// <summary>A program cannot delete itself: the command line does it as soon as this one has ended.</summary>
     public static void RemoveMyself()
     {
         ProcessStartInfo line = new ProcessStartInfo("cmd.exe", "/d /v:on /c \"for /l %i in (1,1,20) do if exist \"!TC_FILE!\" (del /f /q \"!TC_FILE!\" & ping -n 2 127.0.0.1 >nul) & rd \"!TC_FOLDER!\"\"")
         { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() };
-        line.EnvironmentVariables["TC_FILE"] = Me; // this way no sign in the path has a meaning for the command line
+        line.EnvironmentVariables["TC_FILE"] = Me;
         line.EnvironmentVariables["TC_FOLDER"] = Path.GetDirectoryName(Me);
         Process.Start(line);
     }
@@ -436,15 +409,13 @@ static class Job
         catch (UnauthorizedAccessException) { }
     }
 
-    // ----- Shortcuts -----
-
     static void Link(string link, string folder)
     {
         IShellLink shell = (IShellLink)new ShellLink();
         shell.SetPath(Path.Combine(folder, App));
         shell.SetWorkingDirectory(folder);
         try { ((IPersistFile)shell).Save(link, true); }
-        catch (Exception) { } // Windows can keep unknown programs from writing to the desktop. The app is there all the same
+        catch (Exception) { }
     }
 
     static bool PointsInto(string link, string folder)
@@ -457,7 +428,7 @@ static class Job
             ((IPersistFile)shell).Load(link, 0);
             shell.GetPath(path, path.Capacity, IntPtr.Zero, 0);
         }
-        catch (Exception) { return false; } // damaged
+        catch (Exception) { return false; }
         return string.Equals(path.ToString(), Path.Combine(folder, App), StringComparison.OrdinalIgnoreCase);
     }
 
@@ -467,7 +438,7 @@ static class Job
     [ComImport, Guid("00021401-0000-0000-C000-000000000046")] class ShellLink { }
 
     [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214F9-0000-0000-C000-000000000046")]
-    interface IShellLink // all in this order, also those that are not used
+    interface IShellLink
     {
         void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder path, int room, IntPtr data, uint flags);
         void GetIDList(out IntPtr list);
@@ -490,9 +461,6 @@ static class Job
     }
 }
 
-// ===== The window =====
-
-/// <summary>A button of the app: a coloured key that goes down when it is pressed.</summary>
 sealed class KeyButton : Button
 {
     public Color Face, Edge, Ink;
@@ -532,9 +500,9 @@ sealed class Window : Form
     static readonly Color Ground = Color.FromArgb(243, 239, 255), Ink = Color.FromArgb(36, 27, 63), Ink2 = Color.FromArgb(80, 70, 111),
         Purple = Color.FromArgb(122, 92, 255), Night = Color.FromArgb(51, 38, 95), Track = Color.FromArgb(221, 213, 246);
 
-    readonly Pack pack; // null: this is the remover
+    readonly Pack pack;
     readonly bool removing;
-    readonly float size; // one pixel of the drawing on this screen
+    readonly float size;
     readonly Image picture = Image.FromStream(Assembly.GetExecutingAssembly().GetManifestResourceStream("hero.png"));
     readonly Label title, about;
     readonly LinkLabel elsewhere;
@@ -542,7 +510,7 @@ sealed class Window : Form
     readonly KeyButton go, other;
     CancellationTokenSource stop = new CancellationTokenSource();
     string folder;
-    double share = -1; // how much is done, -1: nothing runs
+    double share = -1;
     Action next;
 
     public Window(Pack pack, string folder, bool icon)
@@ -613,18 +581,16 @@ sealed class Window : Form
     {
         base.OnHandleCreated(e);
         int colour = Ground.B << 16 | Ground.G << 8 | Ground.R;
-        DwmSetWindowAttribute(Handle, 35, ref colour, 4); // Windows 11: the title bar in the colour of the window
+        DwmSetWindowAttribute(Handle, 35, ref colour, 4);
     }
 
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int what, ref int value, int size);
-
-    // ----- What it shows -----
 
     void Show(string head, string text, string button, Action action, string second)
     {
         title.Text = head;
         about.Text = text;
-        about.Visible = text != ""; // the bar is drawn where it stands
+        about.Visible = text != "";
         go.Text = button;
         go.Visible = button != null;
         next = action;
@@ -639,7 +605,6 @@ sealed class Window : Form
         Invalidate();
     }
 
-    /// <summary>The first page: what will happen, and what can be chosen.</summary>
     void Ask()
     {
         if (removing)
@@ -677,7 +642,7 @@ sealed class Window : Form
     {
         bool chosen = choice.Checked;
         Show(removing ? "Đang gỡ…" : "Đang cất đồ nghề vào hộp…", "", null, null, removing ? null : "Hủy");
-        other.Left = go.Left - other.Width - X(12); // not in the place of the button that was just pressed: the second click of a double click would hit it
+        other.Left = go.Left - other.Width - X(12);
         ActiveControl = null;
         stop = new CancellationTokenSource();
         share = 0;
@@ -702,7 +667,7 @@ sealed class Window : Form
 
     void End(Exception problem)
     {
-        if (stop.IsCancellationRequested && problem != null) { share = -1; Close(); } // else it was too late: the app is there
+        if (stop.IsCancellationRequested && problem != null) { share = -1; Close(); }
         else if (problem != null) Show(removing ? "Chưa gỡ được" : "Chưa cài được", Text2(problem), "Thử lại", Ask, "Đóng");
         else if (removing) { Gone = true; Show("Đã gỡ xong", "Hẹn gặp lại bạn nhé!", null, null, "Đóng"); }
         else Show("Xong rồi!", "Lần sau mở Trùm Cuối " + (Job.OnDesktop ? "từ biểu tượng ngoài màn hình hoặc " : "") + "trong menu Start.", "Mở Trùm Cuối", Launch, "Đóng");
@@ -710,7 +675,7 @@ sealed class Window : Form
 
     static string Text2(Exception problem) { return global::Text.Of(problem); }
 
-    public bool Gone; // the app is off the PC, only this program is left
+    public bool Gone;
 
     void Launch()
     {
@@ -722,7 +687,6 @@ sealed class Window : Form
         catch (Exception) { Show("Chưa mở được Trùm Cuối", "Có thể phần mềm diệt virus đã chặn TrumCuoi.exe. Cho phép nó rồi thử lại nhé.", "Thử lại", Ask, "Đóng"); }
     }
 
-    /// <summary>In the middle of the work: that is broken off first, and tidied up.</summary>
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         base.OnFormClosing(e);
@@ -740,7 +704,7 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
-        string me = Job.Me, given = args.Where(a => a.StartsWith("/D=", StringComparison.OrdinalIgnoreCase)).Select(a => a.Substring(3).Trim('"')).FirstOrDefault(); // "/D=C:\x\" ends in a quotation mark
+        string me = Job.Me, given = args.Where(a => a.StartsWith("/D=", StringComparison.OrdinalIgnoreCase)).Select(a => a.Substring(3).Trim('"')).FirstOrDefault();
         bool silent = args.Contains("/S", StringComparer.OrdinalIgnoreCase), icon = !args.Contains("/noicon", StringComparer.OrdinalIgnoreCase);
         bool removing = string.Equals(Path.GetFileName(me), Job.Remover, StringComparison.OrdinalIgnoreCase);
         Application.EnableVisualStyles();
@@ -748,7 +712,7 @@ static class Program
         try
         {
             if (given != null) given = Path.GetFullPath(given + "\\.").TrimEnd('\\');
-            Environment.CurrentDirectory = Path.GetTempPath(); // else the folder of the app could not be removed
+            Environment.CurrentDirectory = Path.GetTempPath();
             Pack pack = removing ? null : Pack.Open(me);
             if (!removing && pack == null) throw new Trouble(Text.Damaged);
             if (!Environment.Is64BitOperatingSystem || Environment.OSVersion.Version.Major < 10) throw new Trouble("Trùm Cuối cần Windows 10 hoặc 11, bản 64 bit.");
@@ -756,7 +720,7 @@ static class Program
             bool gone = false;
             if (!silent)
             {
-                Window window = new Window(pack, folder, icon && (installed == null || Job.OnDesktop)); // an icon that was thrown away does not come back by itself
+                Window window = new Window(pack, folder, icon && (installed == null || Job.OnDesktop));
                 Application.Run(window);
                 gone = window.Gone;
             }

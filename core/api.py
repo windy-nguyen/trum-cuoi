@@ -1,5 +1,3 @@
-"""Python <-> WebView2 JavaScript API bridge."""
-
 from __future__ import annotations
 
 import base64
@@ -112,7 +110,6 @@ from tools.youtube_engine import (
 )
 
 def _folder_problem(folder: Path) -> str:
-    """Make the folder for the results. Empty if that works, else a sentence for the user."""
     try:
         folder.mkdir(parents=True, exist_ok=True)
         return ""
@@ -193,7 +190,6 @@ def _win_clipboard_set(text: str) -> bool:
 
 
 def _sub_scale(payload: dict[str, Any]) -> int:
-    """Size of burned-in subtitles in % of YouTube's default."""
     try:
         return max(50, min(250, int(payload.get("sub_scale") or 100)))
     except (TypeError, ValueError):
@@ -205,13 +201,11 @@ def _cue_times(srt_text: str) -> set[tuple[float, float]]:
 
 
 def _how_many(items: list[QueueItem]) -> str:
-    """'2 video và 4 ảnh'"""
     pictures = sum(it.options.quality == PICTURE for it in items)
     return " và ".join(f"{n} {name}" for n, name in ((len(items) - pictures, "video"), (pictures, "ảnh")) if n)
 
 
 def _same_kind(there: DownloadOptions, wanted: DownloadOptions) -> bool:
-    """Would the download give the same files? A picture is one whatever was chosen."""
     if there.quality == PICTURE:
         return True
     return there.quality == wanted.quality and (there.quality == "mp3" or (there.subtitle_mode, there.embed_subs) == (wanted.subtitle_mode, wanted.embed_subs))
@@ -222,10 +216,8 @@ def _same_clip(one: QueueItem, other: QueueItem) -> bool:
 
 
 def _show_in_folder(path: Path) -> bool:
-    """Open the folder with the file marked in it, or only the folder if the file is gone."""
     try:
         if path.exists():
-            # One string, quotes around the path alone: with "/select,G:\\a b.mp4" quoted as a whole Explorer opens Documents
             subprocess.Popen(f'explorer /select,"{os.path.normpath(path)}"')
             return True
         if path.parent.exists():
@@ -237,11 +229,9 @@ def _show_in_folder(path: Path) -> bool:
 
 
 class DesktopApi(MoreSteps):
-    """Exposed methods callable from UI JavaScript via `window.pywebview.api`."""
-
     def __init__(self, config: AppConfig) -> None:
         self._config = config
-        self._tools, self._tools_known = EnvInfo(), threading.Event()  # recheck_env fills it: the workers hold on to this one
+        self._tools, self._tools_known = EnvInfo(), threading.Event()
         self._window: Optional[webview.Window] = None
         self._ui_ready = False
 
@@ -252,11 +242,11 @@ class DesktopApi(MoreSteps):
             self._list_file, Path(config.get_nested("youtube", "output_dir"))
         )
         self._items_by_id: dict[str, QueueItem] = {it.id: it for it in self._items}
-        self._from_before = set(self._items_by_id)  # cards of earlier sessions: new ones stand above them
+        self._from_before = set(self._items_by_id)
         self._probing_count = 0
-        self._stop_count = 0  # how often "Dừng" was pressed
-        self._on_the_way = 0  # groups of links being read whose clips are to be downloaded at once
-        self._this_run: set[str] = set()  # the cards that this download run has worked on
+        self._stop_count = 0
+        self._on_the_way = 0
+        self._this_run: set[str] = set()
         self._last_progress_emit: dict[str, float] = {}
 
         self._worker = DownloadWorker(
@@ -269,7 +259,6 @@ class DesktopApi(MoreSteps):
         self._video_worker = VideoCleanWorker(env=self._tools)
         self._video_batch_stop = threading.Event()
 
-        # Step 3: Multi-format File Converter state
         self._conv_lock = threading.Lock()
         self._conv_items: list[ConvertItem] = []
         self._conv_by_id: dict[str, ConvertItem] = {}
@@ -277,7 +266,6 @@ class DesktopApi(MoreSteps):
         self._conv_stop = threading.Event()
         self._conv_proc: Optional[subprocess.Popen] = None
 
-        # Step 4-7 workers
         self._care = SystemCare(
             config=self._config,
             emit=self._emit,
@@ -290,7 +278,6 @@ class DesktopApi(MoreSteps):
         self._whisper_runner = WhisperRunner(env=self._tools)
         self._media_worker = MediaStudioWorker(env=self._tools)
 
-        # Step 8: Vietnamese Translator, Auto-Vietsub & Floating Clipboard Translator
         self._resource_dir = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
         self._vietsub_lock = threading.Lock()
         self._vietsub_running = False
@@ -298,22 +285,19 @@ class DesktopApi(MoreSteps):
         self._vietsub_proc: Optional[subprocess.Popen] = None
         self._vietsub_whisper = WhisperRunner(env=self._tools)
         self._dub_preview_cache: dict[tuple[str, str], dict[str, Any]] = {}
-        # Last transcript / translation with its word times: lets the UI change the cutting style
-        # at once, without listening to the video or translating again.
         self._whisper_cut: tuple[list[Sentence], str] = ([], "landscape")
         self._vietsub_cut: tuple[Optional[SubtitleSource], str] = (None, "landscape")
-        self._vietsub_shown: list[tuple[SubtitleSource, str]] = []  # translated tracks on the page, with their sentences
+        self._vietsub_shown: list[tuple[SubtitleSource, str]] = []
         self._layout_seen: tuple[Any, str] = (None, "landscape")
         self._whisper_busy = False
         self._step5_lock = threading.Lock()
         self._embed_stop = threading.Event()
-        self._embedding: dict[str, Optional[subprocess.Popen]] = {}  # Step 5 exports being written
+        self._embedding: dict[str, Optional[subprocess.Popen]] = {}
         self._clip_history: list[dict[str, Any]] = []
         self._mini_window: Optional[webview.Window] = None
         self._mini_ready = False
         self._clip_monitor = ClipboardTranslateMonitor(self.read_clipboard, self._on_clip_translated)
 
-        # Step 8 Live Web Video Vietsub (WASAPI Loopback + GPU Whisper + Cinema Overlay)
         self._live_runner = LiveVietsubRunner(env=self._tools)
         self._live_overlay: Optional[webview.Window] = None
         self._live_overlay_ready = False
@@ -322,12 +306,11 @@ class DesktopApi(MoreSteps):
         self._live_status_text = "Sẵn sàng"
         self._live_clickthrough = False
 
-        self._init_more()  # Steps 9 to 12
+        self._init_more()
         self._update = SelfUpdate(Path(sys.executable).resolve(), self._emit, self._on_log, self._at_work)
 
     @property
     def _env(self) -> EnvInfo:
-        """The helper programs. They are looked for while the window opens: whoever asks before that is done waits."""
         self._tools_known.wait()
         return self._tools
 
@@ -385,15 +368,13 @@ class DesktopApi(MoreSteps):
             }
         )
 
-    # ===== App Bootstrap & Environment =====
-
     def get_initial_state(self) -> dict[str, Any]:
         self._ui_ready = True
         self._care.start()
         if getattr(sys, "frozen", False) and "--self-test" not in sys.argv:
             self._update.start()
         if self._update.updated and self._config.path.with_name("Vietsub_Browser_Extension").exists():
-            self._put_extension()  # the browser takes the new one when it starts again
+            self._put_extension()
         with self._lock:
             items_data = [it.to_dict() for it in self._items]
         with self._conv_lock:
@@ -401,7 +382,7 @@ class DesktopApi(MoreSteps):
         return {
             "version": VERSION,
             "update": {"ready": self._update.ready, "done": self._update.updated, "failed": self._update.failed},
-            "env": self._tools.to_dict() if self._tools_known.is_set() else None,  # else it comes as an event
+            "env": self._tools.to_dict() if self._tools_known.is_set() else None,
             "options": self._config.get_section("youtube"),
             "cleaner": self._config.get_section("ai_cleaner"),
             "converter": self._config.get_section("converter"),
@@ -444,10 +425,6 @@ class DesktopApi(MoreSteps):
         return self._update.apply()
 
     def _at_work(self) -> bool:
-        """Is something being made right now? What the steps do in the background runs in threads that carry the names of these functions.
-
-        A call that works while the page waits for it gives its thread such a name itself.
-        """
         return bool(self._probing_count or self._worker.is_running or self._live_runner.is_running or self._care.busy or self._jobs) or any(
             thread.name.endswith(("(_w)", "(_worker)", "(_batch_worker)")) for thread in threading.enumerate()
         )
@@ -455,7 +432,7 @@ class DesktopApi(MoreSteps):
     def save_youtube_options(self, options: dict[str, Any]) -> bool:
         if not isinstance(options, dict):
             return False
-        allowed = (  # the folder is kept by choose_folder
+        allowed = (
             "quality",
             "subtitle_mode",
             "include_playlist",
@@ -481,8 +458,6 @@ class DesktopApi(MoreSteps):
             return _win_clipboard_set(s)
         except Exception:
             return False
-
-    # ===== Native Folder & File Actions =====
 
     def open_output_dir(self, path_str: str = "") -> bool:
         target = Path(path_str or self._config.get_nested("youtube", "output_dir"))
@@ -529,8 +504,6 @@ class DesktopApi(MoreSteps):
         self._emit({"type": "toast", "text": "File không còn ở chỗ cũ, có thể đã bị đổi tên hoặc chuyển đi.", "level": "warn"})
         return False
 
-    # ===== Step 2: AI Watermark & Format Cleaner (Text & Image) =====
-
     def save_cleaner_options(self, section_key: str, data: dict[str, Any]) -> bool:
         if section_key not in ("text_options", "image_options", "video_options") or not isinstance(data, dict):
             return False
@@ -550,13 +523,12 @@ class DesktopApi(MoreSteps):
         return clean_ai_text(raw_text or "", opts)
 
     def load_text_file(self, path: str = "") -> dict[str, Any]:
-        """path: a file that was dropped; without it Windows asks for one. The same goes for `paths` in the functions below."""
         chosen = path or next(iter(self._ask("OPEN", file_types=("Văn bản (*.txt;*.md;*.srt;*.csv;*.json)", "Tất cả file (*.*)"))), "")
         if not chosen:
             return {"ok": False}
         p = Path(chosen)
         try:
-            content = read_subtitle_text(p)  # also what Notepad saved as "Unicode" or ANSI
+            content = read_subtitle_text(p)
             self._on_log(f"[Bước 2 - Chữ] Đã mở file: {p.name}")
             return {"ok": True, "path": str(p), "name": p.name, "content": content}
         except FileNotFoundError:
@@ -568,7 +540,7 @@ class DesktopApi(MoreSteps):
         if self._window is None:
             return {"ok": False}
         out_dir = self._config.get_nested("ai_cleaner", "output_dir")
-        with contextlib.suppress(OSError):  # without it the window begins in another folder
+        with contextlib.suppress(OSError):
             Path(out_dir).mkdir(parents=True, exist_ok=True)
         dialog_type = getattr(getattr(webview, "FileDialog", None), "SAVE", getattr(webview, "SAVE_DIALOG", 30))
         res = self._window.create_file_dialog(
@@ -581,7 +553,7 @@ class DesktopApi(MoreSteps):
             return {"ok": False}
         target = Path(str(res[0]) if isinstance(res, (list, tuple)) else str(res))
         try:
-            target.write_text(content or "", encoding="utf-8-sig" if target.suffix.lower() == ".csv" else "utf-8", errors="replace")  # Excel needs the mark
+            target.write_text(content or "", encoding="utf-8-sig" if target.suffix.lower() == ".csv" else "utf-8", errors="replace")
             self._on_log(f"✔ [Bước 2 - Chữ] Đã lưu văn bản sạch: {target}")
             return {"ok": True, "path": str(target), "name": target.name}
         except Exception as exc:
@@ -600,7 +572,6 @@ class DesktopApi(MoreSteps):
         first: Callable[[str], dict[str, Any]],
         others: Callable[[str], dict[str, Any]],
     ) -> list[dict[str, Any]]:
-        """The first file that can be read comes with a picture of it, the others only with their facts."""
         loaded: list[dict[str, Any]] = []
         unread: list[str] = []
         for path in paths:
@@ -614,7 +585,6 @@ class DesktopApi(MoreSteps):
         return loaded
 
     def paste_image_from_clipboard(self) -> dict[str, Any]:
-        """Paste image bitmap, copied Explorer image file(s), or copied image file path(s)."""
         img_exts = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
         loaded: list[dict[str, Any]] = []
 
@@ -623,7 +593,6 @@ class DesktopApi(MoreSteps):
         except Exception:
             clip = None
 
-        # Case 1: Image bitmap directly in clipboard (Copy Image / Win+Shift+S)
         if isinstance(clip, Image.Image):
             clip_dir = Path(tempfile.gettempdir()) / "tienich_clipboard"
             clip_dir.mkdir(parents=True, exist_ok=True)
@@ -636,7 +605,6 @@ class DesktopApi(MoreSteps):
             self._on_log(f"Đã dán ảnh vừa copy ({info['width']}×{info['height']}).")
             return {"ok": True, "source": "bitmap", "files": loaded}
 
-        # Case 2: Copied file(s) from Windows Explorer (Ctrl+C on files)
         candidate_paths: list[Path] = []
         if isinstance(clip, list):
             for entry in clip:
@@ -644,7 +612,6 @@ class DesktopApi(MoreSteps):
                 if p.is_file() and p.suffix.lower() in img_exts:
                     candidate_paths.append(p)
 
-        # Case 3: Plain text path(s) in clipboard (e.g. Windows "Copy as path")
         if not candidate_paths:
             txt = self.read_clipboard().strip()
             if txt:
@@ -699,7 +666,7 @@ class DesktopApi(MoreSteps):
             return {"ok": False, "error": f"Không đọc được {Path(src).name}. File có thể bị hỏng."}
 
     def save_cleaned_image(self, payload: dict[str, Any]) -> dict[str, Any]:
-        threading.current_thread().name += " (_worker)"  # for _at_work
+        threading.current_thread().name += " (_worker)"
         src = str(payload.get("path") or "")
         if not src or not Path(src).exists():
             return {"ok": False, "error": "Không tìm thấy file ảnh này nữa."}
@@ -800,8 +767,6 @@ class DesktopApi(MoreSteps):
 
         threading.Thread(target=_batch_worker, daemon=True).start()
         return {"ok": True, "total": len(valid_paths)}
-
-    # ===== Step 2C: AI Video / Clip Watermark & Metadata Cleaner =====
 
     def _load_video_with_frame(self, path_str: str) -> dict[str, Any]:
         info = inspect_video_metadata(path_str, self._env)
@@ -1049,8 +1014,6 @@ class DesktopApi(MoreSteps):
         self._video_worker.stop()
         return True
 
-    # ===== Step 3: Multi-Format File Converter =====
-
     def _emit_convert_sync(self) -> None:
         with self._conv_lock:
             items_data = [it.to_dict() for it in self._conv_items]
@@ -1060,7 +1023,7 @@ class DesktopApi(MoreSteps):
     def save_converter_options(self, data: dict[str, Any]) -> bool:
         if not isinstance(data, dict):
             return False
-        for key in ("dpi", "pptx_mode", "page_range", "merge_multi"):  # the folder is kept by choose_folder
+        for key in ("dpi", "pptx_mode", "page_range", "merge_multi"):
             if key in data:
                 self._config.set_nested("converter", key, data[key], autosave=False)
         self._config.save()
@@ -1248,14 +1211,13 @@ class DesktopApi(MoreSteps):
         def _set_proc(proc: Optional[subprocess.Popen]) -> None:
             with self._conv_lock:
                 self._conv_proc = proc
-            if proc is not None and self._conv_stop.is_set():  # "Dừng" came while ffmpeg was still starting
+            if proc is not None and self._conv_stop.is_set():
                 _kill_proc_tree(proc)
 
         def _worker() -> None:
             done_cnt = 0
             err_cnt = 0
             try:
-                # Special fast-path: merge multiple pending images into 1 PDF or 1 PPTX if merge_multi is enabled
                 if opts.merge_multi and len(pending) >= 2:
                     all_img = all(it.category == "image" for it in pending)
                     first_target = pending[0].target_format
@@ -1289,7 +1251,7 @@ class DesktopApi(MoreSteps):
                 for it in pending:
                     if self._conv_stop.is_set():
                         break
-                    if it.id not in self._conv_by_id:  # taken off the list meanwhile
+                    if it.id not in self._conv_by_id:
                         continue
                     it.status = "converting"
                     it.progress = 5.0
@@ -1350,7 +1312,7 @@ class DesktopApi(MoreSteps):
         self._emit({"type": "convert_item_update", "item": item.to_dict(), "is_converting": True})
 
     def merge_convert_pdfs(self, out_dir_override: str = "", page_range: str = "") -> dict[str, Any]:
-        threading.current_thread().name += " (_worker)"  # for _at_work
+        threading.current_thread().name += " (_worker)"
         with self._conv_lock:
             if self._conv_running:
                 return {"ok": False, "error": "Đang chuyển đổi, đợi xong đã."}
@@ -1377,8 +1339,6 @@ class DesktopApi(MoreSteps):
         if proc is not None:
             _kill_proc_tree(proc)
         return True
-
-    # ===== Step 4: Windows Driver Health, Backup/Restore & 1-Click Setup =====
 
     def step4_scan_hardware(self) -> dict[str, Any]:
         try:
@@ -1413,7 +1373,6 @@ class DesktopApi(MoreSteps):
         return self._care.go(threading.Thread(target=_w, daemon=True))
 
     def _driver_work(self, work: Callable[[], dict[str, Any]], trouble: Callable[[OSError], str]) -> dict[str, Any]:
-        """Backup and restore end with an answer whatever happens (drive gone, Windows silent for minutes)."""
         try:
             return work()
         except subprocess.TimeoutExpired:
@@ -1455,7 +1414,6 @@ class DesktopApi(MoreSteps):
         return self._care.go(threading.Thread(target=_w, daemon=True))
 
     def step4_look(self, part: str) -> bool:
-        """Look again for new drivers ("drivers") or new versions of programs ("apps")."""
         return self._care.look(part)
 
     def step4_set_auto(self, on: bool) -> bool:
@@ -1486,8 +1444,6 @@ class DesktopApi(MoreSteps):
 
     def step4_open_url(self, url: str) -> bool:
         return open_external_url(url) if str(url).startswith("https://") else False
-
-    # ===== Step 5: Offline Whisper AI Speech-to-Text & Subtitle Generator =====
 
     def step5_pick_media(self, paths: Optional[list[str]] = None) -> dict[str, Any]:
         paths = paths or self._ask("OPEN", file_types=("Video và âm thanh (*.mp4;*.mov;*.mkv;*.webm;*.mp3;*.wav;*.m4a;*.ogg;*.flac)", "Tất cả (*.*)"))
@@ -1524,16 +1480,14 @@ class DesktopApi(MoreSteps):
         return {"ok": False, "error": "Chưa có file video hay file tiếng nào được copy."}
 
     def _subtitle_layout(self, media_path: str) -> str:
-        """Tall clips (phone, Shorts, TikTok) get shorter subtitle lines than wide ones."""
         if not media_path or not Path(media_path).is_file():
             return "landscape"
         known = (media_path, os.path.getmtime(media_path))
-        if self._layout_seen[0] != known:  # looking takes a moment, and every re-cut asks
+        if self._layout_seen[0] != known:
             self._layout_seen = (known, layout_for(*probe_video_size(media_path, self._env)))
         return self._layout_seen[1]
 
     def _cut_transcript(self, res: dict[str, Any], src: str, cut_style: str) -> list[dict[str, Any]]:
-        """Short cues for a (possibly unfinished) transcript; keeps the sentences for step5_recut."""
         sentences = build_sentences(res.get("segments") or [])
         layout = self._subtitle_layout(src)
         self._whisper_cut = (sentences, layout)
@@ -1542,7 +1496,6 @@ class DesktopApi(MoreSteps):
         return res["cues"]
 
     def step5_recut(self, cut_style: str) -> dict[str, Any]:
-        """Cut the last transcript again in another style."""
         sentences, layout = self._whisper_cut
         self._config.set_nested("whisper", "cut_style", normalize_style(cut_style), autosave=True)
         if not sentences:
@@ -1575,7 +1528,7 @@ class DesktopApi(MoreSteps):
             self._emit({"type": "whisper_state", "running": True, "text": "Đang mở bộ nghe…"})
             self._emit({"type": "status", "text": f"Đang bóc băng {Path(src).name}…", "busy": True})
             try:
-                self._env  # waits until the tools are known
+                self._env
                 res = self._whisper_runner.run(
                     src,
                     model_name=model,
@@ -1619,7 +1572,6 @@ class DesktopApi(MoreSteps):
         return True
 
     def step5_stop_embed(self) -> bool:
-        """Stop the exports that are being written."""
         self._embed_stop.set()
         with self._step5_lock:
             running = [proc for proc in self._embedding.values() if proc is not None]
@@ -1677,7 +1629,7 @@ class DesktopApi(MoreSteps):
                 more = bool(self._embedding)
             self._emit({"type": "whisper_embed_done", "ok": made is not None, "output_path": str(made or ""), "text": text, "more": more})
             self._emit({"type": "status", "text": text, "busy": more})
-            if made or not self._embed_stop.is_set():  # the user may be on another page by now
+            if made or not self._embed_stop.is_set():
                 self._emit({"type": "toast", "text": text, "level": "ok" if made else "err"})
 
         def _w() -> None:
@@ -1707,8 +1659,6 @@ class DesktopApi(MoreSteps):
         threading.Thread(target=_w, daemon=True).start()
         return {"ok": True}
 
-    # ===== Step 6: Media Studio (Cut / Target-MB Compress / Merge / Frames) =====
-
     def step6_cut_compress(self, payload: dict[str, Any]) -> dict[str, Any]:
         if self._media_worker.is_running:
             return {"ok": False, "error": "Đang làm một video khác, đợi xong hoặc bấm Dừng."}
@@ -1722,7 +1672,7 @@ class DesktopApi(MoreSteps):
         problem = _folder_problem(out_dir)
         if problem:
             return {"ok": False, "error": problem}
-        dest = free_name(out_dir / output_name(src_p.stem, f"_{tag}.mp4"))  # the part cut before this one stays
+        dest = free_name(out_dir / output_name(src_p.stem, f"_{tag}.mp4"))
 
         def _w() -> None:
             self._emit({"type": "media_studio_state", "running": True, "progress": 0, "text": f"Đang xuất {src_p.name}…"})
@@ -1819,7 +1769,6 @@ class DesktopApi(MoreSteps):
         problem = _folder_problem(out_root)
         if problem:
             return {"ok": False, "error": problem}
-        # Not among the pictures of an earlier run
         target_folder = out_root if fps <= 0 else free_name(out_root / f"{src_p.stem}_frames", folder=True)
 
         def _w() -> None:
@@ -1856,8 +1805,6 @@ class DesktopApi(MoreSteps):
     def step6_stop(self) -> bool:
         self._media_worker.stop()
         return True
-
-    # ===== Step 7: Image Studio (Offline AI Remove-BG & Batch Resize/Compress) =====
 
     def step7_rembg_preview(self, payload: dict[str, Any]) -> dict[str, Any]:
         src = str(payload.get("path") or "")
@@ -1963,7 +1910,7 @@ class DesktopApi(MoreSteps):
         return {"ok": True}
 
     def step7_batch_resize(self, paths: list[str], payload: dict[str, Any]) -> dict[str, Any]:
-        threading.current_thread().name += " (_worker)"  # for _at_work
+        threading.current_thread().name += " (_worker)"
         valid = [p for p in (paths or []) if p and Path(p).is_file()]
         if not valid:
             return {"ok": False, "error": "Vui lòng chọn ít nhất 1 ảnh để đổi kích thước."}
@@ -1983,8 +1930,6 @@ class DesktopApi(MoreSteps):
         if res.get("ok"):
             self._on_log(f"✔ [Bước 7] Đã đổi cỡ {res['count']} ảnh, lưu vào {res['output_dir']}")
         return res
-
-    # ===== Step 8: Vietnamese Translator, Auto-Vietsub & Floating Clipboard Translator =====
 
     def _on_clip_translated(self, item: dict[str, Any]) -> None:
         with self._vietsub_lock:
@@ -2064,7 +2009,6 @@ class DesktopApi(MoreSteps):
         return {"ok": True, "kind": "media", "path": str(p), "name": p.name, "size_bytes": p.stat().st_size}
 
     def _begin_vietsub(self) -> bool:
-        """Step 8 does one thing at a time."""
         with self._vietsub_lock:
             if self._vietsub_running:
                 return False
@@ -2149,11 +2093,10 @@ class DesktopApi(MoreSteps):
         self._config.set_nested("vietsub", "cut_style", cut_style, autosave=False)
         self._config.set_nested("vietsub", "bilingual_order", bilingual_order, autosave=True)
 
-        # Normalize whisper language code (zh-CN -> zh)
         whisper_lang = "zh" if src_lang.lower().startswith("zh") else src_lang
 
         def _w() -> None:
-            segments: list[dict[str, Any]] = []  # handed back when only the translation fails: no need to listen again
+            segments: list[dict[str, Any]] = []
             try:
                 self._on_log(f"▶ [Bước 8 - Auto Vietsub] Giai đoạn 1/2: Bóc băng GPU Whisper ({model}) cho {Path(src).name}...")
                 self._emit({"type": "vietsub_state", "running": True, "progress": 8, "text": "Đang nghe lời nói trong clip…"})
@@ -2174,7 +2117,7 @@ class DesktopApi(MoreSteps):
                         pct = 20.0 + 35.0 * min(1.0, float(ev.get("end") or 0.0) / max(length, 1.0))
                         self._emit({"type": "vietsub_state", "running": True, "progress": round(pct, 1), "text": f"Đang chép lại lời nói: {count} câu"})
 
-                self._env  # waits until the tools are known
+                self._env
                 w_res = self._vietsub_whisper.run(
                     src,
                     model_name=model,
@@ -2243,7 +2186,6 @@ class DesktopApi(MoreSteps):
         return {"ok": True}
 
     def step8_recut(self, payload: dict[str, Any]) -> dict[str, Any]:
-        """Cut the current subtitles again (other style / other bilingual order) without re-translating."""
         cut_style = normalize_style(payload.get("cut_style"))
         bilingual_order = str(payload.get("bilingual_order") or "vi_top")
         self._config.set_nested("vietsub", "cut_style", cut_style, autosave=False)
@@ -2257,22 +2199,20 @@ class DesktopApi(MoreSteps):
         try:
             edited = dict(payload.get("edited") or {})
             problem = wrong_time_line(str(edited["vi_srt"])) if str(edited.get("vi_srt") or "").strip() else ""
-            if problem:  # cut like this, two cues would become one
+            if problem:
                 return {"ok": False, "error": problem}
             tracks = build_tracks(source, cut_style, bilingual_order, layout)
             shown, spoken = tracks["vi_srt"], source
             tracks["corrected"] = False
             corrected = self._corrected_source(str(edited.get("vi_srt") or ""))
-            if corrected:  # same cues, other words: they belong into every track
+            if corrected:
                 typed = str(edited.pop("vi_srt"))
                 same_cut = _cue_times(typed) <= _cue_times(shown)
                 tracks = {**build_tracks(corrected, cut_style, bilingual_order, layout), "orig_srt": tracks["orig_srt"], "corrected": True}
                 shown, spoken = tracks["vi_srt"], corrected
                 if same_cut:
-                    tracks["vi_srt"] = typed  # with the rows as the user wants them
-            # The next edits start from what the page shows now
+                    tracks["vi_srt"] = typed
             self._vietsub_shown = [(src, track) for src, track in self._vietsub_shown if track != shown][-20:] + [(spoken, shown)]
-            # What the user typed by hand wins over the machine translation
             for key, text in edited.items():
                 if key in ("vi_srt", "orig_srt") and str(text).strip():
                     tracks[key] = recut_srt(str(text), cut_style, layout, join_lines=not line_by_line(source))
@@ -2284,7 +2224,6 @@ class DesktopApi(MoreSteps):
             return {"ok": False, "error": str(exc)}
 
     def _corrected_source(self, typed: str) -> Optional[SubtitleSource]:
-        """The sentences with what the user typed into the translated track. None if cues were moved."""
         source, _ = self._vietsub_cut
         if source is None or not typed.strip():
             return None
@@ -2371,8 +2310,6 @@ class DesktopApi(MoreSteps):
         return {"ok": True}
 
     def _dub_lines(self, srt_content: str, edited: bool) -> list[dict[str, Any]]:
-        """What the voice reads. The subtitles on screen are cut short and may hold the end of one
-        sentence and the start of the next, so the voice gets the sentences behind them."""
         source, _ = self._vietsub_cut
         if source is None or edited:
             corrected = self._corrected_source(srt_content)
@@ -2382,7 +2319,6 @@ class DesktopApi(MoreSteps):
         return speech_lines(source.sentences, source.texts)
 
     def step8_dub_video(self, payload: dict[str, Any]) -> dict[str, Any]:
-        """Lồng tiếng AI: read the translated subtitles aloud and mix the voice over the clip."""
         def _reject(msg: str) -> dict[str, Any]:
             return {"ok": False, "error": msg}
 
@@ -2512,7 +2448,6 @@ class DesktopApi(MoreSteps):
         return {"ok": True}
 
     def step8_dub_preview(self, payload: dict[str, Any]) -> dict[str, Any]:
-        """Short spoken sample of the chosen voice, as a data: URL the UI can play."""
         lang = str(payload.get("dst_lang") or "vi")
         voice = str(payload.get("voice") or "female")
         cached = self._dub_preview_cache.get((lang, voice))
@@ -2530,7 +2465,7 @@ class DesktopApi(MoreSteps):
             "fallback": res["fallback"],
             "fallback_reason": str(res["fallback_reason"] or "").strip().rstrip("."),
         }
-        if not res["fallback"]:  # a fallback sample is not cached: the real voice may be back next time
+        if not res["fallback"]:
             self._dub_preview_cache[(lang, voice)] = out
         return out
 
@@ -2626,8 +2561,6 @@ class DesktopApi(MoreSteps):
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
-    # ===== Step 8D: Real-Time Live Web Video Vietsub + Frameless Cinema Subtitle Overlay =====
-
     def _apply_live_overlay_win32(self, opacity: float, clickthrough: bool) -> None:
         if sys.platform != "win32":
             return
@@ -2657,9 +2590,8 @@ class DesktopApi(MoreSteps):
             u32.SetWindowLongW(hwnd, GWL_EXSTYLE, ex)
             alpha = max(115, min(255, int(round(float(opacity) * 255))))
             u32.SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA)
-            # Windows 11 rounded corners on frameless overlay
             dwmapi = ctypes.windll.dwmapi
-            pref = ctypes.c_int(2)  # DWMWCP_ROUND
+            pref = ctypes.c_int(2)
             dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(pref), ctypes.sizeof(pref))
         except Exception:
             pass
@@ -2699,7 +2631,6 @@ class DesktopApi(MoreSteps):
         if not overlay_entry.exists():
             return {"ok": False, "error": "Không tìm thấy giao diện thanh phụ đề nổi."}
 
-        # At the bottom in the middle, just above the taskbar
         left, _, right, bottom = free_screen()
         bar_w, bar_h = min(940, max(560, right - left - 140)), 142
         pos_x, pos_y = left + (right - left - bar_w) // 2, bottom - bar_h - 24
@@ -2782,7 +2713,6 @@ class DesktopApi(MoreSteps):
 
         if not (self._env.has_whisper and self._env.has_live_audio):
             return {"ok": False, "error": NO_EARS}
-        # Open floating Cinema Subtitle Bar automatically
         if payload.get("open_overlay", True):
             self.step8_open_live_overlay()
 
@@ -2792,7 +2722,7 @@ class DesktopApi(MoreSteps):
         self._emit({"type": "status", "text": self._live_status_text, "busy": True})
         self._on_log(f"🔴 [Bước 8 - Live Vietsub] Bắt đầu nghe âm thanh hệ thống (model={model}, {src_lang}→{dst_lang}, speed={speed})...")
 
-        with self._vietsub_lock:  # every session counts from 0: this one goes on after the last line of the one before
+        with self._vietsub_lock:
             before = max((float(sub["t_end"]) for sub in self._live_subs), default=0.0)
 
         def _on_ev(ev: dict[str, Any]) -> None:
@@ -2827,7 +2757,6 @@ class DesktopApi(MoreSteps):
                 self._emit(msg)
                 self._emit_live_overlay(msg)
             elif kind == "sub":
-                # Only commit finalized utterances into SRT history; stream ALL partials live!
                 if not ev.get("partial", False):
                     with self._vietsub_lock:
                         self._live_subs.append({**ev, "t_start": float(ev.get("t_start") or 0) + before, "t_end": float(ev.get("t_end") or 0) + before})
@@ -2947,7 +2876,6 @@ class DesktopApi(MoreSteps):
         return {"ok": True, "output_path": str(dest), "output_name": dest.name, "count": len(segs)}
 
     def _put_extension(self) -> Path:
-        """The browser loads the extension from a folder that stays: next to the settings. Not over the source, beside which TrumCuoi.spec lies."""
         folder = self._config.path.with_name("Vietsub_Browser_Extension")
         if not folder.with_name("TrumCuoi.spec").exists():
             with contextlib.suppress(OSError):
@@ -2955,14 +2883,12 @@ class DesktopApi(MoreSteps):
         return folder
 
     def step8_open_extension_folder(self) -> dict[str, Any]:
-        """Ensure Vietsub_Browser_Extension exists, copy its path to clipboard, and open it."""
         ext_dir = self._put_extension()
         if not ext_dir.exists():
             return {"ok": False, "error": "Không tìm thấy thư mục Vietsub_Browser_Extension."}
         try:
             self.write_clipboard(str(ext_dir))
             os.startfile(str(ext_dir))
-            # Also try opening chrome://extensions directly in Chrome so user installs in 3 seconds!
             chrome_candidates = [
                 Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Google" / "Chrome" / "Application" / "chrome.exe",
                 Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")) / "Google" / "Chrome" / "Application" / "chrome.exe",
@@ -2978,27 +2904,18 @@ class DesktopApi(MoreSteps):
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
-    # ===== Step 1 Queue & Download Controls =====
-
     def tidy_links(self, raw_text: str) -> dict[str, Any]:
-        """What was pasted into the box, each clip once. `same` tells how many links were left out."""
         urls = parse_urls_from_text(raw_text or "")
         same = count_links(raw_text or "") - len(urls)
         return {"text": "\n".join(urls) if same else raw_text, "same": same}
 
     def _is_here(self, item: QueueItem) -> bool:
-        """In work, or finished with its file still in the folder of now."""
         if item.status == "done":
             folder = str(self._config.get_nested("youtube", "output_dir"))
             return os.path.isfile(item.output_path) and os.path.normcase(os.path.dirname(item.output_path)) == os.path.normcase(os.path.normpath(folder))
         return item.status not in ("error", "cancelled")
 
     def _leave_out_same(self, urls: list[str], opts: DownloadOptions) -> tuple[list[str], int, int]:
-        """Links whose clip the list has already, as the same kind of file, are not read again: a finished card comes up,
-        a failed one makes room for its new try.
-
-        Returns what is left, and how many of the others are done and how many still to come.
-        """
         left, done, coming = [], 0, 0
         gone: set[str] = set()
         up: list[QueueItem] = []
@@ -3025,7 +2942,7 @@ class DesktopApi(MoreSteps):
         return left, done, coming
 
     def enqueue_urls(self, raw_text: str, opts_dict: dict[str, Any], auto_start: bool = True) -> dict[str, Any]:
-        if not (self._env.has_yt_dlp and self._env.has_ffmpeg):  # yt-dlp needs ffmpeg to put picture and sound together
+        if not (self._env.has_yt_dlp and self._env.has_ffmpeg):
             return {"ok": False, "error": NO_FFMPEG if self._env.has_yt_dlp else NO_DOWNLOADER}
 
         urls = parse_urls_from_text(raw_text or "")
@@ -3050,7 +2967,7 @@ class DesktopApi(MoreSteps):
             self._emit({"type": "toast", "text": text, "level": "ok"})
         if not urls:
             if auto_start:
-                self.start_downloads()  # it may have been set aside for later
+                self.start_downloads()
             return {"ok": True, "count": 0}
 
         cards = [QueueItem(url=url, options=opts, status="reading") for url in urls]
@@ -3077,10 +2994,9 @@ class DesktopApi(MoreSteps):
         return {"ok": True, "count": len(urls)}
 
     def _probe_thread(self, links: list[tuple[str, DownloadOptions, Optional[QueueItem]]], auto_start: bool, stops: int) -> None:
-        """Read links one by one. The third value is the card that a second try belongs to."""
         added: list[QueueItem] = []
         failed = 0
-        known: dict[tuple[str, int], QueueItem] = {}  # a post is read once for all of its cards
+        known: dict[tuple[str, int], QueueItem] = {}
         refused: dict[str, Exception] = {}
         blocked: Optional[YouTubeBlocked] = None
         same = 0
@@ -3103,7 +3019,7 @@ class DesktopApi(MoreSteps):
                     raise blocked
                 if (url, part) in known:
                     found = [known.pop((url, part))]
-                    found[0].options = opts  # not those of the card for which it was read
+                    found[0].options = opts
                 else:
                     if is_youtube_url(url):
                         youtube_turns.wait(lambda: not self._ui_ready or halted())
@@ -3118,14 +3034,13 @@ class DesktopApi(MoreSteps):
                     added += put
                     same += len(found) - len(put)
                     if auto_start and put and not halted():
-                        self.start_downloads()  # the first ones need not wait for the last link
+                        self.start_downloads()
             except Exception as exc:
-                if not self._ui_ready:  # the app is being closed: the card stays as it is, "Thử lại" reads it next time
+                if not self._ui_ready:
                     return
                 refused[url] = exc
                 blocked = exc if isinstance(exc, YouTubeBlocked) else blocked
                 self._on_log(f"✖ Không thể đọc link {url}: {exc}")
-                # Keep the link in the list with the reason, a message at the edge of the window is gone too soon
                 failed += len(self._put_in_list([QueueItem(url=url, options=opts, part=part, status="error", error_message=str(exc))], card) or ())
 
         with self._lock:
@@ -3133,7 +3048,7 @@ class DesktopApi(MoreSteps):
             pc = self._probing_count
             self._on_the_way -= auto_start
             stopped = halted()
-            if stopped:  # "Thử lại" reads the rest
+            if stopped:
                 for _, _, card in links:
                     if card and card.status == "reading":
                         card.status = "cancelled"
@@ -3156,17 +3071,13 @@ class DesktopApi(MoreSteps):
         elif same:
             text = f"{same} link đang có trong danh sách rồi."
             self._emit({"type": "toast", "text": text, "level": "ok"})
-        elif pc or self._worker.is_running:  # the card was taken out of the list meanwhile, and something else goes on
+        elif pc or self._worker.is_running:
             return
         else:
             text = "Sẵn sàng"
         self._emit({"type": "status", "text": text, "busy": self._worker.is_running})
 
     def _put_in_list(self, items: list[QueueItem], card: Optional[QueueItem]) -> Optional[list[QueueItem]]:
-        """Add what was read, in the place of `card` if there is one, and return it: None if that was removed meanwhile.
-
-        A short link shows only now which clip it leads to. If the list has that already it is left out, and a card of it that had failed goes.
-        """
         with self._lock:
             at = next((n for n, it in enumerate(self._items) if it.id in self._from_before), len(self._items))
             if card is not None:
@@ -3218,12 +3129,11 @@ class DesktopApi(MoreSteps):
         return True
 
     def _try_again(self, wanted: Callable[[QueueItem], bool]) -> int:
-        """'Thử lại': download the cards again, or read the link again if that had failed already."""
         folder = self._config.get_nested("youtube", "output_dir")
         with self._lock:
             cards = [it for it in self._items if wanted(it)]
             for it in cards:
-                if "thư mục lưu" in it.error_message:  # that folder was the reason: take the one shown in the window now
+                if "thư mục lưu" in it.error_message:
                     it.options = replace(it.options, output_dir=folder)
                 it.status = "pending" if it.title else "reading"
                 it.progress = 0.0
@@ -3263,14 +3173,11 @@ class DesktopApi(MoreSteps):
         return True
 
     def clear_items(self, kind: str) -> None:
-        """Take cards out of the list, the files stay. kind: done | error | pending."""
         gone = {"done": ("done",), "error": ("error", "cancelled"), "pending": ("pending",)}[kind]
         with self._lock:
             self._items = [it for it in self._items if it.status not in gone]
             self._items_by_id = {it.id: it for it in self._items}
         self._emit_queue_sync()
-
-    # ===== Worker Callbacks =====
 
     def _on_item_update(self, item: QueueItem) -> None:
         now = time.monotonic()
@@ -3292,13 +3199,13 @@ class DesktopApi(MoreSteps):
         self._emit({"type": "log", "ts": ts, "text": text})
 
     def _on_item_done(self, item: QueueItem) -> None:
-        if item.output_path and item.options.quality != PICTURE:  # "Video vừa tải ở Bước 1" in the other steps
+        if item.output_path and item.options.quality != PICTURE:
             self._last_download = item.output_path
         self._save_list()
 
     def _on_all_finished(self) -> None:
         self._emit_queue_sync()
-        if not self._worker.was_stopped and self.start_downloads():  # a clip came in at the very last moment
+        if not self._worker.was_stopped and self.start_downloads():
             return
         with self._lock:
             ran = [x for x in self._items if x.id in self._this_run]
@@ -3318,10 +3225,8 @@ class DesktopApi(MoreSteps):
         else:
             self._emit({"type": "status", "text": "Sẵn sàng", "busy": False})
 
-    # ===== Clean Shutdown =====
-
     def shutdown(self) -> None:
-        self._tools_known.set()  # whoever waits for the tools would keep the program from ending
+        self._tools_known.set()
         self._ui_ready = False
         self._mini_ready = False
         self._live_overlay_ready = False
@@ -3359,7 +3264,7 @@ class DesktopApi(MoreSteps):
                     sub_win.destroy()
                 except Exception:
                     pass
-        shutil.rmtree(Path(tempfile.gettempdir()) / "tienich_clipboard", ignore_errors=True)  # pictures that were pasted into step 2
+        shutil.rmtree(Path(tempfile.gettempdir()) / "tienich_clipboard", ignore_errors=True)
         self._config.save()
         if self._items:
             self._save_list()

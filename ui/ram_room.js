@@ -1,26 +1,23 @@
-/* Step 13, the view RAM: what holds the memory, what idle programs can give back now, and settings that last */
-
 const rm = {
-  now: null, // the last look; null = not looked yet
-  tweaks: null, // settings of Windows; null = not looked yet
-  order: [], // the programs keep their places while the list is watched, so that no button moves away under the mouse
-  sure: "", // the button that was pressed once: what it does and to which program
-  asked: new Map(), // programs that were asked to close: key -> when
-  icons: new Map(), // the pictures of the programs: key -> data URL, "" = none
+  now: null,
+  tweaks: null,
+  order: [],
+  sure: "",
+  asked: new Map(),
+  icons: new Map(),
 };
-const LITTLE = 20 << 20; // so few bytes in idle programs are not worth a press
-const ASK_AGAIN = 10000; // a program that is still there after that is asking something, or only hid its window
-const STILL_AT_WORK = 30000; // so long after its window has closed: it may be writing its file
-const FORGET = 60000; // then its line shows the usual things again
+const LITTLE = 20 << 20;
+const ASK_AGAIN = 10000;
+const STILL_AT_WORK = 30000;
+const FORGET = 60000;
 
-// Looks again and again, but only while somebody looks at it. first: the page was just opened, or a setting has changed
 async function lookAtRam(first = false) {
   clearTimeout(rm.timer);
   if (!api() || dk.view !== "ram" || state.activePage !== dk.page) return;
   if (first) api().ram_tweaks().then((rows) => ((rm.tweaks = rows), dk.render()));
   if (!document.hidden) {
     rm.now = await api().ram_look();
-    if (first) rm.order = []; // not before: until then the rows of the last look stand there
+    if (first) rm.order = [];
     const known = new Set(rm.order);
     rm.order.push(...rm.now.apps.map((a) => a.key).filter((key) => !known.has(key)));
     const there = new Set(rm.now.apps.map((a) => a.key));
@@ -30,7 +27,7 @@ async function lookAtRam(first = false) {
       rm.icons.set(key, await api().ram_icon(key));
       if (!$("ramRoom").matches(":active")) dk.render();
     });
-    if (!$("ramRoom").matches(":active")) dk.render(); // a button is being pressed: it must not be replaced now
+    if (!$("ramRoom").matches(":active")) dk.render();
   }
   clearTimeout(rm.timer);
   rm.timer = setTimeout(lookAtRam, 2500);
@@ -46,7 +43,6 @@ function renderRam() {
   [[$("ramWays"), ramWays()], [$("ramApps"), ramApps()]].forEach(([list, html]) => html !== list.shown && refill(list, (list.shown = html)));
 }
 
-// The memory stick: sixteen chips, each a sixteenth of the RAM. Nearly full counts as full, nearly empty as empty
 function renderStick({ total, used, cached, commit, limit }) {
   const part = total / 16;
   const fill = (size, i) => {
@@ -94,14 +90,14 @@ function ramApps() {
 function ramApp(a, most) {
   const since = rm.asked.get(a.key);
   const waits = since && Date.now() - since < (a.window ? ASK_AGAIN : STILL_AT_WORK);
-  const force = !a.held; // its window hangs, or there is none that could be asked
+  const force = !a.held;
   const about = waits ? "Đang đóng…"
     : since && a.window ? "App chưa đóng. Có thể nó đang hỏi bạn lưu file, bạn xem ở cửa sổ của nó."
     : since ? "Cửa sổ đã đóng, app vẫn chạy ngầm, có thể còn đang lưu."
     : force && a.window ? "App đang treo, không trả lời." : "";
   const sure = rm.sure === `${force} ${a.key}`;
   const label = sure ? (force ? "Mất phần chưa lưu, bấm lần nữa" : "Việc đang làm sẽ dừng, bấm lần nữa") : force ? "Tắt hẳn" : "Đóng";
-  const locked = a.locked || (!a.window && a.held); // nothing to ask, and too much to lose
+  const locked = a.locked || (!a.window && a.held);
   const picture = rm.icons.get(a.key);
   const colour = 1 + ([...a.key].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7) % 13);
   const more = [`${a.count} tiến trình, giữ chỗ ${roomText(a.promised)} bộ nhớ ảo`, ...a.parts.map(([name, count]) => `${name} × ${count}`)].join("\n");
@@ -112,9 +108,8 @@ function ramApp(a, most) {
   </div>`;
 }
 
-// A program closes with the second press only: it may hold work of the user
 async function endApp(key, force) {
-  const what = `${force} ${key}`; // while it was asked politely the program may begin to hang: that is another question
+  const what = `${force} ${key}`;
   clearTimeout(rm.timer2);
   if (rm.sure !== what) {
     rm.sure = what;
@@ -136,7 +131,7 @@ function bindRam() {
   $("ramStick").innerHTML = `${`<span class="ram-chip"><i class="cached"></i><i></i></span>`.repeat(16)}<b class="pins"></b><b class="pins"></b>`;
   $("ramRoom").addEventListener("click", (e) => {
     const { end, force, tweak, back } = (e.target.closest("[data-end], [data-tweak]") || { dataset: {} }).dataset;
-    if (end && e.detail < 2) endApp(end, !!force); // a double click is one press, not a "yes, really"
+    if (end && e.detail < 2) endApp(end, !!force);
     if (tweak) startMore(13, () => api().ram_tweak(tweak, !!back));
   });
   $("btnRamGo").addEventListener("click", (e) => e.detail < 2 && startMore(13, () => api().ram_free()));

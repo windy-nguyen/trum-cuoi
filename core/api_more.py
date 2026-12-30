@@ -1,5 +1,3 @@
-"""What the page can call for the home page and for Steps 9 to 13: short videos, text to speech, sound, new file names, room on the drives and in RAM."""
-
 from __future__ import annotations
 
 import base64
@@ -40,16 +38,16 @@ from tools.vietsub_engine import translate_segments
 from tools.whisper_engine import WhisperRunner
 
 
-_KINDS = {  # what a file is for the page, which knows the steps that can take it. The first that fits counts
+_KINDS = {
     "image": {".png", ".jpg", ".jpeg", ".webp", ".bmp"},
     "video": VIDEO_EXTENSIONS,
     "sound": SOUND_TYPES & ALL_SUPPORTED_EXTENSIONS,
-    "rare_sound": SOUND_TYPES,  # rare: not for the converter
+    "rare_sound": SOUND_TYPES,
     "text": {".txt", ".md"},
     "subtitle": {".srt"},
     "rare_subtitle": {".vtt"},
     "data": {".csv", ".json"},
-    "convert": ALL_SUPPORTED_EXTENSIONS,  # only for the converter: PDF, Word, TIFF...
+    "convert": ALL_SUPPORTED_EXTENSIONS,
 }
 
 
@@ -59,13 +57,11 @@ def file_facts(path: str) -> dict[str, str]:
 
 
 def from_page(kind: type, values: dict[str, Any]) -> Any:
-    """The options of an engine from what the page sent: only names it knows, in the type of their default."""
     known = {f.name: type(f.default) for f in fields(kind)}
     return kind(**{name: known[name](value) for name, value in values.items() if name in known and value is not None})
 
 
 def _seldom(tell: Callable[[str, float], None]) -> Callable[[str, float], None]:
-    """Fast disks report thousands of times a second: the page hears it only now and then."""
     last = [0.0]
 
     def now_and_then(what: str, share: float) -> None:
@@ -77,8 +73,6 @@ def _seldom(tell: Callable[[str, float], None]) -> Callable[[str, float], None]:
 
 
 class Job:
-    """Work in the background: tells the page how far it is, and can be stopped."""
-
     def __init__(self, emit: Callable[[dict[str, Any]], None], step: int) -> None:
         self._emit, self._step = emit, step
         self.stop = threading.Event()
@@ -86,11 +80,9 @@ class Job:
         self.runner: Optional[WhisperRunner] = None
 
     def tell(self, percent: Optional[float], text: str) -> None:
-        """percent None: it cannot be said how far it is."""
         self._emit({"type": "step_job", "step": self._step, "running": True, "progress": percent, "text": text})
 
     def part(self, begin: float, end: float) -> Callable[[float, str], None]:
-        """tell() for something that is only a part of the work."""
         return lambda percent, text: self.tell(begin + (end - begin) * max(0.0, min(100.0, percent)) / 100, text)
 
     def on_proc(self, proc: Optional[subprocess.Popen]) -> None:
@@ -107,20 +99,17 @@ class Job:
 
 
 class MoreSteps:
-    """The part of DesktopApi for these steps; that class brings _env, _config, _window, _lock, _care, _emit and _on_log."""
-
     def _init_more(self) -> None:
         self._jobs: dict[int, Job] = {}
-        self._heard: tuple[Any, list[Sentence], Optional[list[str]]] = (None, [], None)  # Step 9: the words of the clip
-        self._renamed: list[tuple[str, str]] = []  # Step 12: the last run, to undo it
-        self._room: Optional[DiskRoom] = None  # Step 13: the drive or folder that was looked at last
+        self._heard: tuple[Any, list[Sentence], Optional[list[str]]] = (None, [], None)
+        self._renamed: list[tuple[str, str]] = []
+        self._room: Optional[DiskRoom] = None
         self._ram = RamRoom()
-        self._ram.programs()  # a first look, so that the page knows at once what has stood idle since
+        self._ram.programs()
         self._closing = threading.Event()
-        _dnd_state["num_listeners"] = 1  # else pywebview does not note the paths of dropped files
+        _dnd_state["num_listeners"] = 1
 
     def _run_job(self, step: int, text: str, work: Callable[[Job], dict[str, Any]]) -> dict[str, Any]:
-        """Do the work of a step in the background, one at a time. work returns what the page gets at the end."""
         with self._lock:
             if step in self._jobs:
                 return {"ok": False, "error": "Đang làm dở việc trước, đợi xong hoặc bấm Dừng."}
@@ -153,13 +142,10 @@ class MoreSteps:
         for step in list(self._jobs):
             self.step_stop(step)
 
-    # ===== Home page =====
-
     def _mood(self) -> str:
         return "night" if self._config.get_nested("look", "mood") == "night" else "day"
 
     def set_look(self, mood: str, colour: str) -> bool:
-        """Day or night, and the colour of the open page: the title bar goes on in it."""
         if mood not in ("day", "night") or not re.fullmatch(r"#[0-9a-f]{6}", colour):
             return False
         if mood != self._mood():
@@ -172,7 +158,6 @@ class MoreSteps:
         return True
 
     def files_dropped(self) -> list[dict[str, str]]:
-        """The files that were dropped on the window. The page has just handed them to pywebview, which notes their paths."""
         paths, _dnd_state["paths"] = [path for _, path in _dnd_state["paths"]], []
         return [file_facts(os.path.normpath(path)) for path in paths if os.path.exists(path)]
 
@@ -180,41 +165,35 @@ class MoreSteps:
         return [file_facts(path) for path in self._ask("OPEN", allow_multiple=True, file_types=("Tất cả file (*.*)",))]
 
     def home_paste(self) -> dict[str, Any]:
-        """What was copied: files, a picture (it becomes a file), or text."""
         try:
             clip = ImageGrab.grabclipboard()
         except Exception:
-            clip = None  # another program is using the clipboard
+            clip = None
         text = self.read_clipboard().strip()
-        if isinstance(clip, Image.Image) and not text:  # Excel puts a picture of the cells beside their text
+        if isinstance(clip, Image.Image) and not text:
             return {"files": [file_facts(info["path"]) for info in self.paste_image_from_clipboard().get("files", [])], "text": ""}
         names = [str(name) for name in clip] if isinstance(clip, list) else [line.strip().strip("\"'") for line in text.splitlines()[:200]]
         return {"files": [file_facts(os.path.normpath(name)) for name in names if os.path.isabs(name) and os.path.exists(name)], "text": text}
 
     def pc_state(self) -> dict[str, Any]:
-        """How full the RAM and the drive of Windows are."""
         ram, drive = totals(), os.environ.get("SystemDrive", "C:")
         room = shutil.disk_usage(drive + "\\")
         return {"ram": ram["used"] / ram["total"], "free": room.free, "total": room.total, "drive": drive.rstrip(":")}
 
-    # ===== Files, folders, settings =====
-
     def _ask(self, kind: str, **options: Any) -> list[str]:
-        """The dialog of Windows for files (OPEN) or a folder (FOLDER). [] = cancelled."""
         if self._window is None:
             return []
         dialog = getattr(getattr(webview, "FileDialog", None), kind, {"OPEN": 10, "FOLDER": 20}[kind])
         return [os.path.normpath(str(path)) for path in self._window.create_file_dialog(dialog, **options) or ()]
 
     def choose_folder(self, section: str) -> str:
-        """Another folder for what a step makes; it is remembered."""
         key = "backup_dir" if section == "sys_driver" else "output_dir"
         now = str(self._config.get_nested(section, key, ""))
         chosen = self._ask("FOLDER", directory=now if Path(now).is_dir() else "")
         if not chosen:
             return ""
         self._config.set_nested(section, key, chosen[0])
-        if section == "youtube":  # it counts for the clips that wait, too
+        if section == "youtube":
             with self._lock:
                 for item in self._items:
                     if item.status == "pending":
@@ -223,17 +202,15 @@ class MoreSteps:
         return chosen[0]
 
     def _copied_files(self, kinds: Iterable[str] = ()) -> list[str]:
-        """Files copied in Explorer, or their paths copied as text."""
         try:
             clip = ImageGrab.grabclipboard()
         except Exception:
-            clip = None  # another program is using the clipboard
+            clip = None
         names = clip if isinstance(clip, list) else self.read_clipboard().splitlines()
         paths = (str(name).strip().strip("\"'") for name in names)
         return [p for p in paths if os.path.isfile(p) and (not kinds or Path(p).suffix.lower() in kinds)]
 
     def save_step_options(self, section: str, values: dict[str, Any]) -> bool:
-        """Remember the settings of a step. Only names that core/config.py knows, in their own type."""
         known = DEFAULT_CONFIG.get(section) or {}
         for name, value in values.items():
             if name in known and name != "output_dir":
@@ -249,10 +226,7 @@ class MoreSteps:
             raise RuntimeError(cannot_write(folder, exc)) from exc
         return folder
 
-    # ===== Step 9: short videos =====
-
     def short_preview(self, path: str, at: float, options: dict[str, Any], words: bool, lines: list[str]) -> dict[str, Any]:
-        """One picture of the new video. lines: what is said, as the page shows it; [] = not known yet."""
         try:
             opts = from_page(ShortOptions, options)
             known = lines and self._heard[0] and self._heard[0][0] == str(Path(path))
@@ -261,7 +235,6 @@ class MoreSteps:
             return {"ok": False, "error": str(exc)}
 
     def _listen(self, job: Job, src: Path, opts: ShortOptions, length: float, words: str, model: str, until: float) -> bool:
-        """What is said in the chosen part, kept in _heard. False if nobody speaks. until: percent of the job when done."""
         key = (str(src), src.stat().st_mtime, opts.start, length, words, model)
         if self._heard[0] == key:
             return bool(self._heard[1])
@@ -305,13 +278,11 @@ class MoreSteps:
         return [{"at": s.start, "text": text} for s, text in zip(sentences, texts or [s.text for s in sentences])]
 
     def _cues(self, lines: list[str]) -> list[dict[str, Any]]:
-        """The words for the picture, with the corrections of the user."""
         _, sentences, texts = self._heard
         shown = lines if len(lines) == len(sentences) else texts
         return caption_cues(sentences if shown is None else with_corrections(sentences, shown))
 
     def short_start(self, path: str, options: dict[str, Any], words: str, model: str, lines: list[str], only_listen: bool) -> dict[str, Any]:
-        """Make the video, or only write down what is said. words: off | same | vi; lines: the words as the user corrected them."""
         src = Path(path)
         if not src.is_file():
             return {"ok": False, "error": "Không thấy file video này nữa. Bạn chọn lại giúp app."}
@@ -338,10 +309,7 @@ class MoreSteps:
 
         return self._run_job(9, "Đang nghe lời nói…" if words != "off" else "Đang dựng video…", work)
 
-    # ===== Step 10: text to speech =====
-
     def voice_preview(self, text: str, options: dict[str, Any]) -> dict[str, Any]:
-        """The first sentences, read aloud."""
         try:
             start = script_of(text, "female")[:1]
             sample = text.strip()[:400].rsplit("\n", 1)[0] if start and len(start[0]["text"]) < 40 else start[0]["text"] if start else "Xin chào, đây là giọng đọc của mình."
@@ -360,7 +328,6 @@ class MoreSteps:
         }
 
     def voice_start(self, text: str, options: dict[str, Any], name: str) -> dict[str, Any]:
-        """name: of the file the text came from, or empty."""
         script = script_of(text, "female")
         if not script:
             return {"ok": False, "error": "Chưa có chữ nào để đọc."}
@@ -379,10 +346,7 @@ class MoreSteps:
 
         return self._run_job(10, "Đang chuẩn bị giọng đọc…", work)
 
-    # ===== Step 11: sound =====
-
     def sound_files(self, how: str, paths: Optional[list[str]] = None) -> dict[str, Any]:
-        """how: pick | paste | last (from Step 1) | music (one file, for underneath). paths: files that were dropped."""
         kinds = SOUND_TYPES if how == "music" else SOUND_TYPES | VIDEO_EXTENSIONS
         if not self._env.has_ffmpeg:
             return {"ok": False, "error": NO_FFMPEG}
@@ -449,16 +413,13 @@ class MoreSteps:
 
         return self._run_job(11, "Đang chuẩn bị…", work)
 
-    # ===== Step 12: new names =====
-
     def tidy_pick(self, how: str, paths: Optional[list[str]] = None) -> dict[str, Any]:
-        """how: files | folder | paste. paths: files and folders that were dropped. A folder stands for the files in it."""
         if how == "paste" and not paths:
             paths = self._copied_files()
             if not paths:
                 return {"ok": False, "error": "Chưa có file nào được copy."}
         chosen = paths or (self._ask("OPEN", allow_multiple=True, file_types=("Tất cả file (*.*)",)) if how == "files" else self._ask("FOLDER"))
-        hidden = 0x2 | 0x4  # hidden or system
+        hidden = 0x2 | 0x4
         inside = [[e.path for e in os.scandir(p) if e.is_file() and not e.stat().st_file_attributes & hidden] if os.path.isdir(p) else [p] for p in chosen]
         paths = [path for files in inside for path in files]
         if chosen and not paths:
@@ -482,10 +443,10 @@ class MoreSteps:
         return self._rename(back)
 
     def _rename(self, pairs: list[tuple[str, str]]) -> dict[str, Any]:
-        threading.current_thread().name += " (_worker)"  # for _at_work
+        threading.current_thread().name += " (_worker)"
         result = rename(pairs)
         moved = {os.path.normcase(old): new for old, new in result["done"]}
-        with self._lock:  # the list of Step 1 goes on finding its videos
+        with self._lock:
             for item in self._items:
                 item.output_path = moved.get(os.path.normcase(item.output_path or ""), item.output_path)
         self._last_download = moved.get(os.path.normcase(self._last_download or ""), self._last_download)
@@ -494,10 +455,7 @@ class MoreSteps:
         self._on_log(f"✔ [Bước 12] Đã đổi tên {len(moved)} file" + (f", {len(result['failed'])} file không đổi được" if result["failed"] else ""))
         return {"ok": bool(moved), **result}
 
-    # ===== Step 13: room on the drives =====
-
     def step4_check(self) -> dict[str, Any]:
-        """What is in this PC, and its disks with their age and health."""
         try:
             return {"ok": True, "machine": look_at_machine(), **look_at_disks()}
         except Exception as exc:
@@ -505,8 +463,6 @@ class MoreSteps:
             return {"ok": False, "error": "Không đọc được thông tin máy. Bấm Xem lại nhé."}
 
     def step4_speed(self) -> dict[str, Any]:
-        """Measure how fast every drive is, one after the other."""
-
         def work(job: Job) -> dict[str, Any]:
             found = look_at_disks()
             roots = [v["root"] for v in [*(v for disk in found["disks"] for v in disk["volumes"]), *found["others"]]]
@@ -534,18 +490,15 @@ class MoreSteps:
         return list_drives()
 
     def disk_junk(self) -> list[dict[str, Any]]:
-        """What could be cleared away now. Only looks."""
         return scan_junk(stop=self._closing)
 
     def disk_clean(self, ids: list[str]) -> dict[str, Any]:
-        """Clear these groups of junk away for good."""
-
         def work(job: Job) -> dict[str, Any]:
             def on_progress(row: dict[str, Any]) -> None:
                 self._emit({"type": "junk_row", **row})
                 job.tell(None, row["text"])
 
-            if not self._care.begin("clean"):  # never while a driver is being installed
+            if not self._care.begin("clean"):
                 raise RuntimeError(BUSY)
             try:
                 out = clean_junk(ids, job.stop, on_progress=on_progress, on_log=self._on_log)
@@ -556,7 +509,6 @@ class MoreSteps:
         return self._run_job(13, "Đang dọn…", work)
 
     def disk_scan(self, folder: str) -> dict[str, Any]:
-        """Look through a drive or folder. "" = ask for one."""
         folder = folder or (self._ask("FOLDER") or [""])[0]
         if not folder:
             return {"ok": False}
@@ -573,11 +525,9 @@ class MoreSteps:
         return self._run_job(13, f"Đang xem {folder}", work)
 
     def disk_open(self, folder: str) -> dict[str, Any]:
-        """What lies in a folder of the last scan."""
         return self._room.rows(folder) if self._room else {"rows": []}
 
     def disk_twins(self) -> dict[str, Any]:
-        """Files that lie twice in the place of the last scan."""
         room = self._room
         if room is None:
             return {"ok": False, "error": "Bạn chọn một ổ đĩa để xem trước đã."}
@@ -589,9 +539,8 @@ class MoreSteps:
         return self._run_job(13, "Đang tìm file trùng…", work)
 
     def disk_trash(self, paths: list[str]) -> dict[str, Any]:
-        """Move files and folders of the last scan to the Recycle Bin."""
         room = self._room
-        paths = [path for path in paths if not any(path.startswith(up.rstrip("\\") + "\\") for up in paths)]  # they go with their folder
+        paths = [path for path in paths if not any(path.startswith(up.rstrip("\\") + "\\") for up in paths)]
         problem = room.refusal(paths) if room and paths else "Chưa chọn mục nào."
         if problem:
             return {"ok": False, "error": problem}
@@ -609,22 +558,16 @@ class MoreSteps:
 
         return self._run_job(13, "Đang đưa vào Thùng rác…", work)
 
-    # ===== Step 13: RAM =====
-
     def ram_look(self) -> dict[str, Any]:
-        """How full it is, what idle programs could give back, and which programs hold the most."""
         return self._ram.look()
 
     def ram_icon(self, key: str) -> str:
-        """The picture of a program from ram_look(), whose key is its file; "" = none."""
         try:
             return icon_of(key) if key.endswith(".exe") else ""
         except Exception:
             return ""
 
     def ram_free(self) -> dict[str, Any]:
-        """Take back what programs in the background hold without using it."""
-
         def work(job: Job) -> dict[str, Any]:
             count, size = self._ram.give_back()
             job.tell(None, "Windows đang cất phần vừa lấy lại…")
@@ -638,10 +581,9 @@ class MoreSteps:
         return {"ok": not problem, "error": problem}
 
     def ram_tweaks(self) -> list[dict[str, Any]]:
-        """Settings of Windows that take load off the RAM for good. do: what the button says that sets it right; back: it can be put back."""
         saved = self._config.get_nested("ram", "before", {})
         now, files, mine = ram_settings.compression(), ram_settings.page_files(), saved.get("compression", {})
-        ours = bool(mine) and ram_settings.switched_on_here()  # else this is another Windows
+        ours = bool(mine) and ram_settings.switched_on_here()
         restart, written = "Khởi động lại máy là có tác dụng.", _size(ram_settings.written_out())
         if now["on"] and now["later"]:
             desc = f"Đang ép {_size(now['stored'])} xuống còn {_size(now['pressed'])}." if now["stored"] else "Đang bật, chưa có gì phải ép."
@@ -663,10 +605,8 @@ class MoreSteps:
         return rows
 
     def ram_tweak(self, name: str, back: bool) -> dict[str, Any]:
-        """Change one of these settings, or put it back as it was before the app changed it."""
-
         def work(job: Job) -> dict[str, Any]:
-            if not self._care.begin("ram"):  # never while a driver is being installed
+            if not self._care.begin("ram"):
                 raise RuntimeError(BUSY)
             try:
                 return {"text": (self._press if name == "compression" else self._more_page_file)(bool(back), job.stop), "tweaked": True}
@@ -676,7 +616,6 @@ class MoreSteps:
         return self._run_job(13, "Đang đợi bạn cho phép ở cửa sổ của Windows…", work)
 
     def _keep_before(self, name: str, how: Any) -> None:
-        """How a setting was. It is kept before the change, so that there is a way back whatever happens; None: nothing to put back."""
         saved = {key: value for key, value in self._config.get_nested("ram", "before", {}).items() if key != name}
         self._config.set_nested("ram", "before", saved if how is None else {**saved, name: how})
 

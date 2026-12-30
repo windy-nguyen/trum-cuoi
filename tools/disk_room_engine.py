@@ -1,5 +1,3 @@
-"""Step 13 engine: where the room on a drive went, folder by folder; which files lie there twice; what may go into the Recycle Bin."""
-
 from __future__ import annotations
 
 import ctypes
@@ -21,16 +19,15 @@ from tools.pc_cleanup import kernel32, known_folder
 
 Progress = Callable[[Optional[float], str], None]
 
-SMALLEST = 100 * 1024  # smaller files are counted, but not kept one by one
+SMALLEST = 100 * 1024
 ROWS = 300
-_AWAY = 0x1000 | 0x40000 | 0x400000  # offline, or in the cloud only: reading it would download it
-_THREADS = 6  # more do not make it faster
+_AWAY = 0x1000 | 0x40000 | 0x400000
+_THREADS = 6
 
-# ---------------------------------------------------------------- what is what
 
 _WINDOWS = "Của Windows, xóa là hỏng máy"
 _PROGRAMS = "Của phần mềm đã cài, muốn bỏ thì gỡ trong Cài đặt của Windows"
-_SYSTEM = {  # what lies right on a drive and must stay, with everything in it
+_SYSTEM = {
     **dict.fromkeys(("windows", "recovery", "boot", "efi", "perflogs", "$winreagent", "$sysreset", "documents and settings", "msocache",
                      "bootmgr", "bootnxt", "dumpstack.log", "dumpstack.log.tmp"), _WINDOWS),
     **dict.fromkeys(("program files", "program files (x86)", "programdata"), _PROGRAMS),
@@ -41,7 +38,6 @@ _SYSTEM = {  # what lies right on a drive and must stay, with everything in it
     "swapfile.sys": "Bộ nhớ ảo của Windows",
     "hiberfil.sys": "Windows dùng để ngủ đông và khởi động nhanh",
 }
-# Well-known places: what they are, and whether they hold only copies that come back by themselves
 _KNOWN = [(re.compile(pattern, re.IGNORECASE), text, junk) for pattern, text, junk in (
     (r"\\AppData\\Local\\(NVIDIA\\(DX|GL)Cache|D3DSCache|AMD\\\w+Cache|Intel\\ShaderCache)$", "Bộ nhớ đệm đồ họa, game tự tạo lại", True),
     (r"\\AppData\\Local\\Roblox\\rbx-storage$", "Bộ nhớ đệm của Roblox, tự tải lại", True),
@@ -59,7 +55,7 @@ _KNOWN = [(re.compile(pattern, re.IGNORECASE), text, junk) for pattern, text, ju
 _HOME = ("5E6C858F-0E22-4760-9AFE-EA3317B67173", "B4BFCC3A-DB2C-424C-B029-7FE99A87C641", "FDD39AD0-238F-46AF-ADB4-6C85480369C7",
          "374DE290-123F-4565-9164-39C4925E467B", "33E28130-4E1E-4676-835A-98395C3BC3BB", "18989B1D-99B5-455B-841C-AB7C74E4DDFC",
          "4BD8D571-6D19-48D3-BE97-422220080E43", "F1B32785-6FBA-4FCF-9D55-7B8E7F157091", "A520A1A4-1780-4FF6-BD18-167343C5AF16",
-         "3EB685DB-65F9-4CF6-A03A-E3EF65729F3D")  # profile, desktop, documents, downloads, pictures, videos, music, AppData\Local, LocalLow, Roaming
+         "3EB685DB-65F9-4CF6-A03A-E3EF65729F3D")
 
 
 _APP = os.path.normcase(os.path.realpath(sys.executable))
@@ -67,7 +63,6 @@ _APP_TOOLS = os.path.join(os.path.dirname(_APP), "bin", "")
 
 
 def _keep() -> list[str]:
-    """Folders that must not go themselves, only what lies in them: those of the user and the one of this app."""
     app = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve()
     folders = [*map(known_folder, _HOME), str(app.parent if getattr(sys, "frozen", False) else app.parents[1])]
     local = known_folder(_HOME[7])
@@ -75,13 +70,11 @@ def _keep() -> list[str]:
 
 
 def is_system_folder(folder: Path) -> bool:
-    """A folder that belongs to Windows or to installed programs."""
     parts = folder.resolve().parts[1:]
     return bool(parts) and parts[0].lower() in _SYSTEM
 
 
 def why_not(path: str, keep: list[str]) -> str:
-    """Why something must not go into the bin, or ""."""
     parts = path.split("\\")
     if len(parts) < 2 or not parts[1]:
         return "Cả ổ đĩa"
@@ -96,23 +89,15 @@ def why_not(path: str, keep: list[str]) -> str:
 
 
 def what_is(path: str) -> tuple[str, bool]:
-    """What a well-known place is, and whether it holds only copies that come back by themselves."""
     return next(((text, junk) for pattern, text, junk in _KNOWN if pattern.search(path)), ("", False))
 
 
-# ---------------------------------------------------------------- reading a drive
-
 kernel32.GetCompressedFileSizeW.argtypes = [wintypes.LPCWSTR, ctypes.POINTER(wintypes.DWORD)]
 kernel32.GetCompressedFileSizeW.restype = wintypes.DWORD
-# FILE_ID_BOTH_DIR_INFO: where the next one begins, last written, size, size on disk, attributes, length of the name, kind of link, number of the file
 _ENTRY = struct.Struct("<I20xq8xqqIII28xQ")
 
 
 def _read(path: str, room: Any) -> Iterator[tuple[str, int, int, int, int, int]]:
-    """Everything in one folder: name, time, size, size on disk, attributes, number (the same for two names of one file).
-
-    Windows hands it out in big pieces with everything in it, which is faster than asking for one file after the other.
-    """
     handle = kernel32.CreateFileW("\\\\?\\" + path, 1, 7, None, 3, 0x02000000, None)
     if handle == ctypes.c_void_p(-1).value:
         raise ctypes.WinError(ctypes.get_last_error())
@@ -122,14 +107,13 @@ def _read(path: str, room: Any) -> Iterator[tuple[str, int, int, int, int, int]]
             while at == 0 or ahead:
                 ahead, written, size, on_disk, marks, length, link, number = _ENTRY.unpack_from(room, at)
                 name = room[at + 104: at + 104 + length].decode("utf-16-le", "surrogatepass")
-                # what only points to another place is left out
                 if name not in (".", "..") and not (marks & stat.FILE_ATTRIBUTE_REPARSE_POINT and link & 0x20000000):
                     yield name, written, size, on_disk, marks, number
                 at += ahead or 1
-        known = ctypes.get_last_error() == 18  # no more files
+        known = ctypes.get_last_error() == 18
     finally:
         kernel32.CloseHandle(handle)
-    if not known:  # a kind of drive that does not know this question
+    if not known:
         for entry in os.scandir(path):
             info = entry.stat(follow_symlinks=False)
             if not info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
@@ -137,7 +121,6 @@ def _read(path: str, room: Any) -> Iterator[tuple[str, int, int, int, int, int]]
 
 
 def _packed_size(path: str) -> int:
-    """The room of a file that Windows has packed: the listing says 0 for it."""
     high = wintypes.DWORD()
     low = kernel32.GetCompressedFileSizeW("\\\\?\\" + path, ctypes.byref(high))
     return 0 if low == 0xFFFFFFFF else (high.value << 32) + low
@@ -154,7 +137,6 @@ class _Folder:
         self.name, self.up = name, up
         self.size = self.files = self.time = 0
         self.below: list[_Folder] = []
-        # Twins are looked for only here: elsewhere a program needs every one of its files
         self.mine = up is None or up.mine and name.lower() not in _NOT_MINE and not (up.up is None and name.lower() in _SYSTEM)
 
     @property
@@ -172,16 +154,12 @@ _COPY = re.compile(r"\(\d+\)$|- copy\b|\bcopy\b|bản sao", re.IGNORECASE)
 
 
 class DiskRoom:
-    """What lies in a folder or on a drive, as it was when it was looked at."""
-
     def __init__(self, folder: str) -> None:
         self.root = _Folder(os.path.normpath(folder), None)
-        self.closed = 0  # folders that Windows does not let us look into
+        self.closed = 0
         self.twins: list[list[str]] = []
-        self._files: list[tuple[int, int, str, _Folder, int]] = []  # the bigger ones: size, time, name, folder, attributes
+        self._files: list[tuple[int, int, str, _Folder, int]] = []
         self._keep = _keep()
-
-    # ----- looking -----
 
     def scan(self, on_progress: Progress, stop: threading.Event) -> None:
         drive = len(self.root.name) <= 3
@@ -222,7 +200,7 @@ class DiskRoom:
             thread.join()
         if stop.is_set():
             raise InterruptedError
-        for folder in reversed(order):  # a folder always comes after the one it lies in
+        for folder in reversed(order):
             if folder.up is not None:
                 folder.up.size += folder.size
                 folder.up.files += folder.files
@@ -232,13 +210,13 @@ class DiskRoom:
         path = folder.path.rstrip("\\")
         for name, written, size, on_disk, marks, number in _read(folder.path, room):
             if marks & stat.FILE_ATTRIBUTE_DIRECTORY:
-                if not marks & 0x40000:  # its content is in the cloud only
+                if not marks & 0x40000:
                     folder.below.append(_Folder(name, folder))
                 continue
             folder.files += 1
             folder.time = max(folder.time, written)
             if number:
-                if number in seen:  # a second name of a file that is counted already takes no room
+                if number in seen:
                     continue
                 seen.add(number)
             if not on_disk and size > 1024 and not marks & (_AWAY | 0x200):
@@ -247,10 +225,7 @@ class DiskRoom:
             if size >= SMALLEST:
                 self._files.append((size, written, name, folder, marks))
 
-    # ----- what the page shows -----
-
     def _row(self, path: str, size: int, written: int, files: int = -1) -> dict[str, Any]:
-        """files -1: it is a file itself."""
         note, junk = what_is(path)
         lock = why_not(path, self._keep)
         return {"path": path, "name": path.rpartition("\\")[2], "folder": files >= 0, "files": max(files, 0), "size": size, "time": _day(written),
@@ -268,7 +243,6 @@ class DiskRoom:
         return folder
 
     def rows(self, path: str) -> dict[str, Any]:
-        """What lies in one folder, the heaviest first: {path, size, files, rows, more: [how many, how big] that are not shown}."""
         folder = self._find(path)
         if folder is None:
             return {"path": path, "size": 0, "files": 0, "rows": [], "more": [0, 0]}
@@ -286,17 +260,12 @@ class DiskRoom:
         return {"path": folder.path, "size": folder.size, "files": folder.files, "rows": shown, "more": [len(rest), sum(row[0] for row in rest)]}
 
     def unseen(self) -> int:
-        """What the drive holds beyond all that could be looked at: restore points, folders of other users, the lists of the drive itself."""
         return max(0, shutil.disk_usage(self.root.name).used - self.root.size) if len(self.root.name) <= 3 else 0
 
     def biggest(self) -> list[dict[str, Any]]:
         return [self._row(f"{folder.path.rstrip(chr(92))}\\{name}", size, written) for size, written, name, folder, _ in heapq.nlargest(200, self._files, key=lambda f: f[0])]
 
-    # ----- the same file twice -----
-
     def find_twins(self, on_progress: Progress, stop: threading.Event) -> list[list[dict[str, Any]]]:
-        """Files with the same content, by the room that the spare ones take. The first of a group is the one to keep:
-        not named "(1)" or "copy", then the oldest."""
         by_size: dict[int, list[tuple[int, str]]] = defaultdict(list)
         for size, written, name, folder, marks in self._files:
             if folder.mine and not marks & _AWAY:
@@ -333,10 +302,7 @@ class DiskRoom:
         self.twins = [[row["path"] for row in group] for group in twins]
         return twins
 
-    # ----- clearing -----
-
     def refusal(self, paths: list[str]) -> str:
-        """Why these must not go into the bin, or ""."""
         base = os.path.normcase(self.root.path.rstrip("\\")) + "\\"
         chosen = [os.path.normcase(path) for path in paths]
         for path in paths:
@@ -351,7 +317,6 @@ class DiskRoom:
         return ""
 
     def throw_away(self, path: str) -> str:
-        """Into the Recycle Bin with it. Returns "" or why it did not work."""
         folder = self._find(path)
         size = folder.size if folder else os.path.getsize(path) if os.path.isfile(path) else 0
         problem = to_recycle_bin(path)
@@ -369,7 +334,6 @@ class DiskRoom:
 
 
 def _fingerprint(path: str, size: int, whole: bool, stop: threading.Event, on_read: Callable[[int], None]) -> str:
-    """Of the first and last 64 KB, or of the whole file. "" = could not be read."""
     digest = hashlib.blake2b(digest_size=20)
     try:
         with open("\\\\?\\" + path, "rb", buffering=0) as file:
@@ -396,11 +360,9 @@ class _FileOperation(ctypes.Structure):
 
 
 def to_recycle_bin(path: str) -> str:
-    """Move a file or folder to the Recycle Bin. Returns "" or why it did not work; nothing is ever deleted for good."""
-    if kernel32.GetDriveTypeW(os.path.splitdrive(path)[0] + "\\") != 3:  # DRIVE_FIXED
+    if kernel32.GetDriveTypeW(os.path.splitdrive(path)[0] + "\\") != 3:
         return "ổ này không có Thùng rác nên app không xóa"
-    # FO_DELETE; no questions except when it does not fit into the bin
-    flags = 0x0040 | 0x0010 | 0x0004 | 0x0400 | 0x4000  # ALLOWUNDO, NOCONFIRMATION, SILENT, NOERRORUI, WANTNUKEWARNING
+    flags = 0x0040 | 0x0010 | 0x0004 | 0x0400 | 0x4000
     job = _FileOperation(None, 3, os.path.normpath(path) + "\0", None, flags, False, None, None)
     result = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(job))
     if os.path.exists(path):

@@ -1,5 +1,3 @@
-"""What ffprobe says about a video file."""
-
 from __future__ import annotations
 
 import json
@@ -10,7 +8,6 @@ from core.env_check import CREATE_NO_WINDOW, EnvInfo
 
 
 def lies_on_its_side(stream: dict) -> bool:
-    """Phone clips are often stored turned by 90 degrees: width and height change places when they are shown."""
     turn = next((d["rotation"] for d in stream.get("side_data_list") or [] if "rotation" in d), None)
     if turn is None:
         turn = (stream.get("tags") or {}).get("rotate") or 0
@@ -18,10 +15,6 @@ def lies_on_its_side(stream: dict) -> bool:
 
 
 def probe_video_size(path: str | Path, env: EnvInfo) -> tuple[int, int]:
-    """Even width and height of the picture as it is shown; (0, 0) if it cannot be read.
-
-    Some recordings have oblong pixels.
-    """
     if not env.ffprobe_path:
         return 0, 0
     try:

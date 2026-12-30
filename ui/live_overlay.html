@@ -34,10 +34,9 @@
     .ov-shell.idle-dim { opacity: 0.55; }
     .ov-shell:hover { opacity: 1 !important; }
 
-    /* Micro hover toolbar */
     .ov-bar {
       position: relative;
-      z-index: 1; /* a long sentence in big letters never lies over the buttons */
+      z-index: 1;
       background: #16151d;
       height: 30px;
       flex-shrink: 0;
@@ -105,7 +104,6 @@
     .ov-btn:hover, .ov-btn.active { background: #3a3749; color: #f7f5ff; }
     .ov-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-    /* 2-Line Smooth Streaming Cinema Subtitle Stage */
     .ov-stage {
       flex: 1;
       min-height: 0;
@@ -125,7 +123,7 @@
     .sub-prev {
       font-size: max(13px, calc(var(--fs) * 0.72));
       font-weight: 550;
-      line-height: 1.35; /* less would cut the feet of g, p, y */
+      line-height: 1.35;
       color: #a8a1bf;
       white-space: nowrap;
       overflow: hidden;
@@ -242,7 +240,6 @@
         return;
       }
 
-      // Show previous committed line smoothly above current live line
       const showPrev = !!ov.prevFinalVi && ov.prevFinalVi !== (ov.curSub.vi || "");
       prevEl.classList.toggle("hidden", !showPrev);
       if (showPrev) prevEl.textContent = ov.prevFinalVi;
@@ -255,7 +252,6 @@
       if (showOrig) origEl.textContent = ov.curSub.orig;
       $("ovBar").classList.remove("force-show");
 
-      // A long sentence in big letters: the sentence before it gives way, then the letters get smaller
       const stageEl = $("ovStage"), stage = stageEl.getBoundingClientRect();
       const tooTall = () => {
         const rows = [prevEl, viEl, origEl].filter((el) => el.offsetHeight).map((el) => el.getBoundingClientRect());
@@ -294,7 +290,6 @@
         case "live_vietsub_sub":
           if (ev.sub) {
             const s = ev.sub;
-            // When moving to a NEW utterance id, promote the previous utterance cleanly to Line 1!
             if (ov.curSub && s.id !== ov.curId) {
               const prevTxt = (ov.curSub.vi || ov.curSub.orig || "").trim();
               if (prevTxt) ov.prevFinalVi = prevTxt;

@@ -1,8 +1,3 @@
-"""Step 11 engine: cleaner, clearer and evenly loud sound for clips and recordings, with music under the voice.
-
-The picture of a video is copied as it is, only its sound is made anew.
-"""
-
 from __future__ import annotations
 
 import base64
@@ -23,20 +18,19 @@ from tools.later import Later
 np = Later("numpy")
 
 SOUND_TYPES = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".opus", ".flac", ".wma"}
-LOUDNESS = -14.0       # LUFS: what YouTube, TikTok and Spotify play at
+LOUDNESS = -14.0
 PREVIEW_SEC = 12.0
 
 _START = "aresample=48000:async=1:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=stereo"
-_DENOISE = {1: 12, 2: 20, 3: 32}  # how many dB the noise goes down
-_SAMPLE = 28800                   # 0.6 s of nothing but noise, from which the filter learns
-_LATE = 1198                      # the noise filter holds the sound back by so many samples
+_DENOISE = {1: 12, 2: 20, 3: 32}
+_SAMPLE = 28800
+_LATE = 1198
 _CLEAR = (
     "equalizer=f=220:t=q:w=1:g=-2.5,equalizer=f=3200:t=q:w=1.2:g=4,treble=f=8500:g=2,"
     "acompressor=threshold=0.08:ratio=3:attack=8:release=180:makeup=1.6"
 )
-_EVEN_FRAMES = "asetnsamples=4096:p=0"  # the FLAC encoder fails if the first frame is a tiny one
+_EVEN_FRAMES = "asetnsamples=4096:p=0"
 _LIMIT = f"alimiter=limit=0.89:attack=3:release=60:level=0,{_EVEN_FRAMES}"
-# Codec by type of file; a video of another type becomes .mkv, a sound file of another type .mp3
 _VIDEO_CODEC = {ending: ["-c:a", "aac", "-b:a", "192k"] for ending in (".mp4", ".mov", ".m4v", ".mkv")} | {".webm": ["-c:a", "libopus", "-b:a", "160k"]}
 _SOUND_CODEC = {
     ".mp3": ["-c:a", "libmp3lame", "-b:a", "256k"], ".wav": ["-c:a", "pcm_s16le"], ".flac": ["-c:a", "flac"],
@@ -46,17 +40,16 @@ _SOUND_CODEC = {
 
 @dataclass
 class SoundOptions:
-    denoise: int = 0          # 0 = off, 1 to 3
-    clear: bool = False       # voice: less rumble, more edge
-    even: bool = True         # the same loudness for every file
-    music: str = ""           # a sound file that plays underneath, again and again until the end
-    music_level: int = 50     # %
-    duck: bool = True         # the music steps back while somebody speaks
-    sound_only: bool = False  # of a video only the sound, as .mp3
+    denoise: int = 0
+    clear: bool = False
+    even: bool = True
+    music: str = ""
+    music_level: int = 50
+    duck: bool = True
+    sound_only: bool = False
 
 
 def result_kind(src: Path, opts: SoundOptions) -> tuple[str, list[str]]:
-    """(ending of the new file, how its sound is written)."""
     kind = src.suffix.lower()
     if kind in SOUND_TYPES:
         kind = kind if kind in _SOUND_CODEC else ".m4a" if kind == ".aac" else ".mp3"
@@ -68,7 +61,6 @@ def result_kind(src: Path, opts: SoundOptions) -> tuple[str, list[str]]:
 
 
 def facts(env: EnvInfo, src: Path) -> tuple[float, bool]:
-    """(seconds, has it sound?)"""
     cp = subprocess.run(
         [env.ffprobe_path, "-v", "error", "-show_entries", "format=duration:stream=codec_type", "-of", "default=nw=1:nk=1", str(src)],
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60, creationflags=CREATE_NO_WINDOW,
@@ -82,7 +74,6 @@ def facts(env: EnvInfo, src: Path) -> tuple[float, bool]:
 
 @lru_cache(maxsize=8)
 def _noise(ffmpeg: str, src: str, _stamp: float) -> Optional[tuple[float, float]]:
-    """Where nobody speaks for 0.6 s (in the first five minutes), and how loud the noise is there in dB. None = nowhere."""
     cp = subprocess.run(
         [ffmpeg, "-v", "error", "-t", "300", "-i", src, "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "48000", "-f", "s16le", "pipe:1"],
         capture_output=True, creationflags=CREATE_NO_WINDOW,
@@ -93,7 +84,6 @@ def _noise(ffmpeg: str, src: str, _stamp: float) -> Optional[tuple[float, float]
     level = np.array([20 * np.log10(np.sqrt(np.mean(np.square(t, dtype=np.float32))) / 32768 + 1e-6) for t in tenths])
     spans = np.lib.stride_tricks.sliding_window_view(level, _SAMPLE // 4800)
     top = spans.max(axis=1)
-    # Steady, not the dead silence of an edited clip, and well below the voice: else it would learn to remove the voice
     fits = (top - spans.min(axis=1) < 8) & (top > -75) & (top < np.percentile(level, 95) - 8)
     if not fits.any():
         return None
@@ -105,7 +95,6 @@ def _clean(
     env: EnvInfo, src: Path, part: Sequence[str], opts: SoundOptions, dest: Path, seconds: float,
     on_progress: ProgressCb, stop_event: Optional[threading.Event], on_proc: ProcCb,
 ) -> str:
-    """The sound of src (or the part of it that the input options `part` name), without noise and clearer. Returns a note."""
     noise = _noise(env.ffmpeg_path, str(src), src.stat().st_mtime) if opts.denoise in _DENOISE else None
     chain = f"[0:a:0]{_START}"
     if noise:
@@ -138,7 +127,6 @@ def _mix(
     env: EnvInfo, src: Path, part: Sequence[str], opts: SoundOptions, work: Path, seconds: float, has_sound: bool,
     on_progress: ProgressCb = None, stop_event: Optional[threading.Event] = None, on_proc: ProcCb = None,
 ) -> tuple[list[str], str]:
-    """(ffmpeg arguments that make the new sound as [out]; input 0 is src, a note for the user)."""
     args, note, voice = [*part, "-i", str(src)], "", ""
     if has_sound:
         clean = work / "giong.flac"
@@ -173,7 +161,6 @@ def improve(
     stop_event: Optional[threading.Event] = None,
     on_proc: ProcCb = None,
 ) -> dict[str, Any]:
-    """Write src with its new sound to dest, whose ending comes from result_kind(). Returns {path, note}."""
     seconds, has_sound = facts(env, src)
     if not has_sound and not opts.music:
         raise RuntimeError("File này không có tiếng.")
@@ -184,7 +171,6 @@ def improve(
     try:
         with tempfile.TemporaryDirectory(prefix="amthanh_", ignore_cleanup_errors=True) as work:
             mix, note = _mix(env, src, (), opts, Path(work), seconds, has_sound, half(0.0), stop_event, on_proc)
-            # The cover of a song is a picture too; subtitles fit where they came from
             keep = ["-map", "0:v?", "-c:v", "copy"] if video or kind in (".mp3", ".m4a", ".flac") and not opts.sound_only else []
             if video and kind == src.suffix.lower():
                 keep += ["-map", "0:s?", "-c:s", "copy"]
@@ -202,7 +188,6 @@ def improve(
 
 
 def preview(env: EnvInfo, src: Path, at: float, opts: SoundOptions) -> dict[str, str]:
-    """The same few seconds before and after, to compare."""
     place = ("-ss", f"{at:.2f}", "-t", f"{PREVIEW_SEC}")
 
     def listen(args: Sequence[str]) -> str:

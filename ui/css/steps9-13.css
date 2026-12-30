@@ -1,5 +1,3 @@
-/* Steps 9 to 13: short videos, text to speech, sound, new file names, room on the drives and in RAM. .ms-frame, .ms-seek, .ms-range and .ms-foot are in step6.css */
-
 .more-panel[data-state="empty"] > :not(.start, .strip),
 .more-panel:not([data-state="empty"]) > .start { display: none; }
 
@@ -7,7 +5,6 @@
 .more-text { width: 100%; }
 textarea.more-text { padding: 9px 12px; line-height: 1.5; resize: none; }
 
-/* Step 9: the new video on the left, what is said in it on the right */
 .sv-stage { flex: 1; min-height: 0; display: flex; }
 .sv-words { width: 46%; max-width: 420px; flex-shrink: 0; display: flex; flex-direction: column; border-left: 1.5px solid var(--line); }
 .sv-words-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px 6px var(--pad); }
@@ -22,7 +19,6 @@ textarea.more-text { padding: 9px 12px; line-height: 1.5; resize: none; }
 .sv-line p:focus { background: var(--field); outline: 2.5px solid var(--fill); outline-offset: 0; }
 .sv-dot { width: 17px; height: 17px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px rgba(18, 12, 34, 0.25); }
 
-/* Step 10: the text on ruled paper, a face for every voice */
 #txtRa { padding: 6px var(--pad) 0 calc(var(--pad) + 30px); font-size: 16.5px; line-height: 34px; background: linear-gradient(90deg, transparent calc(var(--pad) + 12px), color-mix(in srgb, var(--c) 55%, var(--card)) calc(var(--pad) + 12px) calc(var(--pad) + 14px), transparent calc(var(--pad) + 14px)), repeating-linear-gradient(transparent 0 32.5px, var(--line) 32.5px 34px) 0 1px; background-attachment: local; }
 #selRaLang { height: var(--h-sm); }
 .voice { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 5px 12px 6px 6px; border-radius: 17px; }
@@ -30,7 +26,6 @@ textarea.more-text { padding: 9px 12px; line-height: 1.5; resize: none; }
 .voice > .i { width: 24px; height: 24px; color: var(--fill); --cut: #fff; opacity: 0; transform: scale(0.4); transition: transform 220ms var(--hop), opacity 100ms; }
 .voice.active > .i { opacity: 1; transform: none; }
 
-/* Step 11: the files, and a few seconds of the chosen one to listen to */
 .sd-row { cursor: pointer; }
 .sd-row.active { background: var(--sel); }
 .sd-row.active .row-sign:not(.done, .failed) { background: var(--card); }
@@ -44,12 +39,10 @@ textarea.more-text { padding: 9px 12px; line-height: 1.5; resize: none; }
 #btnSdMusic { justify-content: flex-start; }
 #lblSdMusic { overflow: hidden; text-overflow: ellipsis; }
 
-/* Step 12 */
 .td-same, .td-same strong { color: var(--ink3); font-weight: 400; }
 
-/* Step 13: the drives. Each is a button that shows what lies on it */
 .dk-drives { flex-shrink: 0; display: flex; gap: 12px; margin: -6px; padding: 6px; overflow-x: auto; }
-.dk-drives:empty { display: none; } /* not looked yet */
+.dk-drives:empty { display: none; }
 .drive { flex: 1 1 0; container-type: inline-size; min-width: 104px; max-width: 340px; display: flex; flex-direction: column; gap: 7px; padding: 11px 13px 12px; border-radius: 18px; background: var(--card); box-shadow: 0 4px 0 var(--card-lo); font-size: 13px; color: var(--ink2); }
 .drive:hover:not(:disabled) { background: var(--hov); }
 .drive.active, .drive.active:hover:not(:disabled) { background: var(--sel); box-shadow: inset 0 0 0 2.5px var(--fill), 0 4px 0 var(--fill); }
@@ -58,7 +51,7 @@ textarea.more-text { padding: 9px 12px; line-height: 1.5; resize: none; }
 .drive .progress-fill { display: block; background: linear-gradient(var(--c), var(--c2)); }
 .drive.full .progress-fill { background: linear-gradient(#f7453f, #df2a2f); }
 .drive-room { white-space: nowrap; }
-@container (max-width: 130px) { .drive-room span { display: none; } } /* many drives: how much is free matters more */
+@container (max-width: 130px) { .drive-room span { display: none; } }
 @container (max-width: 90px) { .drive-head span { display: none; } }
 .drive-head { display: flex; align-items: baseline; gap: 7px; white-space: nowrap; }
 .drive-head strong { font: 700 16px/1.35 var(--font-head); color: var(--ink); }
@@ -66,10 +59,9 @@ textarea.more-text { padding: 9px 12px; line-height: 1.5; resize: none; }
 .drive-head em { margin-left: auto; font-style: normal; color: var(--ink3); }
 .drive-head .ill { font-weight: 700; color: var(--bad); }
 
-#btnDkGo { height: var(--h-lg); margin-bottom: 5px; padding: 0 24px; border-radius: 16px; font-size: 16.5px; } /* the same size when it asks "really?" */
+#btnDkGo { height: var(--h-lg); margin-bottom: 5px; padding: 0 24px; border-radius: 16px; font-size: 16.5px; }
 #lblDkMeta { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* The tree of folders: a row stands further right the deeper its folder lies */
 #dkList { display: flex; flex-direction: column; }
 #dkList > * { flex-shrink: 0; }
 #dkList > .empty-state { flex: 1 0 auto; }
@@ -96,7 +88,6 @@ textarea.more-text { padding: 9px 12px; line-height: 1.5; resize: none; }
 .dk-rest { padding-left: calc(62px + var(--depth) * 22px); color: var(--ink3); }
 label.list-row { cursor: pointer; }
 
-/* The files behind a line of junk */
 .junk-items { padding: 10px var(--pad) 12px 58px; border-bottom: 1.5px solid var(--line); background: var(--field); font-size: 13px; line-height: 1.7; color: var(--ink2); user-select: text; }
 .junk-items ul { list-style: none; }
 .junk-files { max-height: 260px; margin-top: 8px; padding-top: 8px; border-top: 1.5px solid var(--line); overflow-y: auto; color: var(--ink3); }
@@ -104,7 +95,6 @@ label.list-row { cursor: pointer; }
 .junk-files span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
 .junk-files em { font-style: normal; color: var(--ink2); }
 
-/* ===== The view RAM: the memory stick, one key per sixteenth, and the button that makes it lighter ===== */
 .ram { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--gap) + 4px); }
 .ram-meter { --mint: #2ed3bc; --sun: #ffc71f; --hole: #0a5a4f; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 26px; padding: 18px 24px 16px; font-variant-numeric: tabular-nums; }
 .ram-pct { grid-row: 1 / 4; font: 800 58px/1 var(--font-head); letter-spacing: -0.04em; color: var(--acc); }
@@ -182,6 +172,6 @@ label.list-row { cursor: pointer; }
   .ram-app > img, .ram-app > .ram-letter { width: 34px; height: 34px; }
   .ram-lists { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
   .ram-app .btn { min-width: 64px; }
-  .ram-app:has(.btn-danger) strong { display: none; } /* it asks "really?": the name matters more than the size */
+  .ram-app:has(.btn-danger) strong { display: none; }
   .ram-lists > .card { padding-block: 8px 3px; }
 }
