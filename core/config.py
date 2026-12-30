@@ -22,6 +22,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "include_playlist": False,
         "prefer_original_audio": True,
         "embed_subs": False,
+        "cookies_file": "",
     },
     "ai_cleaner": {
         "output_dir": str(_RESULTS / "AI_Cleaned"),

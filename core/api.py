@@ -103,9 +103,11 @@ from tools.youtube_engine import (
     is_youtube_url,
     count_links,
     link_key,
+    drop_cookie_copies,
     parse_urls_from_text,
     probe_url,
     stop_looking,
+    validate_cookies_file,
     youtube_turns,
 )
 
@@ -231,6 +233,7 @@ def _show_in_folder(path: Path) -> bool:
 class DesktopApi(MoreSteps):
     def __init__(self, config: AppConfig) -> None:
         self._config = config
+        drop_cookie_copies()
         self._tools, self._tools_known = EnvInfo(), threading.Event()
         self._window: Optional[webview.Window] = None
         self._ui_ready = False
@@ -444,6 +447,31 @@ class DesktopApi(MoreSteps):
                 self._config.set_nested("youtube", key, options[key], autosave=False)
         self._config.save()
         return True
+
+    def pick_youtube_cookies(self) -> dict[str, Any]:
+        chosen = next(
+            iter(
+                self._ask(
+                    "OPEN",
+                    file_types=("Cookies Netscape (*.txt)", "Tất cả file (*.*)"),
+                )
+            ),
+            "",
+        )
+        if not chosen:
+            return {"ok": False, "cancelled": True}
+        ok, err = validate_cookies_file(chosen)
+        if not ok:
+            return {"ok": False, "error": err}
+        self._config.set_nested("youtube", "cookies_file", chosen, autosave=True)
+        name = Path(chosen).name
+        self._on_log(f"✓ Đã gắn file cookies YouTube: {name}")
+        return {"ok": True, "path": chosen, "name": name}
+
+    def clear_youtube_cookies(self) -> dict[str, Any]:
+        self._config.set_nested("youtube", "cookies_file", "", autosave=True)
+        self._on_log("Đã bỏ file cookies YouTube.")
+        return {"ok": True}
 
     def read_clipboard(self) -> str:
         try:
@@ -2951,6 +2979,7 @@ class DesktopApi(MoreSteps):
 
         self.save_youtube_options(opts_dict or {})
         out_dir = str((opts_dict or {}).get("output_dir") or self._config.get_nested("youtube", "output_dir"))
+        cookies_file = str(self._config.get_nested("youtube", "cookies_file", "") or "")
         opts = DownloadOptions(
             output_dir=out_dir,
             quality=str((opts_dict or {}).get("quality", "1080p")),
@@ -2958,6 +2987,7 @@ class DesktopApi(MoreSteps):
             embed_subs=bool((opts_dict or {}).get("embed_subs", False)),
             prefer_original_audio=bool((opts_dict or {}).get("prefer_original_audio", True)),
             include_playlist=bool((opts_dict or {}).get("include_playlist", False)),
+            cookies_file=cookies_file,
         )
 
         urls, done, coming = self._leave_out_same(urls, opts)
@@ -3130,11 +3160,14 @@ class DesktopApi(MoreSteps):
 
     def _try_again(self, wanted: Callable[[QueueItem], bool]) -> int:
         folder = self._config.get_nested("youtube", "output_dir")
+        cookies_file = str(self._config.get_nested("youtube", "cookies_file", "") or "")
         with self._lock:
             cards = [it for it in self._items if wanted(it)]
             for it in cards:
+                updates: dict[str, Any] = {"cookies_file": cookies_file if is_youtube_url(it.url) else ""}
                 if "thư mục lưu" in it.error_message:
-                    it.options = replace(it.options, output_dir=folder)
+                    updates["output_dir"] = folder
+                it.options = replace(it.options, **updates)
                 it.status = "pending" if it.title else "reading"
                 it.progress = 0.0
                 it.speed = ""
@@ -3239,6 +3272,7 @@ class DesktopApi(MoreSteps):
         self._vietsub_stop.set()
         self._worker.stop()
         stop_looking()
+        drop_cookie_copies()
         self._video_worker.stop()
         self._whisper_runner.stop()
         self._vietsub_whisper.stop()

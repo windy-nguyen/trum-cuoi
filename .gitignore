@@ -6,3 +6,4 @@ dist/
 config.json
 danh_sach_tai.json
 *.log
+*cookies*.txt

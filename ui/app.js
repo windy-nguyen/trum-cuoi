@@ -10,6 +10,7 @@ const state = {
     prefer_original_audio: true,
     include_playlist: false,
     embed_subs: false,
+    cookies_file: "",
   },
   items: [],
   filter: "all",
@@ -285,7 +286,7 @@ const SUBTITLE_NAMES = { vi: "phụ đề Việt", en: "phụ đề Anh", vi_en:
 
 function renderOptions() {
   const opts = state.options;
-  $("lblOutputDir").textContent = opts.output_dir;
+  $("lblOutputDir").textContent = `${opts.output_dir}\u200e`;
   $("btnChooseDir").title = `${opts.output_dir}\nBấm để đổi thư mục lưu`;
 
   document.querySelectorAll("#segQuality .seg-btn").forEach((btn) => {
@@ -303,7 +304,15 @@ function renderOptions() {
   embedBtn.disabled = !canEmbed;
   embedBtn.classList.toggle("active", canEmbed && !!opts.embed_subs);
 
-  const set = [SUBTITLE_NAMES[opts.subtitle_mode], opts.include_playlist && "cả danh sách phát", !opts.prefer_original_audio && "không lấy tiếng gốc"];
+  const cf = opts.cookies_file || "";
+  const cfName = cf ? String(cf).split(/[\\/]/).pop() : "";
+  const lblCookies = $("lblCookiesName");
+  lblCookies.textContent = cfName || "Chưa chọn";
+  lblCookies.title = cf ? `${cf}\nChỉ dùng cho link YouTube` : "Chưa gắn file cookies.txt";
+  lblCookies.classList.toggle("is-set", !!cf);
+  $("btnClearCookies").classList.toggle("hidden", !cf);
+
+  const set = [SUBTITLE_NAMES[opts.subtitle_mode], opts.include_playlist && "cả danh sách phát", !opts.prefer_original_audio && "không lấy tiếng gốc", cf && "cookies YouTube"];
   $("lblYtOpts").textContent = $("lblYtOpts").title = set.filter(Boolean).join(" · ");
 }
 
@@ -1705,6 +1714,25 @@ function bindEvents() {
     if ($("togEmbedSubs").disabled) return;
     state.options.embed_subs = !state.options.embed_subs;
     saveOptions();
+  });
+  $("btnPickCookies").addEventListener("click", async () => {
+    if (!api()) return;
+    const res = await api().pick_youtube_cookies();
+    if (!res || res.cancelled) return;
+    if (!res.ok) {
+      showToast(res.error || "Không dùng được file cookies này.", "err");
+      return;
+    }
+    state.options.cookies_file = res.path || "";
+    renderOptions();
+    showToast(`Đã gắn cookies YouTube: ${res.name}`, "ok");
+  });
+  $("btnClearCookies").addEventListener("click", async () => {
+    if (!api()) return;
+    await api().clear_youtube_cookies();
+    state.options.cookies_file = "";
+    renderOptions();
+    showToast("Đã bỏ file cookies YouTube.", "ok");
   });
 
   $("btnChooseDir").addEventListener("click", async () => {

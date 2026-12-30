@@ -23,7 +23,9 @@ def save_list(path: Path, items: list[QueueItem], last_file: str) -> None:
         card = {f.name: getattr(item, f.name) for f in fields(item) if f.name not in _NOT_KEPT}
         if item.source_url and item.status != "done":
             card["title"] = ""
-        kept.append({**card, "options": asdict(item.options)})
+        opt_dict = asdict(item.options)
+        opt_dict.pop("cookies_file", None)
+        kept.append({**card, "options": opt_dict})
     part = path.with_name(path.name + ".tmp")
     part.write_text(json.dumps({"last_file": last_file, "items": kept[::-1]}, ensure_ascii=False, indent=1), encoding="utf-8")
     os.replace(part, path)

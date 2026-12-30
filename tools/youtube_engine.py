@@ -42,6 +42,7 @@ class DownloadOptions:
     embed_subs: bool = False
     prefer_original_audio: bool = True
     include_playlist: bool = False
+    cookies_file: str = ""
 
 
 @dataclass
@@ -195,6 +196,71 @@ def is_youtube_url(url: str) -> bool:
     return host.endswith((".youtube.com", ".youtu.be", ".youtube-nocookie.com"))
 
 
+_MAX_COOKIES_BYTES = 5 * 1024 * 1024
+_YOUTUBE_COOKIE_DOMAIN_RE = re.compile(
+    r"(?:^|\.)(?:youtube\.com|youtu\.be|youtube-nocookie\.com|google\.com(?:\.[a-z]{2})?)$",
+    re.I,
+)
+
+
+def validate_cookies_file(path_str: str) -> tuple[bool, str]:
+    raw_path = (path_str or "").strip()
+    if not raw_path:
+        return True, ""
+    path = Path(raw_path)
+    try:
+        if not path.is_file():
+            return False, f"Không tìm thấy file cookies: {path.name}"
+        size = path.stat().st_size
+        if size == 0:
+            return False, "File cookies.txt đang trống."
+        if size > _MAX_COOKIES_BYTES:
+            return False, "File cookies.txt quá lớn (tối đa 5 MB). Hãy xuất riêng cookies từ tab YouTube."
+        text = path.read_text(encoding="utf-8", errors="replace").lstrip("\ufeff")
+    except OSError:
+        return False, f"Không đọc được file cookies: {path.name}"
+
+    stripped = text.lstrip()
+    if stripped.startswith(("[", "{")):
+        return False, "File này có vẻ là JSON. Hãy xuất đúng định dạng Netscape cookies.txt."
+
+    valid_lines = 0
+    has_yt_or_google = False
+    for line in text.splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        if s.startswith("#HttpOnly_"):
+            s = s[len("#HttpOnly_"):]
+        elif s.startswith("#"):
+            continue
+        parts = s.split("\t")
+        if len(parts) < 7:
+            continue
+        valid_lines += 1
+        domain = parts[0].strip().lstrip(".")
+        if _YOUTUBE_COOKIE_DOMAIN_RE.search(domain):
+            has_yt_or_google = True
+
+    if valid_lines == 0:
+        return False, "File không đúng định dạng Netscape cookies.txt (7 cột cách nhau bởi phím Tab)."
+    if not has_yt_or_google:
+        return False, "File cookies.txt không có cookie của YouTube hoặc Google. Hãy xuất lại khi đang mở tab YouTube đã đăng nhập."
+    return True, ""
+
+
+def cookies_args(url: str, cookies_file: str, log_cb: Optional[Callable[[str], None]] = None) -> list[str]:
+    cf = (cookies_file or "").strip()
+    if not cf or not is_youtube_url(url):
+        return []
+    ok, err = validate_cookies_file(cf)
+    if not ok:
+        if log_cb:
+            log_cb(f"  ⚠ Bỏ qua file cookies YouTube ({Path(cf).name}): {err}")
+        return []
+    return ["--cookies", cf]
+
+
 def youtube_id(url: str) -> str:
     found = re.search(r"(?:[?&]v=|youtu\.be/|/(?:shorts|live|embed)/)([\w-]{11})(?![\w-])", url) if is_youtube_url(url) else None
     return found[1] if found else ""
@@ -270,7 +336,7 @@ _ERROR_HINTS: list[tuple[str, str]] = [
     (r"Permission denied|WinError (?:5|32)\b|Errno 13|for writing|unable to rename|unable to create", "Không ghi được file vào thư mục lưu. Đóng file đang mở hoặc đổi thư mục lưu."),
     (r"unable to obtain file audio codec", "Clip này không có tiếng nên không làm được MP3."),
     (r"ffmpeg|ffprobe|Postprocessing|Conversion failed", "Tải xong nhưng ghép file bị lỗi (FFmpeg). Thử lại; nếu vẫn lỗi thì cài lại FFmpeg ở Bước 4."),
-    (r"not a bot", "YouTube nghi mạng này là robot nên đòi đăng nhập. Để YouTube nghỉ một lúc rồi thử lại, bấm liên tục dễ bị chặn lâu hơn."),
+    (r"not a bot", "YouTube nghi mạng này là robot nên đòi đăng nhập. Bạn có thể để YouTube nghỉ một lúc rồi thử lại, hoặc gắn file cookies.txt (xuất từ tab YouTube đã đăng nhập) trong mục Tùy chọn."),
     (r"rate.?limit|Too Many Requests|HTTP Error 429", "Trang này tạm chặn vì tải quá nhiều. Đợi vài phút rồi thử lại."),
     (r"confirm your age|age.?restricted|inappropriate|not be comfortable|NSFW", "Clip giới hạn độ tuổi, phải đăng nhập mới xem được nên app không tải được."),
     (r"members.only|Join this channel|\bVIP\b|subscri(?:ber|ption)|premium|purchase|paywall", "Clip chỉ dành cho hội viên hoặc tài khoản trả phí nên app không tải được."),
@@ -380,7 +446,40 @@ def _utf8_env() -> dict[str, str]:
     return env
 
 
+_COOKIE_COPY = "tienich_cookies_"
+
+
+def _drop(path: str | Path) -> None:
+    with contextlib.suppress(OSError):
+        os.unlink(path)
+
+
+def drop_cookie_copies() -> None:
+    for path in Path(tempfile.gettempdir()).glob(f"{_COOKIE_COPY}*.txt"):
+        _drop(path)
+
+
+def _with_cookie_copy(cmd: list[str]) -> tuple[list[str], str]:
+    if "--cookies" not in cmd:
+        return cmd, ""
+    at = cmd.index("--cookies")
+    handle, copy = tempfile.mkstemp(prefix=_COOKIE_COPY, suffix=".txt")
+    os.close(handle)
+    try:
+        shutil.copyfile(cmd[at + 1], copy)
+    except OSError:
+        _drop(copy)
+        return [*cmd[:at], *cmd[at + 2:]], ""
+    return [*cmd[: at + 1], copy, *cmd[at + 2:]], copy
+
+
+def _drop_when_over(proc: subprocess.Popen, copy: str) -> None:
+    proc.wait()
+    _drop(copy)
+
+
 def _start(cmd: list[str], **how) -> subprocess.Popen:
+    cmd, copy = _with_cookie_copy(cmd)
     try:
         proc = subprocess.Popen(
             cmd,
@@ -393,6 +492,8 @@ def _start(cmd: list[str], **how) -> subprocess.Popen:
             **how,
         )
     except OSError as exc:
+        if copy:
+            _drop(copy)
         raise RuntimeError(
             f"Không mở được bộ tải yt-dlp: có thể phần mềm diệt virus đã chặn hoặc xóa nó. Vào Bước 4, mục Phần mềm để cài lại bộ tải. ({exc})"
         ) from exc
@@ -402,6 +503,8 @@ def _start(cmd: list[str], **how) -> subprocess.Popen:
             weakref.finalize(proc, _kernel32.CloseHandle, job)
             if _kernel32.AssignProcessToJobObject(job, int(proc._handle)):
                 proc.job = job
+    if copy:
+        threading.Thread(target=_drop_when_over, args=(proc, copy), daemon=True).start()
     return proc
 
 
@@ -462,6 +565,7 @@ def probe_url(
     cmd = [
         env.yt_dlp_path,
         *env.js_runtime_args(),
+        *cookies_args(url, options.cookies_file, log_cb),
         "--flat-playlist",
         "--dump-json",
         "--no-warnings",
@@ -541,6 +645,7 @@ def probe_url(
             embed_subs=options.embed_subs,
             prefer_original_audio=options.prefer_original_audio,
             include_playlist=False,
+            cookies_file=options.cookies_file if is_youtube_url(entry_url) else "",
         )
         own_reader = way[-1].startswith(_PAGE_SCHEME) and not is_youtube_url(entry_url)
         marked: list[str] = []
@@ -610,7 +715,13 @@ def write_page_info(item: QueueItem) -> str:
     return str(path)
 
 
-def build_media_command(item: QueueItem, env: EnvInfo, info_file: str = "", tag: str = "") -> list[str]:
+def build_media_command(
+    item: QueueItem,
+    env: EnvInfo,
+    info_file: str = "",
+    tag: str = "",
+    log_cb: Optional[Callable[[str], None]] = None,
+) -> list[str]:
     if not env.yt_dlp_path:
         raise RuntimeError("Không tìm thấy yt-dlp trên máy.")
 
@@ -623,6 +734,7 @@ def build_media_command(item: QueueItem, env: EnvInfo, info_file: str = "", tag:
         env.yt_dlp_path,
         *env.js_runtime_args(),
         *env.ffmpeg_location_args(),
+        *cookies_args(item.source_url or item.url, opts.cookies_file, log_cb),
         "--no-playlist",
         "--no-color",
         "--newline",
@@ -881,7 +993,7 @@ class DownloadWorker:
 
     def _run_yt_dlp(self, item: QueueItem, info_file: str, tag: str = "") -> _Outcome:
         try:
-            cmd = build_media_command(item, self.env, info_file, tag)
+            cmd = build_media_command(item, self.env, info_file, tag, log_cb=self.on_log)
         except OSError as exc:
             raise RuntimeError(
                 f"Không mở được thư mục lưu {item.options.output_dir}. "
@@ -975,6 +1087,7 @@ class DownloadWorker:
                 self.env.yt_dlp_path,
                 *self.env.js_runtime_args(),
                 *self.env.ffmpeg_location_args(),
+                *cookies_args(item.source_url or item.url, item.options.cookies_file, self.on_log),
                 "--no-playlist",
                 "--no-color",
                 "--windows-filenames",

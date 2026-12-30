@@ -1,2 +1,2 @@
-VERSION = "4.9"
+VERSION = "4.11"
 PUBLISHED = "windy-nguyen/trum-cuoi"
